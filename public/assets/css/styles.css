@@ -4772,6 +4772,8 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 .ag-msg-error { color: var(--error); padding: 4px 0; }
 .ag-msg-warning { color: var(--warn); background: var(--warn-light); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; margin-bottom: 4px; }
 .ag-msg-time { font-size: 10px; color: var(--muted); margin-top: 3px; opacity: 0.75; }
+.ag-msg-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+.ag-msg-footer .ag-msg-time { margin-top: 0; }
 .ag-msg-suggestions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .ag-suggestion-chip { padding: 3px 10px; background: var(--bg); border: 1px solid var(--accent-mid); border-radius: 999px; font-size: 11px; color: var(--accent-dark); cursor: pointer; transition: background var(--transition); text-align: left; font-family: inherit; }
 .ag-suggestion-chip:hover { background: var(--accent-light); }

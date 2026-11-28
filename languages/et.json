@@ -594,6 +594,8 @@
         "select_one": "Valige enne saatmist vähemalt üks dokumendisilt või praeguse tabeli andmed.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

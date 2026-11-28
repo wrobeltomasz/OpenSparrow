@@ -594,6 +594,8 @@
         "select_one": "보내기 전에 문서 태그를 하나 이상 선택하거나 현재 테이블 데이터를 선택하세요.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "오류: {msg}"
     },
     "setup": {

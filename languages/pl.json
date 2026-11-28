@@ -598,6 +598,8 @@
         "select_one": "Wybierz co najmniej jeden tag dokumentu lub dane z bieżącej tabeli przed wysłaniem.",
         "tags_label": "Tagi",
         "tags_selected": "Tagi (wybrano: {count})",
+        "export": "Eksport",
+        "copy": "Kopiuj",
         "error_prefix": "Błąd: {msg}"
     },
     "setup": {

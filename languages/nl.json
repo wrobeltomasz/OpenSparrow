@@ -594,6 +594,8 @@
         "select_one": "Selecteer minstens één documenttag of de huidige tabelgegevens voordat je verzendt.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Fout: {msg}"
     },
     "setup": {

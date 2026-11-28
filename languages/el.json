@@ -594,6 +594,8 @@
         "select_one": "Επιλέξτε τουλάχιστον μία ετικέτα εγγράφου ή τα δεδομένα του τρέχοντος πίνακα πριν την αποστολή.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

@@ -7,6 +7,7 @@ import { I18n } from './i18n.js';
 import { renderAnswer } from './rag-render.js';
 import { apiFetch } from './util/api.js';
 import { createDrawerToggle } from './util/drawer-toggle.js';
+import { downloadBlob } from './export_xlsx.js';
 
 const RAG_API_URL  = 'api/rag.php';
 const translate    = (translationKey, translationVariables) => I18n.t(translationKey, translationVariables);
@@ -26,6 +27,7 @@ let currentAbortController = null;
 let abortedByUser = false;
 
 let lastTurn = null;
+let transcript = [];
 
 function buildPanel() {
     overlayElement           = document.createElement('div');
@@ -64,7 +66,7 @@ function buildPanel() {
     gridOptionElement.hidden    = true;
 
     tagsElement           = document.createElement('div');
-    tagsElement.className = 'ag-tags';
+    tagsElement.className = 'ag-tags collapsed';
     tagsElement.id        = 'agTags';
 
     tagsHeaderElement = document.createElement('button');
@@ -119,6 +121,11 @@ function buildPanel() {
     stopButton.type        = 'button';
     stopButton.disabled    = true;
     stopButton.textContent = translate('agent.stop');
+    const exportButton = document.createElement('button');
+    exportButton.className   = 'btn btn-secondary';
+    exportButton.type        = 'button';
+    exportButton.textContent = translate('agent.export');
+    actions.appendChild(exportButton);
     actions.appendChild(clearButton);
     actions.appendChild(stopButton);
     actions.appendChild(sendButton);
@@ -137,7 +144,8 @@ function buildPanel() {
     overlayElement.addEventListener('click', closePanel);
     sendButton.addEventListener('click', sendQuery);
     stopButton.addEventListener('click', () => { abortedByUser = true; currentAbortController?.abort(); });
-    clearButton.addEventListener('click', () => { convElement.innerHTML = ''; lastTurn = null; });
+    clearButton.addEventListener('click', () => { convElement.innerHTML = ''; lastTurn = null; transcript = []; });
+    exportButton.addEventListener('click', exportChat);
     queryElement.addEventListener('keydown', event => {
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
@@ -388,6 +396,7 @@ function appendUserMessage(text) {
     wrap.appendChild(bubble);
     wrap.appendChild(timestamp);
     convElement.appendChild(wrap);
+    transcript.push({ role: 'user', text, time: timestamp.textContent });
     scrollDown();
     return wrap;
 }
@@ -463,10 +472,23 @@ function replaceWithAnswer(wrap, answer, sources, tagFallback, suggestions) {
         wrap.appendChild(suggRow);
     }
 
+    const footer     = document.createElement('div');
+    footer.className = 'ag-msg-footer';
     const timestamp       = document.createElement('div');
     timestamp.className   = 'ag-msg-time';
     timestamp.textContent = formatTime();
-    wrap.appendChild(timestamp);
+    const copyButton = document.createElement('button');
+    copyButton.className   = 'btn btn-xs btn-secondary';
+    copyButton.type        = 'button';
+    copyButton.textContent = translate('agent.copy');
+    copyButton.addEventListener('click', () => {
+        navigator.clipboard.writeText(answer).catch(() => {});
+    });
+    footer.appendChild(timestamp);
+    footer.appendChild(copyButton);
+    wrap.appendChild(footer);
+
+    transcript.push({ role: 'assistant', text: answer, time: timestamp.textContent });
 
     scrollDown();
 }
@@ -482,6 +504,25 @@ function replaceWithError(wrap, message) {
 
 function scrollDown() {
     convElement.scrollTop = convElement.scrollHeight;
+}
+
+function exportChat() {
+    if (transcript.length === 0) return;
+
+    const now = new Date();
+    const pad = number => String(number).padStart(2, '0');
+    const stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+        + '_' + pad(now.getHours()) + '-' + pad(now.getMinutes());
+
+    const lines = ['OpenSparrow AI chat — exported ' + now.toLocaleString(), '='.repeat(40), ''];
+    transcript.forEach(entry => {
+        const role = entry.role === 'user' ? 'You' : 'Assistant';
+        lines.push('[' + entry.time + '] ' + role + ':');
+        lines.push(entry.text);
+        lines.push('');
+    });
+
+    downloadBlob(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'ai-chat-' + stamp + '.txt');
 }
 
 async function consumeStream(body, handlers) {

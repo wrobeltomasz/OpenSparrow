@@ -598,6 +598,8 @@
         "select_one": "Selectați cel puțin o etichetă de document sau datele tabelului curent înainte de a trimite.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

@@ -594,6 +594,8 @@
         "select_one": "Seleccione al menos una etiqueta de documento o los datos de la tabla actual antes de enviar.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

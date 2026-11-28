@@ -598,6 +598,8 @@
         "select_one": "Перед надсиланням виберіть хоча б один тег документа або дані поточної таблиці.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Помилка: {msg}"
     },
     "setup": {

@@ -594,6 +594,8 @@
         "select_one": "Küldés előtt válasszon legalább egy dokumentumcímkét vagy az aktuális tábla adatait.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

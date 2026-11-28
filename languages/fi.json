@@ -594,6 +594,8 @@
         "select_one": "Valitse vähintään yksi dokumenttitunniste tai nykyisen taulukon tiedot ennen lähetystä.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Virhe: {msg}"
     },
     "setup": {

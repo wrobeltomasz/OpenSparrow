@@ -594,6 +594,8 @@
         "select_one": "Velg minst én dokumentetikett eller de nåværende tabelldataene før du sender.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Feil: {msg}"
     },
     "setup": {

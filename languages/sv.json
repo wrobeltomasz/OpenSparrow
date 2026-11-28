@@ -594,6 +594,8 @@
         "select_one": "Välj minst en dokumenttagg eller aktuell tabelldata innan du skickar.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

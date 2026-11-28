@@ -594,6 +594,8 @@
         "select_one": "Select at least one document tag or the current table data before sending.",
         "tags_label": "Tags",
         "tags_selected": "Tags ({count} selected)",
+        "export": "Export",
+        "copy": "Copy",
         "error_prefix": "Error: {msg}"
     },
     "setup": {
