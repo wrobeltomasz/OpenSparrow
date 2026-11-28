@@ -118,6 +118,7 @@ $adminModules = [
     'clickstats_load' => 'clickstats',
     'clickstats_save' => 'clickstats',
     'clickstats_log' => 'clickstats',
+    'clickstats_users' => 'clickstats',
     'clickstats_purge_log' => 'clickstats',
     'api_load' => 'api',
     'api_save' => 'api',

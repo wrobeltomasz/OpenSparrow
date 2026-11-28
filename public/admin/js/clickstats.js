@@ -43,6 +43,16 @@ export async function renderClickstatsPage(context) {
     }
     if (workspaceElement._renderId !== myId) return;
 
+    let users = [];
+    try {
+        const usersResponse = await apiFetch('api.php?action=clickstats_users');
+        const usersData = await usersResponse.json();
+        if (usersData.status === 'success') users = usersData.users || [];
+    } catch (error) {
+        users = [];
+    }
+    if (workspaceElement._renderId !== myId) return;
+
     if (data.status !== 'success') {
         workspaceElement.innerHTML = '';
         const wrap = el('div', 'admin-page');
@@ -56,7 +66,8 @@ export async function renderClickstatsPage(context) {
         version: data.version ?? null,
         tableExists: data.table_exists ?? false,
         total: data.total,
-        filters: { element: '', user: '', from: '', to: '' },
+        filters: { element: '', user_id: '', from: '', to: '' },
+        users,
         page: 1,
     };
 
@@ -77,7 +88,7 @@ export async function renderClickstatsPage(context) {
         { label: 'Settings', icon: 'material/settings.svg' },
     ]);
     renderLog(logPanel, state);
-    renderPagesPanel(pagesPanel);
+    renderPagesPanel(pagesPanel, state.users);
     renderSettings(settingsPanel, state);
 }
 
@@ -218,6 +229,22 @@ function dateField(labelText) {
     return { wrap, input };
 }
 
+function buildUserSelect(users) {
+    const select = document.createElement('select');
+    select.className = 'adm-input w-160';
+    const all = document.createElement('option');
+    all.value = '';
+    all.textContent = 'All users';
+    select.appendChild(all);
+    (users || []).forEach(user => {
+        const option = document.createElement('option');
+        option.value = String(user.id);
+        option.textContent = user.username;
+        select.appendChild(option);
+    });
+    return select;
+}
+
 function renderLog(panel, state) {
     const content = el('div');
     panel.appendChild(content);
@@ -231,10 +258,7 @@ function renderLog(panel, state) {
     elementFilter.className = 'adm-input w-220';
     elementFilter.placeholder = 'Filter by page';
 
-    const userFilter = document.createElement('input');
-    userFilter.type = 'search';
-    userFilter.className = 'adm-input w-160';
-    userFilter.placeholder = 'Filter by user';
+    const userFilter = buildUserSelect(state.users);
 
     const fromField = dateField('From');
     const toField = dateField('To');
@@ -283,7 +307,7 @@ function renderLog(panel, state) {
             page: String(state.page),
         });
         if (state.filters.element) parameters.set('element', state.filters.element);
-        if (state.filters.user) parameters.set('user', state.filters.user);
+        if (state.filters.user_id) parameters.set('user_id', state.filters.user_id);
         if (state.filters.from) parameters.set('from', state.filters.from);
         if (state.filters.to) parameters.set('to', state.filters.to);
 
@@ -320,7 +344,7 @@ function renderLog(panel, state) {
 
     applyButton.addEventListener('click', () => {
         state.filters.element = elementFilter.value.trim();
-        state.filters.user = userFilter.value.trim();
+        state.filters.user_id = userFilter.value;
         state.filters.from = fromField.input.value;
         state.filters.to = toField.input.value;
         state.page = 1;
@@ -331,7 +355,7 @@ function renderLog(panel, state) {
         userFilter.value = '';
         fromField.input.value = '';
         toField.input.value = '';
-        state.filters = { element: '', user: '', from: '', to: '' };
+        state.filters = { element: '', user_id: '', from: '', to: '' };
         state.page = 1;
         load();
     });
@@ -385,7 +409,7 @@ function pageIcon(page) {
     return image;
 }
 
-function renderPagesPanel(panel) {
+function renderPagesPanel(panel, users) {
     const content = el('div');
     panel.appendChild(content);
     content.innerHTML = '';
@@ -398,10 +422,7 @@ function renderPagesPanel(panel) {
     elementFilter.className = 'adm-input w-220';
     elementFilter.placeholder = 'Filter by page';
 
-    const userFilter = document.createElement('input');
-    userFilter.type = 'search';
-    userFilter.className = 'adm-input w-160';
-    userFilter.placeholder = 'Filter by user';
+    const userFilter = buildUserSelect(users);
 
     const fromField = dateField('From');
     const toField = dateField('To');
@@ -413,7 +434,7 @@ function renderPagesPanel(panel) {
     filterBar.append(elementFilter, userFilter, fromField.wrap, toField.wrap, applyButton, clearButton, pillAnchor);
     content.appendChild(filterBar);
 
-    const filters = { element: '', user: '', from: '', to: '' };
+    const filters = { element: '', user_id: '', from: '', to: '' };
 
     const { card, body } = buildSectionCard(
         'Pages',
@@ -425,7 +446,7 @@ function renderPagesPanel(panel) {
         body.innerHTML = '<p>Loading...</p>';
         const parameters = new URLSearchParams({ action: 'clickstats_log', page: '1' });
         if (filters.element) parameters.set('element', filters.element);
-        if (filters.user) parameters.set('user', filters.user);
+        if (filters.user_id) parameters.set('user_id', filters.user_id);
         if (filters.from) parameters.set('from', filters.from);
         if (filters.to) parameters.set('to', filters.to);
 
@@ -476,7 +497,7 @@ function renderPagesPanel(panel) {
 
     applyButton.addEventListener('click', () => {
         filters.element = elementFilter.value.trim();
-        filters.user = userFilter.value.trim();
+        filters.user_id = userFilter.value;
         filters.from = fromField.input.value;
         filters.to = toField.input.value;
         load();
@@ -487,7 +508,7 @@ function renderPagesPanel(panel) {
         fromField.input.value = '';
         toField.input.value = '';
         filters.element = '';
-        filters.user = '';
+        filters.user_id = '';
         filters.from = '';
         filters.to = '';
         load();

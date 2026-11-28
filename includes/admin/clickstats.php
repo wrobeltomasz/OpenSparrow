@@ -55,6 +55,30 @@ if ($action === 'clickstats_save') {
     });
 }
 
+if ($action === 'clickstats_users') {
+    admin_try(static function (): void {
+        $conn  = admin_conn();
+        $table = sys_table('clickstats');
+        $users = sys_table('users');
+
+        if (!@pg_query($conn, "SELECT 1 FROM {$table} LIMIT 0")) {
+            admin_ok(['users' => []]);
+        }
+
+        $result = @pg_query(
+            $conn,
+            "SELECT u.id, u.username
+               FROM {$users} u
+              WHERE EXISTS (SELECT 1 FROM {$table} c WHERE c.user_id = u.id)
+              ORDER BY u.username ASC"
+        );
+        if (!$result) {
+            admin_db_fail($conn, 'clickstats_users');
+        }
+        admin_ok(['users' => admin_fetch_all($result)]);
+    });
+}
+
 if ($action === 'clickstats_log') {
     admin_try(static function (): void {
         $conn  = admin_conn();
@@ -64,6 +88,7 @@ if ($action === 'clickstats_log') {
 
         $element = trim(os_request()->query('element'));
         $user    = trim(os_request()->query('user'));
+        $userId  = (int) (os_request()->queryAll()['user_id'] ?? 0);
         $from    = trim(os_request()->query('from'));
         $to      = trim(os_request()->query('to'));
         $page    = min(CLICKSTATS_MAX_PAGE, max(1, (int) (os_request()->queryAll()['page'] ?? 1)));
@@ -77,6 +102,10 @@ if ($action === 'clickstats_log') {
         if ($user !== '') {
             $parameters[] = '%' . $user . '%';
             $where[]  = 'u.username ILIKE $' . count($parameters);
+        }
+        if ($userId > 0) {
+            $parameters[] = $userId;
+            $where[]  = 'c.user_id = $' . count($parameters);
         }
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
             $parameters[] = $from;
