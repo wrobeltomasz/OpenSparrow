@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../includes/exception_handler.php';
 require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 
 use App\Exception\BadRequestException;
 use App\Exception\ControlFlowException;
@@ -56,6 +57,13 @@ function read_json_body(int $maxBytes = 8192): ?array
     }
     $data = json_decode($rawBody, true);
     return is_array($data) ? $data : null;
+}
+
+start_session();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $body = read_json_body() ?? [];
+    os_require_csrf('body', $body);
 }
 
 if ($action === 'test_connection') {

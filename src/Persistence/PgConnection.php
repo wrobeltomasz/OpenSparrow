@@ -19,7 +19,8 @@ final readonly class PgConnection
     {
         $result = pg_query_params($this->connection, $sql, $parameters);
         if ($result === false) {
-            throw new \RuntimeException('Query failed: ' . pg_last_error($this->connection));
+            error_log('[PgConnection] query failed: ' . pg_last_error($this->connection));
+            throw new \RuntimeException('Database query failed.');
         }
         return $result;
     }
@@ -28,7 +29,8 @@ final readonly class PgConnection
     {
         $result = pg_query($this->connection, $sql);
         if ($result === false) {
-            throw new \RuntimeException('Query failed: ' . pg_last_error($this->connection));
+            error_log('[PgConnection] query failed: ' . pg_last_error($this->connection));
+            throw new \RuntimeException('Database query failed.');
         }
         return $result;
     }

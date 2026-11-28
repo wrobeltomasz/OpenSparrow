@@ -536,7 +536,8 @@ function etl_run_job(
     try {
         if ($loadMode === 'full_refresh') {
             if (!@pg_query($pgConn, "TRUNCATE {$schemaIdentifier}.{$tableIdentifier}")) {
-                throw new \RuntimeException('TRUNCATE failed: ' . pg_last_error($pgConn));
+                error_log('[etl][' . $name . '] TRUNCATE failed: ' . pg_last_error($pgConn));
+                throw new \RuntimeException('TRUNCATE failed');
             }
         }
 
@@ -575,13 +576,15 @@ function etl_run_job(
                 . implode(', ', $valueSql) . $onConflict;
             $result = @pg_query_params($pgConn, $sql, $parameters);
             if (!$result) {
-                throw new \RuntimeException('INSERT failed: ' . pg_last_error($pgConn));
+                error_log('[etl][' . $name . '] INSERT failed: ' . pg_last_error($pgConn));
+                throw new \RuntimeException('INSERT failed');
             }
             $written += count($chunk);
         }
 
         if (!@pg_query($pgConn, 'COMMIT')) {
-            throw new \RuntimeException('COMMIT failed: ' . pg_last_error($pgConn));
+            error_log('[etl][' . $name . '] COMMIT failed: ' . pg_last_error($pgConn));
+            throw new \RuntimeException('COMMIT failed');
         }
     } catch (ControlFlowException $signal) {
         throw $signal;

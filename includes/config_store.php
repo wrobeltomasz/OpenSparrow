@@ -139,7 +139,8 @@ function config_save(string $key, array $data, ?int $expectedVersion = null, ?in
             [$key]
         );
         if ($result === false) {
-            throw new RuntimeException('config_save: select failed — ' . pg_last_error($conn));
+            error_log('[config_store] select failed (' . $key . '): ' . pg_last_error($conn));
+            throw new RuntimeException('config_save: select failed');
         }
         $current = pg_fetch_assoc($result);
         pg_free_result($result);
@@ -171,7 +172,8 @@ function config_save(string $key, array $data, ?int $expectedVersion = null, ?in
             );
         }
         if (!$success) {
-            throw new RuntimeException('config_save: write failed — ' . pg_last_error($conn));
+            error_log('[config_store] write failed (' . $key . '): ' . pg_last_error($conn));
+            throw new RuntimeException('config_save: write failed');
         }
 
         $logOk = @pg_query_params(
@@ -181,10 +183,12 @@ function config_save(string $key, array $data, ?int $expectedVersion = null, ?in
             [$key, $oldJson, $json, $userId]
         );
         if (!$logOk) {
-            throw new RuntimeException('config_save: log failed — ' . pg_last_error($conn));
+            error_log('[config_store] log insert failed (' . $key . '): ' . pg_last_error($conn));
+            throw new RuntimeException('config_save: log failed');
         }
         if (!@pg_query($conn, 'COMMIT')) {
-            throw new RuntimeException('config_save: commit failed — ' . pg_last_error($conn));
+            error_log('[config_store] commit failed (' . $key . '): ' . pg_last_error($conn));
+            throw new RuntimeException('config_save: commit failed');
         }
     } catch (ControlFlowException $signal) {
         throw $signal;

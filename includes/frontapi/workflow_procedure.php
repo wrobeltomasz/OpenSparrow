@@ -88,7 +88,10 @@ function frontapi_workflow_procedure(FrontApiContext $context): never
 
     if ($sqlError !== null && $sqlError !== '') {
         error_log('[workflow_procedure] ' . $procedureSchema . '.' . $procedureName . ': ' . $sqlError);
-        throw new BadRequestException((string) $sqlError);
+        throw new BadRequestException(
+            'Procedure "' . $procedureSchema . '"."' . $procedureName
+                . '" failed. Check the server error log for details.'
+        );
     }
 
     log_user_action($conn, $context->userId, 'CALL_PROCEDURE');

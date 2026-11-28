@@ -15,6 +15,9 @@ if (!SETUP_ENABLED || file_exists(__DIR__ . '/../config/database.json')) {
     throw new RedirectException('login.php');
 }
 
+start_session();
+$setupCsrfToken = os_ensure_csrf_token();
+
 require_once __DIR__ . '/../includes/i18n.php';
 $lang = htmlspecialchars(I18n::locale(), ENT_QUOTES, 'UTF-8');
 
@@ -35,6 +38,7 @@ header(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="<?php echo htmlspecialchars($setupCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
     <title><?php echo htmlspecialchars(t('setup.title'), ENT_QUOTES, 'UTF-8'); ?></title>
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="assets/css/setup.css">

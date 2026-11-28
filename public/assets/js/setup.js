@@ -6,6 +6,7 @@
 import { escHtml } from './util/esc.js';
 
 const TEXT = window.SETUP_TEXT;
+const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 let currentStep = 1;
 let connectionValid = false;
 const dbData = {
@@ -87,6 +88,7 @@ function testConnection() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+            csrf_token: csrfToken,
             host: dbData.host,
             port: dbData.port,
             dbname: dbData.dbname,
@@ -148,6 +150,7 @@ function initializeDatabase() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+            csrf_token: csrfToken,
             host: dbData.host,
             port: dbData.port,
             dbname: dbData.dbname,
