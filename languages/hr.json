@@ -596,6 +596,8 @@
         "context_table": "Prikaz: {table}",
         "use_grid_data": "Podaci trenutne tablice",
         "select_one": "Prije slanja odaberite barem jednu oznaku dokumenta ili podatke trenutne tablice.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

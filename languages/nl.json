@@ -592,6 +592,8 @@
         "context_table": "Bekijken: {table}",
         "use_grid_data": "Huidige tabelgegevens",
         "select_one": "Selecteer minstens één documenttag of de huidige tabelgegevens voordat je verzendt.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Fout: {msg}"
     },
     "setup": {

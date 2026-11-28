@@ -596,6 +596,8 @@
         "context_table": "Rodoma: {table}",
         "use_grid_data": "Dabartinės lentelės duomenys",
         "select_one": "Prieš siųsdami pasirinkite bent vieną dokumento žymą arba dabartinės lentelės duomenis.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

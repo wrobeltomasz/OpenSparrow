@@ -592,6 +592,8 @@
         "context_table": "Viser: {table}",
         "use_grid_data": "Nåværende tabelldata",
         "select_one": "Velg minst én dokumentetikett eller de nåværende tabelldataene før du sender.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Feil: {msg}"
     },
     "setup": {

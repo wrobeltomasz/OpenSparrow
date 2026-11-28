@@ -592,6 +592,8 @@
         "context_table": "表示中：{table}",
         "use_grid_data": "現在のテーブルデータ",
         "select_one": "送信する前に、少なくとも 1 つのドキュメントタグまたは現在のテーブルデータを選択してください。",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "エラー：{msg}"
     },
     "setup": {

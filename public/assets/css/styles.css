@@ -4671,16 +4671,35 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 .ag-close:hover { background: var(--border-light); color: var(--text); }
 
 .ag-tags {
+    border-bottom: 1px solid var(--border-light);
+    flex-shrink: 0;
+    background: var(--bg);
+}
+.ag-tags-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 14px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 700;
+    color: var(--text);
+}
+.ag-tags-header:hover { background: var(--border-light); }
+.ag-tags-label { flex: 1; text-align: left; }
+.ag-tags-chevron { width: 16px; height: 16px; opacity: 0.7; flex-shrink: 0; }
+.ag-tags-list {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 8px 14px;
-    border-bottom: 1px solid var(--border-light);
-    flex-shrink: 0;
+    padding: 0 14px 8px;
     max-height: 84px;
     overflow-y: auto;
-    background: var(--bg);
 }
+.ag-tags.collapsed .ag-tags-list { display: none; }
 .ag-tag-item {
     display: inline-flex;
     align-items: center;

@@ -592,6 +592,8 @@
         "context_table": "Προβολή: {table}",
         "use_grid_data": "Δεδομένα τρέχοντος πίνακα",
         "select_one": "Επιλέξτε τουλάχιστον μία ετικέτα εγγράφου ή τα δεδομένα του τρέχοντος πίνακα πριν την αποστολή.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

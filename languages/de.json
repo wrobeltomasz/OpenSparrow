@@ -592,6 +592,8 @@
         "context_table": "Anzeige: {table}",
         "use_grid_data": "Daten der aktuellen Tabelle",
         "select_one": "Wählen Sie mindestens ein Dokument-Tag oder die Daten der aktuellen Tabelle aus, bevor Sie senden.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

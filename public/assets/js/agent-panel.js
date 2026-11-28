@@ -20,6 +20,7 @@ function formatTime() {
 
 let panelElement, overlayElement, tagsElement, convElement, queryElement, sendButton, stopButton, clearButton;
 let contextBarElement, gridOptionElement, fabElement;
+let tagsHeaderElement, tagsListElement, tagsLabelElement, tagsChevronElement;
 let tagsLoaded = false;
 let currentAbortController = null;
 let abortedByUser = false;
@@ -65,6 +66,28 @@ function buildPanel() {
     tagsElement           = document.createElement('div');
     tagsElement.className = 'ag-tags';
     tagsElement.id        = 'agTags';
+
+    tagsHeaderElement = document.createElement('button');
+    tagsHeaderElement.type = 'button';
+    tagsHeaderElement.className = 'ag-tags-header';
+
+    tagsLabelElement = document.createElement('span');
+    tagsLabelElement.className = 'ag-tags-label';
+
+    tagsChevronElement = document.createElement('img');
+    tagsChevronElement.className = 'ag-tags-chevron';
+    tagsChevronElement.alt = '';
+
+    tagsHeaderElement.appendChild(tagsLabelElement);
+    tagsHeaderElement.appendChild(tagsChevronElement);
+    tagsHeaderElement.addEventListener('click', toggleTags);
+
+    tagsListElement = document.createElement('div');
+    tagsListElement.className = 'ag-tags-list';
+
+    tagsElement.appendChild(tagsHeaderElement);
+    tagsElement.appendChild(tagsListElement);
+    renderTagsChevron();
 
     convElement = document.createElement('div');
     convElement.className = 'ag-conversation';
@@ -269,18 +292,20 @@ async function loadTags() {
         const messageElement        = document.createElement('span');
         messageElement.className    = 'ag-tag-empty';
         messageElement.textContent  = translate('agent.tags_error');
-        tagsElement.innerHTML = '';
-        tagsElement.appendChild(messageElement);
+        tagsListElement.innerHTML = '';
+        tagsListElement.appendChild(messageElement);
+        updateTagsHeader();
     }
 }
 
 function renderTags(tags) {
-    tagsElement.innerHTML = '';
+    tagsListElement.innerHTML = '';
     if (tags.length === 0) {
         const messageElement       = document.createElement('span');
         messageElement.className   = 'ag-tag-empty';
         messageElement.textContent = translate('agent.no_tags');
-        tagsElement.appendChild(messageElement);
+        tagsListElement.appendChild(messageElement);
+        updateTagsHeader();
         return;
     }
 
@@ -290,14 +315,40 @@ function renderTags(tags) {
         const callback        = document.createElement('input');
         callback.type         = 'checkbox';
         callback.value        = tag;
+        callback.addEventListener('change', updateTagsHeader);
         label.appendChild(callback);
         label.appendChild(document.createTextNode(' ' + tag));
-        tagsElement.appendChild(label);
+        tagsListElement.appendChild(label);
     });
+    updateTagsHeader();
 }
 
 function selectedTags() {
     return Array.from(tagsElement.querySelectorAll('input[type=checkbox]:checked')).map(callback => callback.value);
+}
+
+function updateTagsHeader() {
+    const selected = selectedTags().length;
+    tagsLabelElement.textContent = selected > 0
+        ? translate('agent.tags_selected', { count: selected })
+        : translate('agent.tags_label');
+}
+
+function renderTagsChevron() {
+    const collapsed = tagsElement.classList.contains('collapsed');
+    tagsChevronElement.src = collapsed
+        ? 'assets/icons/material/unfold_more.svg'
+        : 'assets/icons/material/unfold_less.svg';
+    tagsHeaderElement.title = collapsed
+        ? translate('common.expand')
+        : translate('common.collapse');
+    tagsHeaderElement.setAttribute('aria-label', tagsHeaderElement.title);
+    tagsHeaderElement.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+}
+
+function toggleTags() {
+    tagsElement.classList.toggle('collapsed');
+    renderTagsChevron();
 }
 
 function renderGridDataOption() {

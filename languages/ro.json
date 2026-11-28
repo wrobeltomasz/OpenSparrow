@@ -596,6 +596,8 @@
         "context_table": "Vizualizare: {table}",
         "use_grid_data": "Datele tabelului curent",
         "select_one": "Selectați cel puțin o etichetă de document sau datele tabelului curent înainte de a trimite.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

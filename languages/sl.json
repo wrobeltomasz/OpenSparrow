@@ -600,6 +600,8 @@
         "context_table": "Prikaz: {table}",
         "use_grid_data": "Podatki trenutne tabele",
         "select_one": "Pred pošiljanjem izberite vsaj eno oznako dokumenta ali podatke trenutne tabele.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

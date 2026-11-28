@@ -596,6 +596,8 @@
         "context_table": "Перегляд: {table}",
         "use_grid_data": "Дані поточної таблиці",
         "select_one": "Перед надсиланням виберіть хоча б один тег документа або дані поточної таблиці.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Помилка: {msg}"
     },
     "setup": {

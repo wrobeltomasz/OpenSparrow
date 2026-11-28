@@ -592,6 +592,8 @@
         "context_table": "Skoðar: {table}",
         "use_grid_data": "Gögn núverandi töflu",
         "select_one": "Veldu að minnsta kosti eitt skjalamerki eða gögn núverandi töflu áður en þú sendir.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Villa: {msg}"
     },
     "setup": {

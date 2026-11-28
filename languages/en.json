@@ -592,6 +592,8 @@
         "context_table": "Viewing: {table}",
         "use_grid_data": "Current table data",
         "select_one": "Select at least one document tag or the current table data before sending.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

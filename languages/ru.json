@@ -596,6 +596,8 @@
         "context_table": "Просмотр: {table}",
         "use_grid_data": "Данные текущей таблицы",
         "select_one": "Перед отправкой выберите хотя бы один тег документа или данные текущей таблицы.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Ошибка: {msg}"
     },
     "setup": {

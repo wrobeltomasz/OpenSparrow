@@ -596,6 +596,8 @@
         "context_table": "Widok: {table}",
         "use_grid_data": "Dane z bieżącej tabeli",
         "select_one": "Wybierz co najmniej jeden tag dokumentu lub dane z bieżącej tabeli przed wysłaniem.",
+        "tags_label": "Tagi",
+        "tags_selected": "Tagi (wybrano: {count})",
         "error_prefix": "Błąd: {msg}"
     },
     "setup": {

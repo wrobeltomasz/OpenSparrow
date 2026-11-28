@@ -592,6 +592,8 @@
         "context_table": "Преглед: {table}",
         "use_grid_data": "Данни от текущата таблица",
         "select_one": "Изберете поне един етикет на документ или данните от текущата таблица преди изпращане.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

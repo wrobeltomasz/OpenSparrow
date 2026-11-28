@@ -596,6 +596,8 @@
         "context_table": "Zobrazenie: {table}",
         "use_grid_data": "Údaje aktuálnej tabuľky",
         "select_one": "Pred odoslaním vyberte aspoň jeden štítok dokumentu alebo údaje aktuálnej tabuľky.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

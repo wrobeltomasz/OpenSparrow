@@ -596,6 +596,8 @@
         "context_table": "Zobrazení: {table}",
         "use_grid_data": "Data aktuální tabulky",
         "select_one": "Před odesláním vyberte alespoň jeden štítek dokumentu nebo data aktuální tabulky.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

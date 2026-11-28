@@ -592,6 +592,8 @@
         "context_table": "Visas: {table}",
         "use_grid_data": "Aktuell tabelldata",
         "select_one": "Välj minst en dokumenttagg eller aktuell tabelldata innan du skickar.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

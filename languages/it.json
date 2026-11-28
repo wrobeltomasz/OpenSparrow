@@ -592,6 +592,8 @@
         "context_table": "Visualizzazione: {table}",
         "use_grid_data": "Dati della tabella corrente",
         "select_one": "Seleziona almeno un tag di documento o i dati della tabella corrente prima di inviare.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

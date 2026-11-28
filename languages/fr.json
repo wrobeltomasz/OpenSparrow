@@ -592,6 +592,8 @@
         "context_table": "Affichage : {table}",
         "use_grid_data": "Données du tableau actuel",
         "select_one": "Sélectionnez au moins une étiquette de document ou les données du tableau actuel avant d'envoyer.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Error: {msg}"
     },
     "setup": {

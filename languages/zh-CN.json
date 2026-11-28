@@ -592,6 +592,8 @@
         "context_table": "查看：{table}",
         "use_grid_data": "当前表格数据",
         "select_one": "发送前请至少选择一个文档标签或当前表格数据。",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "错误：{msg}"
     },
     "setup": {

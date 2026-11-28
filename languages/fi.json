@@ -592,6 +592,8 @@
         "context_table": "Näytetään: {table}",
         "use_grid_data": "Nykyisen taulukon tiedot",
         "select_one": "Valitse vähintään yksi dokumenttitunniste tai nykyisen taulukon tiedot ennen lähetystä.",
+        "tags_label": "Tags",
+        "tags_selected": "Tags ({count} selected)",
         "error_prefix": "Virhe: {msg}"
     },
     "setup": {
