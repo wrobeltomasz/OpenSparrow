@@ -1134,8 +1134,6 @@ function ragBuildSettingsTab(panel) {
             ragStatusPill(saveButton, 'Request failed: ' + error.message, 'error');
         }
     });
-
-    ragBuildAggregateViewsCard(panel);
 }
 
 function ragBuildAggregateViewsCard(panel) {
@@ -1797,7 +1795,7 @@ export async function renderRagPage(context) {
     workspaceElement.appendChild(wrap);
 
     const tabDefs = [
-        { id: 'documents',  label: 'Documents',   icon: 'material/docs.svg' },
+        { id: 'knowledge',  label: 'Knowledge',   icon: 'material/menu_book.svg' },
         { id: 'test',       label: 'Test',         icon: 'material/playground.svg' },
         { id: 'statistics', label: 'Statistics',   icon: 'material/bar_chart.svg' },
         { id: 'settings',   label: 'Global Settings', icon: 'material/settings.svg' },
@@ -1805,7 +1803,8 @@ export async function renderRagPage(context) {
 
     const { panels } = ragBuildTabs(wrap, tabDefs);
 
-    ragBuildDocumentsTab(panels.documents);
+    ragBuildDocumentsTab(panels.knowledge);
+    ragBuildAggregateViewsCard(panels.knowledge);
     ragBuildSettingsTab(panels.settings);
     ragBuildTestTab(panels.test);
     ragBuildStatisticsTab(panels.statistics);
