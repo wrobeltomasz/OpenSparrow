@@ -605,6 +605,86 @@ function ragBuildSettingsTab(panel) {
     chatRow.appendChild(chatTextWrap);
     chatBody.appendChild(chatRow);
 
+    const { card: ctxCard, body: ctxBody } = ragCard(
+        'Chat Context',
+        'Optionally include the current user\'s chat messages so the assistant can answer questions about their conversations.'
+    );
+    panel.appendChild(ctxCard);
+
+    const ctxRow = document.createElement('div');
+    ctxRow.style.cssText = 'display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg);';
+
+    const ctxCheckbox = document.createElement('input');
+    ctxCheckbox.type    = 'checkbox';
+    ctxCheckbox.id      = 'rag-chat-context-enabled';
+    ctxCheckbox.checked = false;
+    ctxCheckbox.style.cssText = 'margin-top:3px;flex-shrink:0;cursor:pointer;';
+
+    const ctxTextWrap = document.createElement('label');
+    ctxTextWrap.htmlFor = 'rag-chat-context-enabled';
+    ctxTextWrap.style.cssText = 'cursor:pointer;';
+
+    const ctxTitle = document.createElement('div');
+    ctxTitle.style.cssText = 'font-weight:var(--font-weight-bold);';
+    ctxTitle.textContent = 'Include the user\'s chat messages in the assistant context';
+
+    const ctxDescription = document.createElement('div');
+    ctxDescription.style.cssText = 'margin-top:2px;';
+    ctxDescription.textContent = 'When enabled, every question is answered with the current user\'s own visible chat messages added to the prompt, so the assistant can answer questions about past conversations.';
+
+    ctxTextWrap.appendChild(ctxTitle);
+    ctxTextWrap.appendChild(ctxDescription);
+    ctxRow.appendChild(ctxCheckbox);
+    ctxRow.appendChild(ctxTextWrap);
+    ctxBody.appendChild(ctxRow);
+
+    const ctxLimitWrap = document.createElement('div');
+    ctxLimitWrap.style.cssText = 'margin-top:16px;';
+    const { group: ctxLimitGroup, inp: ctxLimitInput } = ragField('Max chat messages', 'rag-chat-context-limit', '200');
+    ctxLimitInput.title = 'Maximum number of chat messages included in the prompt (1-1000). Higher values add more context but increase token usage.';
+    ctxLimitWrap.appendChild(ctxLimitGroup);
+    ctxBody.appendChild(ctxLimitWrap);
+
+    const { card: cmtCard, body: cmtBody } = ragCard(
+        'Comments Context',
+        'Optionally include record comments so the assistant can answer questions about what was discussed on records.'
+    );
+    panel.appendChild(cmtCard);
+
+    const cmtRow = document.createElement('div');
+    cmtRow.style.cssText = 'display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg);';
+
+    const cmtCheckbox = document.createElement('input');
+    cmtCheckbox.type    = 'checkbox';
+    cmtCheckbox.id      = 'rag-comments-context-enabled';
+    cmtCheckbox.checked = false;
+    cmtCheckbox.style.cssText = 'margin-top:3px;flex-shrink:0;cursor:pointer;';
+
+    const cmtTextWrap = document.createElement('label');
+    cmtTextWrap.htmlFor = 'rag-comments-context-enabled';
+    cmtTextWrap.style.cssText = 'cursor:pointer;';
+
+    const cmtTitle = document.createElement('div');
+    cmtTitle.style.cssText = 'font-weight:var(--font-weight-bold);';
+    cmtTitle.textContent = 'Include record comments in the assistant context';
+
+    const cmtDescription = document.createElement('div');
+    cmtDescription.style.cssText = 'margin-top:2px;';
+    cmtDescription.textContent = 'When enabled, every question is answered with visible comments on records the current user can access added to the prompt, so the assistant can answer questions about past discussions.';
+
+    cmtTextWrap.appendChild(cmtTitle);
+    cmtTextWrap.appendChild(cmtDescription);
+    cmtRow.appendChild(cmtCheckbox);
+    cmtRow.appendChild(cmtTextWrap);
+    cmtBody.appendChild(cmtRow);
+
+    const cmtLimitWrap = document.createElement('div');
+    cmtLimitWrap.style.cssText = 'margin-top:16px;';
+    const { group: cmtLimitGroup, inp: cmtLimitInput } = ragField('Max comments', 'rag-comments-context-limit', '200');
+    cmtLimitInput.title = 'Maximum number of comments included in the prompt (1-1000). Higher values add more context but increase token usage.';
+    cmtLimitWrap.appendChild(cmtLimitGroup);
+    cmtBody.appendChild(cmtLimitWrap);
+
     const { card: connCard, body: connBody } = ragCard(
         'Ollama Connection',
         'Configure the local Ollama instance. Run "ollama serve" to start it.'
@@ -987,6 +1067,10 @@ function ragBuildSettingsTab(panel) {
                 if (settings.conversation_turns !== undefined) memInput.value = settings.conversation_turns;
                 if (settings.aggregate_view_limit !== undefined) aggInput.value = settings.aggregate_view_limit;
                 if (settings.chat_enabled !== undefined) chatCheckbox.checked = !!settings.chat_enabled;
+                if (settings.chat_context_enabled !== undefined) ctxCheckbox.checked = !!settings.chat_context_enabled;
+                if (settings.chat_context_limit !== undefined) ctxLimitInput.value = settings.chat_context_limit;
+                if (settings.comments_context_enabled !== undefined) cmtCheckbox.checked = !!settings.comments_context_enabled;
+                if (settings.comments_context_limit !== undefined) cmtLimitInput.value = settings.comments_context_limit;
                 renderApiKeyStatus(!!settings.ollama_api_key_configured);
 
                 if (settings.ollama_model) {
@@ -1016,6 +1100,10 @@ function ragBuildSettingsTab(panel) {
             conversation_turns:  Math.max(0, Math.min(10, parseInt(memInput.value, 10) || 0)),
             chat_enabled:        chatCheckbox.checked,
             aggregate_view_limit: Math.max(1, Math.min(1000, parseInt(aggInput.value, 10) || 100)),
+            chat_context_enabled: ctxCheckbox.checked,
+            chat_context_limit:   Math.max(1, Math.min(1000, parseInt(ctxLimitInput.value, 10) || 200)),
+            comments_context_enabled: cmtCheckbox.checked,
+            comments_context_limit:   Math.max(1, Math.min(1000, parseInt(cmtLimitInput.value, 10) || 200)),
         };
         if (apiKeyInput.value !== '') {
             payload.ollama_api_key = apiKeyInput.value;

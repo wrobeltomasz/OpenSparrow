@@ -154,6 +154,8 @@ if ($logoEnabled) {
 <?= os_inline_globals([
     'CHAT_BUBBLE_ENABLED' => defined('CHAT_BUBBLE_ENABLED') && CHAT_BUBBLE_ENABLED,
     'CHAT_ENABLED'        => $agentEnabled,
+    'RAG_CHAT_CONTEXT_ENABLED' => rag_chat_context_enabled(),
+    'RAG_COMMENTS_CONTEXT_ENABLED' => rag_comments_context_enabled(),
     'CURRENT_USER_ID'     => os_session_get('user_id', 0),
 ], $cspNonce ?? '') ?>
 <script type="module" src="assets/js/agent-panel.js?v=<?= $agentJsVersion ?>"<?= $nonceAttribute ?>></script>

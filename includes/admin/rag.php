@@ -264,6 +264,11 @@ if ($action === 'rag_settings_save') {
         $useChunks        = isset($body['use_chunks']) ? (bool) $body['use_chunks'] : true;
         $convTurns        = max(0, min(10, (int) ($body['conversation_turns'] ?? 0)));
         $aggLimit         = max(1, min(1000, (int) ($body['aggregate_view_limit'] ?? 100)));
+        $chatContextEnabled = isset($body['chat_context_enabled']) ? (bool) $body['chat_context_enabled'] : false;
+        $chatContextLimit   = max(1, min(1000, (int) ($body['chat_context_limit'] ?? 200)));
+        $commentsContextEnabled = isset($body['comments_context_enabled'])
+            ? (bool) $body['comments_context_enabled'] : false;
+        $commentsContextLimit   = max(1, min(1000, (int) ($body['comments_context_limit'] ?? 200)));
         $chatEnabled      = isset($body['chat_enabled']) ? (bool) $body['chat_enabled'] : true;
         $apiKey           = isset($body['ollama_api_key']) ? trim((string) $body['ollama_api_key']) : '';
         $clearApiKey      = !empty($body['ollama_api_key_clear']);
@@ -292,6 +297,10 @@ if ($action === 'rag_settings_save') {
             'conversation_turns'   => $convTurns,
             'chat_enabled'         => $chatEnabled,
             'aggregate_view_limit' => $aggLimit,
+            'chat_context_enabled' => $chatContextEnabled,
+            'chat_context_limit'   => $chatContextLimit,
+            'comments_context_enabled' => $commentsContextEnabled,
+            'comments_context_limit'   => $commentsContextLimit,
         ]);
 
         require_once __DIR__ . '/../crypto.php';

@@ -223,7 +223,19 @@ final class RagController
                 $aggregateView = rag_view_aggregate($conn, $schema, $table, $config);
             }
 
-            $prompt = rag_build_prompt($query, $files, $pageContext, $language, $history, $aggregateView);
+            $chatContext = rag_chat_context($conn, $userId, $config);
+            $commentsContext = rag_comments_context($conn, $userId, $config);
+
+            $prompt = rag_build_prompt(
+                $query,
+                $files,
+                $pageContext,
+                $language,
+                $history,
+                $aggregateView,
+                $chatContext,
+                $commentsContext
+            );
 
             if (!empty($body['stream'])) {
                 $this->streamAnswer(
