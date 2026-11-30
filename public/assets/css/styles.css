@@ -3487,11 +3487,48 @@ thead th.drag-over {
   list-style: none;
 }
 
+.um-group-header {
+  margin-top: 4px;
+  margin-bottom: -8px;
+}
+
+.um-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+
+.um-group-arrow::before {
+  content: '\25BE';
+  font-size: 10px;
+}
+
+.um-group-header.collapsed .um-group-arrow::before {
+  content: '\25B8';
+}
+
+.um-item-collapsed {
+  display: none;
+}
+
 .um-item {
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
   padding: 10px 12px;
   background: var(--panel);
+}
+
+.um-item-unread {
+  font-weight: 700;
 }
 
 .um-item-body {
@@ -3689,28 +3726,6 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
   font-size: 11px;
   font-weight: bold;
   pointer-events: none;
-}
-
-.notif-body {
-  padding: 0;
-  gap: 0;
-}
-
-.notif-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.notif-item-title {
-  font-weight: inherit;
-}
-
-.notif-item-time {
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 2px;
-  font-weight: normal;
 }
 
 .header-admin-link {

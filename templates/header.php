@@ -77,7 +77,7 @@ if ($logoEnabled) {
                             title="<?= $closeLabel ?>" aria-label="<?= $closeLabel ?>">&#x2715;</button>
                 </div>
                 <div class="bp-body notif-body">
-                    <ul id="notif-list" class="notif-list"></ul>
+                    <ul id="notif-list" class="um-list"></ul>
                 </div>
             </div>
         </div>

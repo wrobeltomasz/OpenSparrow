@@ -8,7 +8,7 @@ import { I18n } from './i18n.js';
 import { BulkPanel } from './bulk_panel.js';
 import { openNotesPanel } from './notes-panel.js';
 import { openChatPanel } from './chat-panel.js';
-import { formatDateTime } from './util/format-value.js';
+import { formatDateTime, dateBucket, dateBucketLabel, formatRelativeDate } from './util/format-value.js';
 import { escHtml } from './util/esc.js';
 import { AVATAR_COLORS, avatarColor, renderAvatar } from './avatar.js';
 import { getThemeMode, nextThemeMode, applyTheme, initTheme } from './theme.js';
@@ -222,6 +222,39 @@ function closeModal(overlay) {
 
 let myRecordsPanel = null;
 
+function appendGroupHeader(list, bucket) {
+    const header = document.createElement('li');
+    header.className = 'um-group-header';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'um-group-toggle';
+    toggle.setAttribute('aria-expanded', 'true');
+    const label = document.createElement('span');
+    label.className = 'um-group-label';
+    label.textContent = dateBucketLabel(bucket);
+    const arrow = document.createElement('span');
+    arrow.className = 'um-group-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    toggle.append(label, arrow);
+    header.appendChild(toggle);
+    list.appendChild(header);
+}
+
+function wireGroupToggles(list) {
+    list.addEventListener('click', event => {
+        const toggle = event.target.closest('.um-group-toggle');
+        if (!toggle) return;
+        const header = toggle.closest('.um-group-header');
+        const collapsed = header.classList.toggle('collapsed');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        let sibling = header.nextElementSibling;
+        while (sibling && !sibling.classList.contains('um-group-header')) {
+            sibling.classList.toggle('um-item-collapsed', collapsed);
+            sibling = sibling.nextElementSibling;
+        }
+    });
+}
+
 function renderMyRecords(bodyElement, records) {
     bodyElement.textContent = '';
 
@@ -235,8 +268,17 @@ function renderMyRecords(bodyElement, records) {
 
     const list = document.createElement('ul');
     list.className = 'um-list';
+    wireGroupToggles(list);
+
+    let currentBucket = null;
 
     for (const record of records) {
+        const bucket = dateBucket(record.assigned_at);
+        if (bucket !== currentBucket) {
+            currentBucket = bucket;
+            appendGroupHeader(list, bucket);
+        }
+
         const item = document.createElement('li');
         item.className = 'um-item';
 
@@ -250,7 +292,7 @@ function renderMyRecords(bodyElement, records) {
         const meta = document.createElement('div');
         meta.className = 'um-item-meta';
         meta.textContent = I18n.t('header.my_records_assigned', {
-            date: formatDateTime(record.assigned_at),
+            date: formatRelativeDate(record.assigned_at),
         });
         item.appendChild(meta);
 
@@ -312,8 +354,17 @@ function renderMyComments(bodyElement, comments, links = {}) {
 
     const list = document.createElement('ul');
     list.className = 'um-list';
+    wireGroupToggles(list);
+
+    let currentBucket = null;
 
     for (const comment of comments) {
+        const bucket = dateBucket(comment.created_at);
+        if (bucket !== currentBucket) {
+            currentBucket = bucket;
+            appendGroupHeader(list, bucket);
+        }
+
         const item = document.createElement('li');
         item.className = 'um-item';
 
@@ -335,7 +386,7 @@ function renderMyComments(bodyElement, comments, links = {}) {
 
         const meta = document.createElement('div');
         meta.className = 'um-item-meta';
-        meta.textContent = formatDateTime(comment.created_at);
+        meta.textContent = formatRelativeDate(comment.created_at);
         item.appendChild(meta);
 
         list.appendChild(item);

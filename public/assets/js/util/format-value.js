@@ -23,3 +23,36 @@ export function formatDateTime(iso) {
     if (!iso) return '';
     return new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
 }
+
+const DATE_BUCKET_KEYS = {
+    today: 'header.date_today',
+    month: 'header.date_this_month',
+    older: 'header.date_older',
+};
+
+export function dateBucket(iso) {
+    const date = new Date(String(iso ?? '').replace(' ', 'T'));
+    if (!iso || Number.isNaN(date.getTime())) return 'older';
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (date >= startOfToday) return 'today';
+    if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()) return 'month';
+    return 'older';
+}
+
+export function dateBucketLabel(bucket) {
+    return I18n.t(DATE_BUCKET_KEYS[bucket] ?? DATE_BUCKET_KEYS.older);
+}
+
+export function formatRelativeDate(iso) {
+    if (!iso) return '';
+    const date = new Date(String(iso).replace(' ', 'T'));
+    if (Number.isNaN(date.getTime())) return '';
+    const bucket = dateBucket(iso);
+    const time = date.toLocaleString(undefined, { timeStyle: 'short' });
+    if (bucket === 'today') return dateBucketLabel('today') + ', ' + time;
+    if (bucket === 'month') {
+        return date.toLocaleString(undefined, { day: 'numeric', month: 'short' }) + ', ' + time;
+    }
+    return date.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+}

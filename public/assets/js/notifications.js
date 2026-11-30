@@ -11,6 +11,73 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!wrapper) return;
 
+    const NOTIF_BUCKET_KEYS = {
+        today: 'header.date_today',
+        month: 'header.date_this_month',
+        older: 'header.date_older',
+    };
+
+    function notifDate(value) {
+        return new Date(String(value).replace(' ', 'T'));
+    }
+
+    function notifBucket(value) {
+        const date = notifDate(value);
+        if (Number.isNaN(date.getTime())) return 'older';
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (date >= startOfToday) return 'today';
+        if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()) return 'month';
+        return 'older';
+    }
+
+    function notifBucketLabel(bucket) {
+        const key = NOTIF_BUCKET_KEYS[bucket] ?? NOTIF_BUCKET_KEYS.older;
+        return window.I18n ? window.I18n.t(key) : key;
+    }
+
+    function notifRelativeTime(value) {
+        const date = notifDate(value);
+        if (Number.isNaN(date.getTime())) return '';
+        const time = date.toLocaleString(undefined, { timeStyle: 'short' });
+        if (notifBucket(value) === 'today') return notifBucketLabel('today') + ', ' + time;
+        if (notifBucket(value) === 'month') {
+            return date.toLocaleString(undefined, { day: 'numeric', month: 'short' }) + ', ' + time;
+        }
+        return date.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function appendGroupHeader(bucket) {
+        const header = document.createElement('li');
+        header.className = 'um-group-header';
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'um-group-toggle';
+        toggle.setAttribute('aria-expanded', 'true');
+        const label = document.createElement('span');
+        label.className = 'um-group-label';
+        label.textContent = notifBucketLabel(bucket);
+        const arrow = document.createElement('span');
+        arrow.className = 'um-group-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        toggle.append(label, arrow);
+        header.appendChild(toggle);
+        list.appendChild(header);
+    }
+
+    list.addEventListener('click', event => {
+        const toggle = event.target.closest('.um-group-toggle');
+        if (!toggle) return;
+        const header = toggle.closest('.um-group-header');
+        const collapsed = header.classList.toggle('collapsed');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        let sibling = header.nextElementSibling;
+        while (sibling && !sibling.classList.contains('um-group-header')) {
+            sibling.classList.toggle('um-item-collapsed', collapsed);
+            sibling = sibling.nextElementSibling;
+        }
+    });
+
     const overlay = document.createElement('div');
     overlay.className = 'bp-overlay';
     document.body.appendChild(overlay);
@@ -54,22 +121,28 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(data => {
             if (!list) return;
             list.innerHTML = '';
-            const items = data.notifications;
-            if (items && items.length > 0) {
+            const items = (data.notifications ?? []).slice().sort((first, second) =>
+                notifDate(second.created_at) - notifDate(first.created_at));
+            if (items.length > 0) {
+                let currentBucket = null;
                 items.forEach(notification => {
+                    const bucket = notifBucket(notification.created_at);
+                    if (bucket !== currentBucket) {
+                        currentBucket = bucket;
+                        appendGroupHeader(bucket);
+                    }
+
                     const li = document.createElement('li');
-                    li.style.cssText = 'padding:10px 15px;border-bottom:1px solid var(--border-light);font-weight:' +
-                        (notification.is_read === 't' ? 'normal' : 'bold') + ';';
+                    li.className = 'um-item' + (notification.is_read === 't' ? '' : ' um-item-unread');
 
                     const title = document.createElement('div');
-                    title.className = 'notif-item-title';
+                    title.className = 'um-item-body';
                     title.textContent = notification.title;
                     li.appendChild(title);
 
                     const time = document.createElement('div');
-                    time.className = 'notif-item-time';
-                    time.textContent = new Date(String(notification.created_at).replace(' ', 'T'))
-                        .toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+                    time.className = 'um-item-meta';
+                    time.textContent = notifRelativeTime(notification.created_at);
                     li.appendChild(time);
 
                     if (notification.link) {
@@ -97,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             } else {
                 const empty = document.createElement('li');
-                empty.style.cssText = 'padding:15px;text-align:center;color:var(--muted);';
+                empty.className = 'dc-empty';
                 empty.textContent = window.I18n ? window.I18n.t('notifications.none') : 'No new notifications';
                 list.appendChild(empty);
             }
