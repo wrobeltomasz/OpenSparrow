@@ -31,18 +31,26 @@ echo "==> Fresh install redirects to the setup wizard"
 FINAL=$(curl -sL -o /dev/null -w '%{url_effective}' "${BASE_URL}/")
 echo "$FINAL" | grep -q "setup.php" || fail "Expected redirect to setup.php, landed on: ${FINAL}"
 
+SETUP_JAR=$(mktemp)
+echo "==> Fetch the setup wizard CSRF token"
+SETUP_HTML=$(curl -fs -c "$SETUP_JAR" "${BASE_URL}/setup.php") \
+  || fail "Could not fetch the setup page"
+SETUP_CSRF=$(printf '%s' "$SETUP_HTML" | tr '\n' ' ' \
+  | sed -n 's/.*name="csrf-token"[^>]*content="\([^"]*\)".*/\1/p')
+[ -n "$SETUP_CSRF" ] || fail "Could not extract the CSRF token from the setup page"
+
 DB_JSON=$(jq -n \
   --arg h "$DB_HOST" --arg p "$DB_PORT" --arg d "$DB_NAME" \
-  --arg u "$DB_USER" --arg w "$DB_PASS" \
-  '{host:$h, port:($p|tonumber), dbname:$d, user:$u, password:$w, schema:"app", create_schema:true}')
+  --arg u "$DB_USER" --arg w "$DB_PASS" --arg csrf "$SETUP_CSRF" \
+  '{host:$h, port:($p|tonumber), dbname:$d, user:$u, password:$w, schema:"app", create_schema:true, csrf_token:$csrf}')
 
 echo "==> setup_api: test_connection"
-RESP=$(curl -fs -X POST -H 'Content-Type: application/json' -d "$DB_JSON" \
+RESP=$(curl -fs -b "$SETUP_JAR" -c "$SETUP_JAR" -X POST -H 'Content-Type: application/json' -d "$DB_JSON" \
   "${BASE_URL}/setup_api.php?action=test_connection")
 echo "$RESP" | jq -e '.success == true' > /dev/null || fail "test_connection failed: ${RESP}"
 
 echo "==> setup_api: init_database"
-RESP=$(curl -fs -X POST -H 'Content-Type: application/json' -d "$DB_JSON" \
+RESP=$(curl -fs -b "$SETUP_JAR" -c "$SETUP_JAR" -X POST -H 'Content-Type: application/json' -d "$DB_JSON" \
   "${BASE_URL}/setup_api.php?action=init_database")
 echo "$RESP" | jq -e '.success == true' > /dev/null || fail "init_database failed: ${RESP}"
 ADMIN_PASS=$(echo "$RESP" | jq -er '.admin_password') \
