@@ -84,10 +84,16 @@ function buildTableBlock(tableName, tableConfig, currentConfig) {
     chevron.className = 'block-chevron';
     chevron.textContent = '▶';
 
+    const tableIcon = document.createElement('img');
+    tableIcon.src = '../' + (tableConfig.icon || 'assets/icons/material/table_chart_view.svg');
+    tableIcon.alt = '';
+    tableIcon.className = 'block-type-icon';
+
     const h4 = document.createElement('h4');
     h4.textContent = tableConfig.display_name || tableName;
 
     headerDiv.appendChild(chevron);
+    headerDiv.appendChild(tableIcon);
     headerDiv.appendChild(h4);
     block.appendChild(headerDiv);
 
