@@ -353,7 +353,7 @@ export async function renderBackupPage(context) {
     const [appPanel, sysPanel, globalPanel] = buildInnerTabs(wrap, [
         { label: 'Application Tables', icon: 'material/data_table.svg' },
         { label: 'System Tables (spw_*)', icon: 'material/database.svg' },
-        { label: 'Global Settings', icon: 'material/settings.svg' },
+        { label: 'Global Settings', icon: 'material/car_gear.svg' },
     ]);
 
     buildGroupPanel(appPanel, userTables);

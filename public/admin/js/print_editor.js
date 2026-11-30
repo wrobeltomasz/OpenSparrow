@@ -30,7 +30,7 @@ export function renderPrintEditor(context) {
 
     const [listPanel, globalPanel] = buildInnerTabs(wrap, [
         { label: 'All Printouts', icon: 'material/picture_as_pdf.svg' },
-        { label: 'Global Settings', icon: 'material/settings.svg' },
+        { label: 'Global Settings', icon: 'material/car_gear.svg' },
     ]);
 
     const { card: globalCard, body: globalBody } = buildSectionCard(

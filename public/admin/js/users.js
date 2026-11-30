@@ -24,7 +24,7 @@ export async function renderUsersEditor(context) {
         { label: 'Custom Fields', icon: 'material/badge.svg' },
         { label: 'Access', icon: 'material/table_chart_view.svg' },
         { label: 'Statistics', icon: 'material/bar_chart.svg' },
-        { label: 'Global Settings', icon: 'material/settings.svg' },
+        { label: 'Global Settings', icon: 'material/car_gear.svg' },
     ]);
 
     workspaceElement.appendChild(wrap);

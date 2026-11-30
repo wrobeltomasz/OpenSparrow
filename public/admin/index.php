@@ -91,12 +91,12 @@ $navSections = [
         'items' => [
             ['file' => 'board', 'label' => 'Board', 'icon' => $navIcon('material/account_tree.svg')],
             ['file' => 'calendar', 'label' => 'Calendar', 'icon' => $navIcon('material/calendar_month.svg')],
-            ['file' => 'roadmap', 'label' => 'Roadmap', 'icon' => $navIcon('material/timeline.svg')],
             ['file' => 'csv_import', 'label' => 'CSV Import', 'icon' => $navIcon('material/upload.svg')],
             ['file' => 'dashboard', 'label' => 'Dashboard', 'icon' => $navIcon('material/ballot.svg')],
             ['file' => 'etl', 'label' => 'ETL', 'icon' => $navIcon('material/database.svg')],
             ['file' => 'files', 'label' => 'Files', 'icon' => $navIcon('material/folder_open.svg')],
             ['file' => 'print', 'label' => 'Printouts', 'icon' => $navIcon('picture_as_pdf.png')],
+            ['file' => 'roadmap', 'label' => 'Roadmap', 'icon' => $navIcon('material/timeline.svg')],
             ['file' => 'schema', 'label' => 'Schema', 'icon' => $navIcon('material/data_table.svg')],
             ['file' => 'user_records', 'label' => 'User Records', 'icon' => $navIcon('material/id_card.svg')],
             ['file' => 'views', 'label' => 'Views', 'icon' => $navIcon('material/table_chart_view.svg')],

@@ -30,7 +30,7 @@ export function renderUserRecordsEditor(context) {
 
     const [columnsPanel, settingsPanel] = buildInnerTabs(wrap, [
         { label: 'Column Mapping', icon: 'material/table_edit.svg' },
-        { label: 'Global Settings', icon: 'material/settings.svg' },
+        { label: 'Global Settings', icon: 'material/car_gear.svg' },
     ]);
 
     renderColumnsPanel(columnsPanel, currentConfig);

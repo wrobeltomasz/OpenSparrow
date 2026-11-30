@@ -59,9 +59,9 @@ export async function renderCsvImportPage(context) {
     wrap.appendChild(heading);
 
     const { panels, activate } = buildCsvTabs(wrap, [
-        { id: 'import',  label: 'Import',         icon: 'material/upload.svg' },
-        { id: 'config',  label: 'Configuration',  icon: 'material/settings.svg' },
-        { id: 'history', label: 'Import History', icon: 'material/manage_history.svg' },
+        { id: 'import',  label: 'Import',          icon: 'material/upload.svg' },
+        { id: 'history', label: 'Import History',  icon: 'material/manage_history.svg' },
+        { id: 'config',  label: 'Global Settings', icon: 'material/car_gear.svg' },
     ]);
 
     const importPanel  = panels['import'];
@@ -240,18 +240,28 @@ export async function renderCsvImportPage(context) {
     if (workspaceElement._csvImportGen !== myGen) return;
     workspaceElement.appendChild(wrap);
 
-    const configHeading = document.createElement('h3');
-    configHeading.style.cssText = 'margin:0 0 20px;';
-    configHeading.textContent = 'Import Settings';
-    configPanel.appendChild(configHeading);
+    const { card: settingsCard, body: settingsBody } = buildSectionCard(
+        'Global Settings',
+        'Default import mode, delimiter and encoding, plus the current server limits.'
+    );
+    configPanel.appendChild(settingsCard);
 
-    const modeCard = buildCard('Default Import Mode');
-    configPanel.appendChild(modeCard.el);
+    const groupHeading = (text) => {
+        const headingElement = document.createElement('div');
+        headingElement.style.cssText = 'font-weight:var(--font-weight-bold);margin:22px 0 10px;padding-top:18px;border-top:1px solid var(--border);';
+        headingElement.textContent = text;
+        return headingElement;
+    };
+
+    const modeHeading = document.createElement('div');
+    modeHeading.style.cssText = 'font-weight:var(--font-weight-bold);margin:0 0 10px;';
+    modeHeading.textContent = 'Default Import Mode';
+    settingsBody.appendChild(modeHeading);
 
     const modeDescription = document.createElement('p');
     modeDescription.style.cssText = 'color:var(--muted);margin:0 0 16px;';
     modeDescription.textContent = 'Choose the default mode used when running imports. You can override this per-import in Step 2.';
-    modeCard.body.appendChild(modeDescription);
+    settingsBody.appendChild(modeDescription);
 
     const savedCopy = localStorage.getItem(LS_COPY_MODE) === '1';
 
@@ -274,7 +284,7 @@ export async function renderCsvImportPage(context) {
         small.textContent = descriptionText;
         textElement.append(strong, small);
         row.append(radio, textElement);
-        modeCard.body.appendChild(row);
+        settingsBody.appendChild(row);
         return radio;
     }
 
@@ -304,13 +314,12 @@ export async function renderCsvImportPage(context) {
         conflictRow.style.display = 'none';
     }
 
-    const delimCard = buildCard('Default Delimiter');
-    configPanel.appendChild(delimCard.el);
+    settingsBody.appendChild(groupHeading('Default Delimiter'));
 
     const delimDescription = document.createElement('p');
     delimDescription.style.cssText = 'color:var(--muted);margin:0 0 14px;';
     delimDescription.textContent = 'Column separator used when parsing CSV files. Override per-import in Step 1.';
-    delimCard.body.appendChild(delimDescription);
+    settingsBody.appendChild(delimDescription);
 
     const configDelimSelect = document.createElement('select');
     configDelimSelect.className = 'adm-input';
@@ -318,7 +327,7 @@ export async function renderCsvImportPage(context) {
         const option = appendOption(configDelimSelect, value, label);
         if (value === csvDelimiter) option.selected = true;
     });
-    delimCard.body.appendChild(configDelimSelect);
+    settingsBody.appendChild(configDelimSelect);
 
     configDelimSelect.addEventListener('change', () => {
         csvDelimiter = configDelimSelect.value;
@@ -328,13 +337,12 @@ export async function renderCsvImportPage(context) {
         }
     });
 
-    const encCard = buildCard('Default Encoding');
-    configPanel.appendChild(encCard.el);
+    settingsBody.appendChild(groupHeading('Default Encoding'));
 
     const encDescription = document.createElement('p');
     encDescription.style.cssText = 'color:var(--muted);margin:0 0 14px;';
     encDescription.textContent = 'Character encoding of the source CSV file. Override per-import in Step 1. Files are converted to UTF-8 before inserting into PostgreSQL.';
-    encCard.body.appendChild(encDescription);
+    settingsBody.appendChild(encDescription);
 
     const configEncSelect = document.createElement('select');
     configEncSelect.className = 'adm-input w-260';
@@ -342,7 +350,7 @@ export async function renderCsvImportPage(context) {
         const option = appendOption(configEncSelect, value, label);
         if (value === csvEncoding) option.selected = true;
     });
-    encCard.body.appendChild(configEncSelect);
+    settingsBody.appendChild(configEncSelect);
 
     configEncSelect.addEventListener('change', () => {
         csvEncoding = configEncSelect.value;
@@ -352,17 +360,16 @@ export async function renderCsvImportPage(context) {
         }
     });
 
-    const limitsCard = buildCard('Server Limits');
-    configPanel.appendChild(limitsCard.el);
+    settingsBody.appendChild(groupHeading('Server Limits'));
 
     const limitsNote = document.createElement('p');
     limitsNote.style.cssText = 'color:var(--muted);margin:0 0 14px;';
     limitsNote.textContent = 'Current server configuration. To change these values, edit docker-php-dev.ini and nginx.conf, then restart the container.';
-    limitsCard.body.appendChild(limitsNote);
+    settingsBody.appendChild(limitsNote);
 
     const limitsGrid = document.createElement('div');
     limitsGrid.style.cssText = 'display:grid;grid-template-columns:max-content 1fr;gap:6px 20px;';
-    limitsCard.body.appendChild(limitsGrid);
+    settingsBody.appendChild(limitsGrid);
 
     function addLimitRow(label, value, note) {
         const labelElement = document.createElement('span');
@@ -387,7 +394,7 @@ export async function renderCsvImportPage(context) {
         const errorElement = document.createElement('p');
         errorElement.style.cssText = 'color:var(--error);';
         errorElement.textContent = 'Could not load server limits.';
-        limitsCard.body.appendChild(errorElement);
+        settingsBody.appendChild(errorElement);
     }
 
     const { card: histCard, body: histContainer } = buildSectionCard('Import History');

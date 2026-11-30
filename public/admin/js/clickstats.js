@@ -85,7 +85,7 @@ export async function renderClickstatsPage(context) {
     const [logPanel, pagesPanel, settingsPanel] = buildInnerTabs(wrap, [
         { label: 'Log', icon: 'material/list.svg' },
         { label: 'Pages', icon: 'material/web.svg' },
-        { label: 'Settings', icon: 'material/settings.svg' },
+        { label: 'Global Settings', icon: 'material/car_gear.svg' },
     ]);
     renderLog(logPanel, state);
     renderPagesPanel(pagesPanel, state.users);

@@ -1798,7 +1798,7 @@ export async function renderRagPage(context) {
         { id: 'knowledge',  label: 'Knowledge',   icon: 'material/menu_book.svg' },
         { id: 'test',       label: 'Test',         icon: 'material/playground.svg' },
         { id: 'statistics', label: 'Statistics',   icon: 'material/bar_chart.svg' },
-        { id: 'settings',   label: 'Global Settings', icon: 'material/settings.svg' },
+        { id: 'settings',   label: 'Global Settings', icon: 'material/car_gear.svg' },
     ];
 
     const { panels } = ragBuildTabs(wrap, tabDefs);
