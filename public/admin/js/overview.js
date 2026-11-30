@@ -66,6 +66,34 @@ function ovStatCard(icon, label, value, sub, dataFile) {
     return card;
 }
 
+function ovStatGroup(title, cards) {
+    const group = document.createElement('div');
+    group.className = 'ov-stats-group';
+
+    const header = document.createElement('div');
+    header.className = 'ov-stats-group-header';
+    header.addEventListener('click', () => group.classList.toggle('collapsed'));
+
+    const chevron = document.createElement('span');
+    chevron.className = 'ov-stats-group-chevron';
+    chevron.textContent = '▶';
+    header.appendChild(chevron);
+
+    const titleElement = document.createElement('span');
+    titleElement.className = 'ov-stats-group-title';
+    titleElement.textContent = title;
+    header.appendChild(titleElement);
+
+    group.appendChild(header);
+
+    const row = document.createElement('div');
+    row.className = 'ov-stats-row';
+    cards.forEach(card => row.appendChild(card));
+    group.appendChild(row);
+
+    return group;
+}
+
 function ovSection(title) {
     const element = document.createElement('div');
     element.className = 'ov-section-title';
@@ -207,86 +235,117 @@ export async function renderOverviewPage(context) {
     welcomeBar.appendChild(welcomeLeft);
     workspaceElement.appendChild(welcomeBar);
 
-    const statisticsRow = document.createElement('div');
-    statisticsRow.className = 'ov-stats-row';
-
-    statisticsRow.appendChild(ovStatCard(
-        'material/fact_check.svg', 'Anonymization',
-        ovFormatNumber(data.anonymization_rule_count),
-        data.anonymization_enabled ? 'enabled' : 'disabled',
-        'anonymization'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/automation.svg', 'Automations',
-        ovFormatNumber(data.automation_count),
-        'rules',
-        'automations'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/database.svg', 'ETL Jobs',
-        ovFormatNumber(data.etl_job_count),
-        'configured',
-        'etl'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/folder_open.svg', 'Files',
-        ovFormatNumber(data.file_count),
-        ovFormatBytes(data.file_size_bytes),
-        'files'
-    ));
     const lastCronRaw  = data.last_cron_run ?? null;
     const lastCronTime = lastCronRaw ? lastCronRaw.slice(11) : 'Never';
     const lastCronDate = lastCronRaw ? lastCronRaw.slice(0, 10) : '';
-    statisticsRow.appendChild(ovStatCard(
-        'material/notifications_active.svg', 'Last Cron',
-        lastCronTime,
-        lastCronDate,
-        'cron'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'picture_as_pdf.png', 'Printouts',
-        ovFormatNumber(data.print_count),
-        'templates',
-        'print'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/docs.svg', 'RAG Docs',
-        ovFormatNumber(data.rag_count),
-        'documents',
-        'rag'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/table_rows.svg', 'Records',
-        ovFormatNumber(data.total_records),
-        data.table_count + ' tables',
-        'schema'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/data_table.svg', 'Tables',
-        ovFormatNumber(data.table_count),
-        'in schema',
-        'schema'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/user_attributes.svg', 'Users',
-        ovFormatNumber(data.user_total),
-        data.user_active + ' active',
-        'users'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/table_chart_view.svg', 'Views',
-        ovFormatNumber(data.view_count),
-        'configured',
-        'views'
-    ));
-    statisticsRow.appendChild(ovStatCard(
-        'material/build.svg', 'Workflows',
-        ovFormatNumber(data.workflow_count),
-        'configured',
-        'workflows'
-    ));
 
-    workspaceElement.appendChild(statisticsRow);
+    workspaceElement.appendChild(ovStatGroup('Data Management', [
+        ovStatCard(
+            'material/database.svg', 'ETL Jobs',
+            ovFormatNumber(data.etl_job_count),
+            'configured',
+            'etl'
+        ),
+        ovStatCard(
+            'material/folder_open.svg', 'Files',
+            ovFormatNumber(data.file_count),
+            ovFormatBytes(data.file_size_bytes),
+            'files'
+        ),
+        ovStatCard(
+            'picture_as_pdf.png', 'Printouts',
+            ovFormatNumber(data.print_count),
+            'templates',
+            'print'
+        ),
+        ovStatCard(
+            'material/table_rows.svg', 'Records',
+            ovFormatNumber(data.total_records),
+            data.table_count + ' tables',
+            'schema'
+        ),
+        ovStatCard(
+            'material/data_table.svg', 'Tables',
+            ovFormatNumber(data.table_count),
+            'in schema',
+            'schema'
+        ),
+        ovStatCard(
+            'material/table_chart_view.svg', 'Views',
+            ovFormatNumber(data.view_count),
+            'configured',
+            'views'
+        ),
+    ]));
+
+    workspaceElement.appendChild(ovStatGroup('Workflows & Automation', [
+        ovStatCard(
+            'material/automation.svg', 'Automations',
+            ovFormatNumber(data.automation_count),
+            'rules',
+            'automations'
+        ),
+        ovStatCard(
+            'material/build.svg', 'Workflows',
+            ovFormatNumber(data.workflow_count),
+            'configured',
+            'workflows'
+        ),
+    ]));
+
+    workspaceElement.appendChild(ovStatGroup('AI', [
+        ovStatCard(
+            'material/docs.svg', 'RAG Docs',
+            ovFormatNumber(data.rag_count),
+            'documents',
+            'rag'
+        ),
+    ]));
+
+    workspaceElement.appendChild(ovStatGroup('System', [
+        ovStatCard(
+            'material/fact_check.svg', 'Anonymization',
+            ovFormatNumber(data.anonymization_rule_count),
+            data.anonymization_enabled ? 'enabled' : 'disabled',
+            'anonymization'
+        ),
+        ovStatCard(
+            'material/notifications_active.svg', 'Last Cron',
+            lastCronTime,
+            lastCronDate,
+            'cron'
+        ),
+        ovStatCard(
+            'material/user_attributes.svg', 'Users',
+            ovFormatNumber(data.user_total),
+            data.user_active + ' active',
+            'users'
+        ),
+        ovStatCard(
+            'material/key.svg', 'API Keys',
+            ovFormatNumber(data.api_key_count),
+            ovFormatNumber(data.api_requests_24h) + ' requests / 24h',
+            'api'
+        ),
+        ovStatCard(
+            'material/bar_chart.svg', 'Click Events',
+            ovFormatNumber(data.clickstats_count),
+            data.clickstats_enabled ? 'enabled' : 'disabled',
+            'clickstats'
+        ),
+        ovStatCard(
+            'material/share.svg', 'Shared Links',
+            ovFormatNumber(data.sharing_link_count),
+            'tables shared',
+            'sharing'
+        ),
+        ovStatCard(
+            'material/inventory.svg', 'Backup Copies',
+            ovFormatNumber(data.backup_copy_count),
+            'copies',
+            'backup'
+        ),
+    ]));
 
     const midRow = document.createElement('div');
     midRow.className = 'ov-mid-row';

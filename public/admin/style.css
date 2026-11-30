@@ -1418,6 +1418,50 @@ textarea.adm-input {
 .ov-stat-sub {
     color: var(--text);
 }
+.ov-stats-group {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+}
+.ov-stats-group-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-light);
+}
+.ov-stats-group-chevron {
+    font-size: 11px;
+    flex-shrink: 0;
+    color: var(--muted);
+    transition: transform var(--transition);
+}
+.ov-stats-group-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: var(--font-weight-bold);
+    color: var(--text);
+}
+.ov-stats-group:not(.collapsed) .ov-stats-group-chevron {
+    transform: rotate(90deg);
+}
+.ov-stats-group.collapsed .ov-stats-row {
+    display: none;
+}
+.ov-stats-group.collapsed .ov-stats-group-header {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+.ov-stats-group .ov-stats-row {
+    margin-bottom: 0;
+}
 .ov-mid-row {
     display: grid;
     grid-template-columns: 1fr 1fr;

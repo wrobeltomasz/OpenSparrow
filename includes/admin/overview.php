@@ -89,6 +89,47 @@ if ($action === 'overview') {
             : 0;
         $anonymizationEnabled = is_array($anonymizationConfig) && !empty($anonymizationConfig['enabled']);
 
+        $externalApiObject = config_get('external_api');
+        $externalApis = (is_array($externalApiObject) && is_array($externalApiObject['apis'] ?? null))
+            ? $externalApiObject['apis']
+            : [];
+        $apiKeyCount = count($externalApis);
+
+        $externalApiLogTable = sys_table('external_api_log');
+        $apiRequestsResult = @pg_query(
+            $conn,
+            "SELECT COUNT(*) AS n FROM {$externalApiLogTable} WHERE created_at >= NOW() - INTERVAL '24 hours'"
+        );
+        $apiRequests24h = ($apiRequestsResult && pg_num_rows($apiRequestsResult) > 0)
+            ? (int) pg_fetch_result($apiRequestsResult, 0, 0)
+            : 0;
+
+        $clickstatsTable = sys_table('clickstats');
+        $clickstatsResult = @pg_query($conn, "SELECT COUNT(*) AS n FROM {$clickstatsTable}");
+        $clickstatsCount = ($clickstatsResult && pg_num_rows($clickstatsResult) > 0)
+            ? (int) pg_fetch_result($clickstatsResult, 0, 0)
+            : 0;
+        $clickstatsConfig = config_get('clickstats');
+        $clickstatsEnabled = is_array($clickstatsConfig) && !empty($clickstatsConfig['enabled']);
+
+        $sharedTablesObject = config_get('shared_tables');
+        $sharedTables = (is_array($sharedTablesObject) && is_array($sharedTablesObject['tables'] ?? null))
+            ? $sharedTablesObject['tables']
+            : [];
+        $sharingLinkCount = count(array_filter(
+            $sharedTables,
+            static fn($sharedEntry) => is_array($sharedEntry) && !empty($sharedEntry['enabled'])
+        ));
+
+        $backupCopiesResult = @pg_query(
+            $conn,
+            "SELECT COUNT(*) AS n FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+            . " WHERE c.relname ~ '^[0-9]{12}_[0-9a-zA-Z_]+$' AND c.relkind IN ('r', 'p')"
+        );
+        $backupCopyCount = ($backupCopiesResult && pg_num_rows($backupCopiesResult) > 0)
+            ? (int) pg_fetch_result($backupCopiesResult, 0, 0)
+            : 0;
+
         $cronLogTable = sys_table('users_notifications_log');
         $configLogResult  = @pg_query($conn, "
             SELECT TO_CHAR(started_at, 'YYYY-MM-DD HH24:MI') AS started_at,
@@ -186,6 +227,12 @@ if ($action === 'overview') {
             'print_count'       => $printCount,
             'anonymization_rule_count' => $anonymizationCount,
             'anonymization_enabled'    => $anonymizationEnabled,
+            'api_key_count'      => $apiKeyCount,
+            'api_requests_24h'   => $apiRequests24h,
+            'clickstats_count'   => $clickstatsCount,
+            'clickstats_enabled' => $clickstatsEnabled,
+            'sharing_link_count' => $sharingLinkCount,
+            'backup_copy_count'  => $backupCopyCount,
             'last_cron_run'     => $lastCronRun,
             'cron_recent'       => $cronRecent,
             'audit_recent'      => $auditRecent,
