@@ -29,10 +29,6 @@ $agentTitleLabel     = htmlspecialchars(t('agent.title'), ENT_QUOTES, 'UTF-8');
 
 require_once __DIR__ . '/../includes/rag_helpers.php';
 $agentEnabled = rag_chat_enabled();
-$myRecordsLabel      = htmlspecialchars(t('header.my_records'), ENT_QUOTES, 'UTF-8');
-$myCommentsLabel     = htmlspecialchars(t('header.my_comments'), ENT_QUOTES, 'UTF-8');
-$myHistoryLabel      = htmlspecialchars(t('header.my_history'), ENT_QUOTES, 'UTF-8');
-$notesTable          = htmlspecialchars(t('header.notes'), ENT_QUOTES, 'UTF-8');
 $chatLabel           = htmlspecialchars(t('header.chat'), ENT_QUOTES, 'UTF-8');
 $logoutLabel         = htmlspecialchars(t('auth.logout'), ENT_QUOTES, 'UTF-8');
 
@@ -107,40 +103,41 @@ if ($logoEnabled) {
                 <span class="user-avatar-tooltip"><?= $escapedUsername ?></span>
             </button>
             <div class="user-avatar-menu" id="userAvatarMenu" role="menu">
+                <?php foreach (os_user_menu_primary_items() as $myMenuItem) : ?>
+                <button class="user-avatar-menu-item" id="<?= $myMenuItem['id'] ?>" data-cy="<?= $myMenuItem['dataCy'] ?>" role="menuitem">
+                    <img class="menu-item-icon"
+                         src="assets/icons/material/<?= $myMenuItem['icon'] ?>.svg" alt="" aria-hidden="true">
+                    <?= $myMenuItem['label'] ?>
+                </button>
+                <?php endforeach; ?>
                 <?php if ($agentEnabled) : ?>
                 <button class="user-avatar-menu-item" id="openAgentBtn" role="menuitem">
-                    <img class="agent-menu-icon" src="assets/icons/material/smart_toy.svg" alt="" aria-hidden="true">
+                    <img class="agent-menu-icon menu-item-icon"
+                         src="assets/icons/material/smart_toy.svg" alt="" aria-hidden="true">
                     <span><?= $agentTitleLabel ?></span>
                 </button>
                 <?php endif; ?>
-                <button class="user-avatar-menu-item" id="myRecordsBtn" data-cy="my-records" role="menuitem">
-                    <?= $myRecordsLabel ?>
-                </button>
-                <button class="user-avatar-menu-item" id="myCommentsBtn" data-cy="my-comments" role="menuitem">
-                    <?= $myCommentsLabel ?>
-                </button>
-                <button class="user-avatar-menu-item" id="myHistoryBtn" data-cy="my-history" role="menuitem">
-                    <?= $myHistoryLabel ?>
-                </button>
-                <button class="user-avatar-menu-item" id="notesBtn" data-cy="notes" role="menuitem">
-                    <?= $notesTable ?>
-                </button>
                 <button class="user-avatar-menu-item" id="chatBtn" data-cy="chat" role="menuitem">
-                    <img class="chat-menu-icon" src="assets/icons/material/chat.svg" alt="" aria-hidden="true">
+                    <img class="chat-menu-icon menu-item-icon"
+                         src="assets/icons/material/chat.svg" alt="" aria-hidden="true">
                     <span><?= $chatLabel ?></span>
                 </button>
                 <div class="user-avatar-menu-divider"></div>
                 <button class="user-avatar-menu-item" id="changeAvatarBtn" role="menuitem">
+                    <img class="menu-item-icon" src="assets/icons/material/face.svg" alt="" aria-hidden="true">
                     <?= $changeAvatarLabel ?>
                 </button>
                 <button class="user-avatar-menu-item" id="changePasswordBtn" role="menuitem">
+                    <img class="menu-item-icon" src="assets/icons/material/password.svg" alt="" aria-hidden="true">
                     <?= $changePasswordLabel ?>
                 </button>
                 <button class="user-avatar-menu-item" id="themeToggleBtn" data-cy="theme-toggle" role="menuitem">
-                    <img class="theme-toggle-icon" src="assets/icons/material/light_mode.svg" alt="" aria-hidden="true">
+                    <img class="theme-toggle-icon menu-item-icon"
+                         src="assets/icons/material/light_mode.svg" alt="" aria-hidden="true">
                     <span class="theme-toggle-label"><?= $themeLabel ?></span>
                 </button>
                 <button class="user-avatar-menu-item danger" id="logoutBtn" data-cy="logout" role="menuitem">
+                    <img class="menu-item-icon" src="assets/icons/material/logout.svg" alt="" aria-hidden="true">
                     <?= $logoutLabel ?>
                 </button>
             </div>

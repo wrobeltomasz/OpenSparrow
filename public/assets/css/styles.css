@@ -427,7 +427,7 @@ header .print-filter-label {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
-  min-width: 160px;
+  min-width: 192px;
   z-index: 200;
   overflow: hidden;
 }
@@ -455,7 +455,8 @@ header .print-filter-label {
 
 .user-avatar-menu-item .theme-toggle-icon,
 .user-avatar-menu-item .agent-menu-icon,
-.user-avatar-menu-item .chat-menu-icon {
+.user-avatar-menu-item .chat-menu-icon,
+.user-avatar-menu-item .menu-item-icon {
   width: 16px;
   height: 16px;
   margin-right: 8px;

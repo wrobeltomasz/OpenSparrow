@@ -117,6 +117,27 @@ function os_header_clear_filters(): string
     return '<button id="clearFilters" hidden title="' . $label . '">' . $label . '</button>';
 }
 
+function os_user_menu_primary_items(): array
+{
+    $items = [
+        ['id' => 'myRecordsBtn', 'dataCy' => 'my-records', 'icon' => 'assignment_ind', 'label' => t('header.my_records')],
+        ['id' => 'myCommentsBtn', 'dataCy' => 'my-comments', 'icon' => 'comment', 'label' => t('header.my_comments')],
+        ['id' => 'myHistoryBtn', 'dataCy' => 'my-history', 'icon' => 'history', 'label' => t('header.my_history')],
+        ['id' => 'notesBtn', 'dataCy' => 'notes', 'icon' => 'notes', 'label' => t('header.notes')],
+    ];
+
+    usort($items, static function (array $a, array $b): int {
+        return strcasecmp($a['label'], $b['label']);
+    });
+
+    foreach ($items as &$item) {
+        $item['label'] = htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8');
+    }
+    unset($item);
+
+    return $items;
+}
+
 function os_inline_globals(array $variables, string $nonce): string
 {
     $flags = JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
