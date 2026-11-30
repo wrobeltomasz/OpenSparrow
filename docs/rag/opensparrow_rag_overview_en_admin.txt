@@ -7,7 +7,7 @@ admin panel). All application configuration is stored in the database (the spw_c
 one JSONB row per key) — no code changes and no config files to edit; only database.json
 remains on disk as a bootstrap file read before a database connection exists.
 
-Current version: 4.6.
+Current version: 4.8.
 Stack: PHP 8.4+, PostgreSQL 14+, vanilla JavaScript (ES6+). No npm, no composer required.
 License: LGPL v3. Self-hosted, works fully offline.
 

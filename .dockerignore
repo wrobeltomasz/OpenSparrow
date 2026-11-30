@@ -40,9 +40,6 @@ docs/
 
 # Development tooling and tests
 tests/
-cypress/
-cypress.config.js
-.cypress-cache/
 phpcs.xml
 phpcs.phar
 phpcbf.phar
@@ -55,7 +52,6 @@ composer.json
 composer.lock
 vendor/
 package.json
-package-lock.json
 node_modules/
 scripts/
 public/cypress_seed.php

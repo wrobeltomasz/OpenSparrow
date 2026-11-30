@@ -13,12 +13,8 @@ temp
 cache
 node_modules
 vendor
-cypress
-.cypress-cache
-cypress.config.js
 public/cypress_seed.php
 package.json
-package-lock.json
 composer.json
 composer.lock
 Dockerfile
@@ -65,7 +61,7 @@ storage/files/*
 storage/sessions/*
 storage/ratelimit/*
 storage/tmp/*
-deploy
+scripts/deploy
 .env.example
 docs/PRODUCTION_SETUP.md
 docs/TESTING_GUIDELINES.md

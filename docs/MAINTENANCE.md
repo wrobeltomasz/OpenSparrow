@@ -2284,7 +2284,7 @@ data to external services. The rules below are binding.
   so `$_SERVER['HTTP_AUTHORIZATION']` would be empty and every call would 401.
   The shipped configs carry the fix — `fastcgi_param HTTP_AUTHORIZATION
   $http_authorization;` in `nginx.conf`, `nginx.standalone.conf` and both
-  `deploy/install*.sh` heredocs, and `SetEnvIf Authorization "(.*)"
+  `scripts/deploy/install*.sh` heredocs, and `SetEnvIf Authorization "(.*)"
   HTTP_AUTHORIZATION=$1` in `public/.htaccess` — and any new deployment
   template must keep it, or the endpoint silently breaks.
 - SQL is built from config only: identifiers through `pg_ident()`, filter
