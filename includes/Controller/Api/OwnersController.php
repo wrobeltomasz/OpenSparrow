@@ -323,8 +323,22 @@ final class OwnersController
         }
 
         $changedBy = $this->session->userId();
+        require_once __DIR__ . '/../../config_store.php';
+        $schema = config_get('schema') ?? [];
+        $tableConfig = $schema['tables'][$table] ?? [];
+        $role = $this->session->role();
+        $accessibleIds = [];
+        foreach ($rowIds as $rowId) {
+            if (can_access_record($this->conn, $tableConfig, $table, $rowId, $changedBy, $role)) {
+                $accessibleIds[] = $rowId;
+            }
+        }
+        if ($accessibleIds === []) {
+            jsonError('Forbidden: you do not have access to these records.', 403);
+        }
+
         $ownersTable         = sys_table('record_owners');
-        $rowIdsArray  = '{' . implode(',', array_map('intval', $rowIds)) . '}';
+        $rowIdsArray  = '{' . implode(',', array_map('intval', $accessibleIds)) . '}';
 
         @pg_query($this->conn, 'BEGIN');
 
@@ -386,7 +400,15 @@ final class OwnersController
             jsonError('Invalid owner: user not found or does not have editor access.', 400);
         }
 
+        require_once __DIR__ . '/../../config_store.php';
+        $schema = config_get('schema') ?? [];
+        $tableConfig = $schema['tables'][$table] ?? [];
         $changedBy = $this->session->userId();
+        $role = $this->session->role();
+        if (!can_access_record($this->conn, $tableConfig, $table, $recordId, $changedBy, $role)) {
+            jsonError('Forbidden: you do not have access to this record.', 403);
+        }
+
         set_record_owner($this->conn, $table, $recordId, $ownerId, $changedBy);
 
         jsonSuccess(['changed' => true]);

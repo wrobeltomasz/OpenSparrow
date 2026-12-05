@@ -181,11 +181,15 @@ if ($request->isPost()) {
                 pg_query_params($conn, $sqlInsert, [$pendingUsername, $ipHash]);
                 $error = 'Invalid verification code.';
             } else {
-                $sqlUser = 'SELECT id, username, role, avatar_id FROM '
+                $sqlUser = 'SELECT id, username, role, avatar_id, is_active FROM '
                     . sys_table('users') . ' WHERE id = $1';
                 $userResult = pg_query_params($conn, $sqlUser, [$pendingUserId]);
 
-                if (!$userResult || !($user = pg_fetch_assoc($userResult))) {
+                if (
+                    !$userResult
+                    || !($user = pg_fetch_assoc($userResult))
+                    || ($user['is_active'] !== 't' && $user['is_active'] !== true)
+                ) {
                     two_factor_session_clear();
                     $pendingTwoFactorUserId = null;
                     $error = 'Invalid credentials.';
@@ -214,7 +218,7 @@ if ($request->isPost()) {
                 }
             }
         } elseif (empty($error) && $pendingTwoFactorUserId === null) {
-            $sqlUser = 'SELECT id, username, password_hash, salt, role, avatar_id FROM '
+            $sqlUser = 'SELECT id, username, password_hash, salt, role, avatar_id, is_active FROM '
                 . sys_table('users') . ' WHERE username = $1';
             $userResult = pg_query_params($conn, $sqlUser, [$username]);
 
@@ -222,15 +226,17 @@ if ($request->isPost()) {
                 $error = 'Technical error. Contact administrator.';
             } else {
                 $user = pg_fetch_assoc($userResult);
+                $accountActive = $user !== false
+                    && ($user['is_active'] === 't' || $user['is_active'] === true);
 
-                if (!$user) {
+                if (!$accountActive) {
                     password_hash($password, PASSWORD_ARGON2ID, ARGON2_OPTIONS);
                 }
 
                 $storedSalt = $user['salt'] ?? '';
                 $toVerify = $storedSalt !== '' ? $storedSalt . $password : $password;
 
-                if ($user && password_verify($toVerify, $user['password_hash'])) {
+                if ($accountActive && password_verify($toVerify, $user['password_hash'])) {
                     $userEmail = '';
                     if (two_factor_enabled() && two_factor_email_column_present($conn)) {
                         $emailResult = pg_query_params(

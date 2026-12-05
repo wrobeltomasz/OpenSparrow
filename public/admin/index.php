@@ -19,6 +19,8 @@ if (!file_exists(__DIR__ . '/../../config/database.json')) {
 
 start_session();
 
+enforce_session_redirect('../login.php');
+
 $firstRun = false;
 require_once __DIR__ . '/../../includes/db.php';
 $_conn = @db_connect();

@@ -71,11 +71,18 @@ function frontapi_list(FrontApiContext $context): never
         $keep = array_merge([$idColumn], (array) OS_FK_LABEL_COLUMNS);
         $selectColumns = array_values(array_intersect($selectColumns, $keep));
     }
+
+    $isViewer = $context->isViewer();
+    $maskedColumns = $isViewer ? masked_columns_for_viewer($tableConfig, true) : [];
+
     $selectSql = implode(', ', array_map(fn($column) => pg_ident($column), $selectColumns));
     $allowedFilterColumns = array_merge([$idColumn], array_keys($tableConfig['columns'] ?? []));
 
     if (defined('OS_FK_LABEL_COLUMNS')) {
         $allowedFilterColumns = array_values(array_intersect($allowedFilterColumns, $selectColumns));
+    }
+    if ($maskedColumns !== []) {
+        $allowedFilterColumns = array_values(array_diff($allowedFilterColumns, $maskedColumns));
     }
 
     $filterColumn  = $_GET['filter_col'] ?? '';
@@ -149,7 +156,10 @@ function frontapi_list(FrontApiContext $context): never
     if ($search !== '') {
         $searchColumn = trim($_GET['search_column'] ?? '');
         $searchColumns = $selectColumns;
-        if ($searchColumn !== '' && in_array($searchColumn, $selectColumns, true)) {
+        if ($maskedColumns !== []) {
+            $searchColumns = array_values(array_diff($selectColumns, $maskedColumns));
+        }
+        if ($searchColumn !== '' && in_array($searchColumn, $searchColumns, true)) {
             $searchColumns = [$searchColumn];
         }
         $likeValue  = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
@@ -194,7 +204,10 @@ function frontapi_list(FrontApiContext $context): never
             foreach ($defaultSort as $rule) {
                 $columnName = $rule['column'] ?? '';
                 $directory = strtoupper($rule['dir'] ?? 'ASC') === 'DESC' ? 'DESC' : 'ASC';
-                if ($columnName !== '' && (isset($tableConfig['columns'][$columnName]) || $columnName === $idColumn)) {
+                if (
+                    $columnName !== '' && !in_array($columnName, $maskedColumns, true)
+                    && (isset($tableConfig['columns'][$columnName]) || $columnName === $idColumn)
+                ) {
                     $orderClauses[] = pg_ident($columnName) . ' ' . $directory;
                 }
             }
@@ -243,8 +256,7 @@ function frontapi_list(FrontApiContext $context): never
     }
     pg_free_result($result);
     $rows = map_fk_display($schema, $tableConfig, $rows, $conn, $context->isViewer());
-    if ($context->isViewer()) {
-        $maskedColumns = masked_columns_for_viewer($tableConfig, true);
+    if ($isViewer) {
         foreach ($rows as &$listRow) {
             $listRow = mask_viewer_row($listRow, $maskedColumns);
         }

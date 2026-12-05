@@ -57,6 +57,22 @@ final class CommentsController
             jsonError('related_id must be a positive integer.', 400);
         }
 
+        require_once __DIR__ . '/../../config_store.php';
+        $schema = config_get('schema') ?? [];
+        $tableConfig = $schema['tables'][$relatedTable] ?? [];
+        if (
+            !can_access_record(
+                $this->conn,
+                $tableConfig,
+                $relatedTable,
+                $relatedId,
+                $this->session->userId(),
+                $this->session->role()
+            )
+        ) {
+            jsonError('Forbidden: you do not have access to this record.', 403);
+        }
+
         $orderDirection    = $limit ? 'DESC' : 'ASC';
         $limitClause = $limit ? " LIMIT {$limit}" : '';
         $sql = "
@@ -202,6 +218,22 @@ final class CommentsController
         }
 
         $userId = $this->session->userId();
+        require_once __DIR__ . '/../../config_store.php';
+        $schema = config_get('schema') ?? [];
+        $tableConfig = $schema['tables'][$relatedTable] ?? [];
+        if (
+            !can_access_record(
+                $this->conn,
+                $tableConfig,
+                $relatedTable,
+                $relatedId,
+                $userId,
+                $this->session->role()
+            )
+        ) {
+            jsonError('Forbidden: you do not have access to this record.', 403);
+        }
+
         $sql = "
         INSERT INTO " . sys_table('comments') . "
             (related_table, related_id, user_id, body)
@@ -266,6 +298,17 @@ final class CommentsController
         }
 
         $row = pg_fetch_assoc($fetchResult);
+
+        $relatedTable = (string) ($row['related_table'] ?? '');
+        $relatedId    = (int) ($row['related_id'] ?? 0);
+        validatedTable($relatedTable, 'related_table');
+        require_once __DIR__ . '/../../config_store.php';
+        $schema = config_get('schema') ?? [];
+        $tableConfig = $schema['tables'][$relatedTable] ?? [];
+        if (!can_access_record($this->conn, $tableConfig, $relatedTable, $relatedId, $userId, (string) $role)) {
+            jsonError('Forbidden: you do not have access to this record.', 403);
+        }
+
         if ($role !== 'editor' && (int)$row['user_id'] !== $userId) {
             jsonError('Forbidden: you can only delete your own comments.', 403);
         }
@@ -311,6 +354,19 @@ final class CommentsController
 
         $ids = array_values(array_filter(array_map('intval', explode(',', $rawIds)), fn($id) => $id > 0));
         if (empty($ids)) {
+            jsonSuccess(['counts' => []]);
+        }
+
+        require_once __DIR__ . '/../../config_store.php';
+        $schema = config_get('schema') ?? [];
+        $tableConfig = $schema['tables'][$relatedTable] ?? [];
+        $userId = $this->session->userId();
+        $role = $this->session->role();
+        $ids = array_values(array_filter(
+            $ids,
+            fn($recordId) => can_access_record($this->conn, $tableConfig, $relatedTable, $recordId, $userId, $role)
+        ));
+        if ($ids === []) {
             jsonSuccess(['counts' => []]);
         }
 

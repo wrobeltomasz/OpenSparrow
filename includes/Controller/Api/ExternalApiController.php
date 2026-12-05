@@ -75,7 +75,7 @@ final class ExternalApiController
             }
             $filterColumn = (string) ($filter['column'] ?? '');
             if ($filterColumn === '' || !isset($columnTypes[$filterColumn])) {
-                continue;
+                throw new NotFoundException('The configured source no longer exists.');
             }
             $value = (string) ($filter['value'] ?? '');
             if ($value === '') {

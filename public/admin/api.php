@@ -20,6 +20,8 @@ os_register_exception_handler('json');
 start_session();
 send_security_headers();
 
+enforce_session_json();
+
 header('Content-Type: application/json');
 
 if (empty($_SESSION['user_id'])) {

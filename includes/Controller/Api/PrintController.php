@@ -313,6 +313,7 @@ final class PrintController
         if ($viewName !== '' && isset($views[$viewName])) {
             $conn       = $this->context->connection();
             $schemaName = $views[$viewName]['schema'] ?? sys_schema();
+            $viewColumns = $views[$viewName]['columns'] ?? [];
 
             $where           = [];
             $sqlParameters     = [];
@@ -321,6 +322,9 @@ final class PrintController
                 $key = (string) ($parameterDefinition['key'] ?? '');
                 $value = $queryParameters['p_' . $key] ?? '';
                 if ($value === '' || $value === null) {
+                    if (!empty($parameterDefinition['required'])) {
+                        throw new BadRequestException('Missing required parameter.');
+                    }
                     continue;
                 }
                 $sqlParameters[]        = $value;
@@ -328,20 +332,40 @@ final class PrintController
                 $appliedParameters[$key]  = $value;
             }
 
-            $sql = sprintf('SELECT * FROM %s.%s', pg_ident($schemaName), pg_ident($viewName));
-            if ($where) {
-                $sql .= ' WHERE ' . implode(' AND ', $where);
+            $showAllColumns = false;
+            foreach ($config['blocks'] ?? [] as $block) {
+                if (is_array($block) && ($block['type'] ?? '') === 'table' && empty($block['columns'])) {
+                    $showAllColumns = true;
+                    break;
+                }
             }
-            $sql .= ' LIMIT 1000';
 
-            $queryResult = @pg_query_params($conn, $sql, $sqlParameters);
-            if (!$queryResult) {
-                error_log('[api_print][data] ' . pg_last_error($conn));
-                throw new ServerErrorException('Database error');
+            $selectColumns = $showAllColumns
+                ? array_keys($viewColumns)
+                : array_values(array_intersect($this->referencedColumns($config), array_keys($viewColumns)));
+
+            if ($selectColumns === []) {
+                $rows = [];
+            } else {
+                $sql = sprintf(
+                    'SELECT %s FROM %s.%s',
+                    implode(', ', array_map(pg_ident(...), $selectColumns)),
+                    pg_ident($schemaName),
+                    pg_ident($viewName)
+                );
+                if ($where) {
+                    $sql .= ' WHERE ' . implode(' AND ', $where);
+                }
+                $sql .= ' LIMIT 1000';
+
+                $queryResult = @pg_query_params($conn, $sql, $sqlParameters);
+                if (!$queryResult) {
+                    error_log('[api_print][data] ' . pg_last_error($conn));
+                    throw new ServerErrorException('Database error');
+                }
+                $rows = pg_fetch_all($queryResult) ?: [];
+                pg_free_result($queryResult);
             }
-            $rows = pg_fetch_all($queryResult) ?: [];
-            pg_free_result($queryResult);
-            $viewColumns = $views[$viewName]['columns'] ?? [];
         }
 
         echo json_encode([
@@ -357,6 +381,35 @@ final class PrintController
             'applied_params' => (object) $appliedParameters,
         ]);
         throw ResponseException::sent();
+    }
+
+    private function referencedColumns(array $config): array
+    {
+        $columns = [];
+        foreach ($config['blocks'] ?? [] as $block) {
+            if (!is_array($block)) {
+                continue;
+            }
+            $type = $block['type'] ?? '';
+            if ($type === 'table') {
+                foreach ($block['columns'] ?? [] as $columnDefinition) {
+                    $name = is_string($columnDefinition)
+                        ? $columnDefinition
+                        : (string) ($columnDefinition['name'] ?? '');
+                    if ($name !== '') {
+                        $columns[$name] = true;
+                    }
+                }
+            } elseif ($type === 'header' || $type === 'text') {
+                $text = (string) ($block['text'] ?? '');
+                if (preg_match_all('/\{([a-zA-Z_][a-zA-Z0-9_ ]*)\}/', $text, $matches) !== false) {
+                    foreach ($matches[1] as $name) {
+                        $columns[trim($name)] = true;
+                    }
+                }
+            }
+        }
+        return array_keys($columns);
     }
 
     private function parameterOptions(): void

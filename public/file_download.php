@@ -22,6 +22,8 @@ os_register_exception_handler('html');
 start_session();
 send_security_headers('', false, 'download');
 
+enforce_session_json();
+
 if (empty(os_session_get('user_id'))) {
     throw new UnauthorizedException('Unauthorised');
 }
@@ -58,20 +60,26 @@ if ($row['deleted_at'] !== null) {
 
 $relatedTable = $row['related_table'] ?? null;
 $relatedId    = $row['related_id'] ?? null;
-if ($relatedTable !== null && $relatedId !== null && $relatedId !== '') {
+if ($relatedTable !== null && $relatedTable !== '') {
     require_once __DIR__ . '/../includes/config_store.php';
     $schema   = config_get('schema');
     $tableConfig = $schema['tables'][$relatedTable] ?? null;
-    if (is_array($tableConfig)) {
-        $userId  = (int) os_session_get('user_id');
-        $role = (string) os_session_get('role', '');
+    if (!is_array($tableConfig)) {
+        throw new NotFoundException('File not found in database');
+    }
 
-        if (!user_can_access_table((string) $relatedTable)) {
-            throw new NotFoundException('File not found in database');
-        }
-        if (!can_access_record($conn, $tableConfig, $relatedTable, (int) $relatedId, $userId, $role)) {
-            throw new NotFoundException('File not found in database');
-        }
+    $userId  = (int) os_session_get('user_id');
+    $role = (string) os_session_get('role', '');
+
+    if (!user_can_access_table((string) $relatedTable)) {
+        throw new NotFoundException('File not found in database');
+    }
+    if (
+        $relatedId !== null
+        && $relatedId !== ''
+        && !can_access_record($conn, $tableConfig, $relatedTable, (int) $relatedId, $userId, $role)
+    ) {
+        throw new NotFoundException('File not found in database');
     }
 }
 
@@ -155,7 +163,7 @@ function serveThumbnail(string $path, string $mime): void
     }
 
     header('Content-Type: ' . $mime);
-    header('Cache-Control: public, max-age=' . THUMBNAIL_CACHE_MAX_AGE);
+    header('Cache-Control: private, max-age=' . THUMBNAIL_CACHE_MAX_AGE);
 
     match ($mime) {
         'image/jpeg' => imagejpeg($thumb, null, 80),

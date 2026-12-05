@@ -317,6 +317,21 @@ final class FilesController
 
             if (!$relatedTable) {
                 $relatedId = null;
+            } else {
+                $schemaConfig = config_get('schema') ?? [];
+                $targetTableConfig = $schemaConfig['tables'][$requestedRelatedTable] ?? [];
+                if (
+                    !can_access_record(
+                        $this->conn,
+                        $targetTableConfig,
+                        $requestedRelatedTable,
+                        (int) $relatedId,
+                        $this->session->userId()
+                    )
+                ) {
+                    $relatedTable = null;
+                    $relatedId = null;
+                }
             }
         }
 
@@ -567,7 +582,7 @@ final class FilesController
     {
         $body = $this->body;
 
-        requireWrite();
+        requireWrite(['admin']);
         os_require_csrf('body', $body);
         $current = $this->loadConfig();
         if (isset($body['max_file_size_mb'])) {
@@ -669,13 +684,35 @@ final class FilesController
             $col2 = '';
         }
 
+        $tableConfig = is_array($schemaConfig)
+            ? ($schemaConfig['tables'][$requestedTable] ?? [])
+            : [];
+
+        $isViewer = $this->session->get('role', '') === 'viewer';
+        $maskedColumns = $isViewer ? masked_columns_for_viewer($tableConfig, true) : [];
+        $labelMasked = in_array($col1, $maskedColumns, true)
+            || ($col2 !== '' && in_array($col2, $maskedColumns, true));
+
         $quotedTable = '"' . str_replace('"', '""', $requestedTable) . '"';
         $quotedCol1  = '"' . str_replace('"', '""', $col1) . '"';
-        $sel2        = $col2 ? ', "' . str_replace('"', '""', $col2) . '"' : '';
+        $quotedCol2  = $col2 !== '' ? '"' . str_replace('"', '""', $col2) . '"' : '';
         $quotedSchema = '"' . str_replace('"', '""', $pgSchema) . '"';
-        $sql = "SELECT id, {$quotedCol1} AS val1 {$sel2} FROM {$quotedSchema}.{$quotedTable} "
-            . "ORDER BY id DESC LIMIT 500";
-        $queryResult = pg_query($this->conn, $sql);
+
+        $selectList = '_t.id, _t.' . $quotedCol1 . ' AS val1';
+        if ($quotedCol2 !== '') {
+            $selectList .= ', _t.' . $quotedCol2;
+        }
+
+        $ownerSql = '';
+        $ownerParameters = [];
+        if (!empty($tableConfig['owner_restricted']) && $this->session->get('role', '') !== 'admin') {
+            $ownerSql = owner_restriction_sql('_t.id', 1, 2);
+            $ownerParameters = [$requestedTable, $this->session->userId()];
+        }
+
+        $sql = 'SELECT ' . $selectList . ' FROM ' . $quotedSchema . '.' . $quotedTable . ' AS _t'
+            . $ownerSql . ' ORDER BY _t.id DESC LIMIT 500';
+        $queryResult = pg_query_params($this->conn, $sql, $ownerParameters);
         if (!$queryResult) {
             error_log(
                 'api_files files_action_get_related_records query failed: '
@@ -686,12 +723,16 @@ final class FilesController
 
         $records = [];
         while ($row = pg_fetch_assoc($queryResult)) {
+            if ($labelMasked) {
+                $records[] = ['id' => (int) $row['id'], 'label' => OS_VIEWER_MASK];
+                continue;
+            }
             $label = $row['val1'];
             if ($col2 && isset($row[$col2])) {
                 $label .= ' - ' . $row[$col2];
             }
             $label     = $label ? mb_substr((string)$label, 0, 100) . " (ID: {$row['id']})" : "ID: {$row['id']}";
-            $records[] = ['id' => $row['id'], 'label' => $label];
+            $records[] = ['id' => (int) $row['id'], 'label' => $label];
         }
 
         jsonSuccess(['records' => $records]);
