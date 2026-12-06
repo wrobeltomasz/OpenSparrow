@@ -49,7 +49,8 @@ final class TextField implements FieldTypeInterface
             ? 'data-message="' . htmlspecialchars($column->validationMessage, ENT_QUOTES, 'UTF-8') . '"'
             : '';
 
-        return '<input type="text" name="' . $name . '" value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '" '
+        return '<input type="text" id="field-' . rawurlencode($column->name) . '" name="' . $name . '" value="'
+            . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '" '
              . $requiredAttribute . ' ' . $readonlyAttribute . ' '
              . $patternAttribute . ' ' . $messageAttribute . ' />';
     }

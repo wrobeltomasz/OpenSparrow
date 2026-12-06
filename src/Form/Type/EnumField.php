@@ -63,7 +63,8 @@ final class EnumField implements FieldTypeInterface
                 . 'color:' . $this->readableTextColor($initialBackground) . ';'
             : '';
 
-        $html  = '<select name="' . $name . '" ' . $requiredAttribute
+        $html  = '<select id="field-' . rawurlencode($column->name) . '" name="' . $name . '" '
+            . $requiredAttribute
             . ' data-enum-colors="' . $colorsJson . '" style="' . $initialStyle . '">';
         $html .= '<option value="">-- Select --</option>';
         foreach ($column->options as $option) {

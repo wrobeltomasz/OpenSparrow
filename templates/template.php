@@ -66,7 +66,7 @@ $headerControls = <<<HTML
     <input id="globalSearch" data-cy="search" type="text" placeholder="{$searchPlaceholderLabel}" />
     <select id="columnFilter" data-cy="column-filter"><option value="">{$allColumnsLabel}</option></select>
     <div id="filterBar"></div>
-    <button id="clearFilters" title="{$clearFiltersLabel}" style="display:none;">{$clearFiltersLabel}</button>
+    <button type="button" id="clearFilters" title="{$clearFiltersLabel}" hidden>{$clearFiltersLabel}</button>
 HTML;
 $pageTitle = 'OpenSparrow | Open source | PHP + vanilla JS + Postgres';
 ob_start();
@@ -98,7 +98,7 @@ ob_start();
                     $buttonAttributes = ($button['class'] ? ' class="' . $button['class'] . '"' : '')
                         . (isset($button['title']) ? ' title="' . $button['title'] . '"' : '');
                     ?>
-                <button id="<?= $button['id'] ?>" data-cy="<?= $button['cy'] ?>"<?= $buttonAttributes ?>>
+                <button type="button" id="<?= $button['id'] ?>" data-cy="<?= $button['cy'] ?>"<?= $buttonAttributes ?>>
                     <?= $button['label'] ?></button>
                 <?php endforeach; ?>
             </div>
@@ -107,7 +107,7 @@ ob_start();
         </div>
     </section>
 
-    <pre id="debug" style="display: none;"></pre>
+    <pre id="debug" hidden></pre>
 </main>
 
 <?php

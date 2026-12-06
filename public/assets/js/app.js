@@ -440,7 +440,7 @@ async function applySearch() {
 function updateClearFiltersVisibility() {
     const hasSearch = activeFilters.search !== '';
     const hasColumns = Object.keys(activeFilters.columns).length > 0;
-    clearFiltersButton.style.display = (hasSearch || hasColumns) ? 'inline-block' : 'none';
+    clearFiltersButton.hidden = !hasSearch && !hasColumns;
 }
 
 clearFiltersButton.addEventListener('click', async () => {

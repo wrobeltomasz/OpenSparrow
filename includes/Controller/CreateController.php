@@ -201,6 +201,9 @@ final class CreateController
             $isColumnReadOnly = $isReadOnly || ($locked[$column->name] ?? false);
             $formFields[] = [
                 'label'    => $column->displayName,
+                'labelFor' => $isColumnReadOnly && $column->isEnum()
+                    ? null
+                    : 'field-' . rawurlencode($column->name),
                 'required' => $column->notNull && !$isColumnReadOnly,
                 'html'     => $this->fieldRegistry->for($column, $tableConfig->hasForeignKey($column->name))
                     ->render($column, null, $renderContext),

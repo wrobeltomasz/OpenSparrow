@@ -51,9 +51,9 @@ if ($logoEnabled) {
         <img src="<?= $logoPath ?>" alt="OpenSparrow Logo">
     </a>
     <?php endif; ?>
-    <button id="sidebarToggleMobile" class="header-sidebar-toggle"
+    <button type="button" id="sidebarToggleMobile" class="header-sidebar-toggle"
             aria-label="<?= $toggleSidebarLabel ?>">&#9776;</button>
-    <button class="header-search-toggle" id="searchToggle" aria-label="<?= $toggleSearchLabel ?>">
+    <button type="button" class="header-search-toggle" id="searchToggle" aria-label="<?= $toggleSearchLabel ?>">
         <img class="header-search-icon" src="assets/icons/search.png" alt="">
     </button>
 
@@ -90,7 +90,7 @@ if ($logoEnabled) {
 
         <?php if ($uname !== '') : ?>
         <div class="user-avatar-wrap">
-            <button class="user-avatar-btn" id="userAvatarBtn" data-cy="user-avatar"
+            <button type="button" class="user-avatar-btn" id="userAvatarBtn" data-cy="user-avatar"
                     <?php if ($avatarId) :
                         ?>data-avatar-id="<?= (int)$avatarId ?>" <?php
                     endif; ?>
@@ -104,39 +104,39 @@ if ($logoEnabled) {
             </button>
             <div class="user-avatar-menu" id="userAvatarMenu" role="menu">
                 <?php foreach (os_user_menu_primary_items() as $myMenuItem) : ?>
-                <button class="user-avatar-menu-item" id="<?= $myMenuItem['id'] ?>" data-cy="<?= $myMenuItem['dataCy'] ?>" role="menuitem">
+                <button type="button" class="user-avatar-menu-item" id="<?= $myMenuItem['id'] ?>" data-cy="<?= $myMenuItem['dataCy'] ?>" role="menuitem">
                     <img class="menu-item-icon"
                          src="assets/icons/material/<?= $myMenuItem['icon'] ?>.svg" alt="" aria-hidden="true">
                     <?= $myMenuItem['label'] ?>
                 </button>
                 <?php endforeach; ?>
                 <?php if ($agentEnabled) : ?>
-                <button class="user-avatar-menu-item" id="openAgentBtn" role="menuitem">
+                <button type="button" class="user-avatar-menu-item" id="openAgentBtn" role="menuitem">
                     <img class="agent-menu-icon menu-item-icon"
                          src="assets/icons/material/smart_toy.svg" alt="" aria-hidden="true">
                     <span><?= $agentTitleLabel ?></span>
                 </button>
                 <?php endif; ?>
-                <button class="user-avatar-menu-item" id="chatBtn" data-cy="chat" role="menuitem">
+                <button type="button" class="user-avatar-menu-item" id="chatBtn" data-cy="chat" role="menuitem">
                     <img class="chat-menu-icon menu-item-icon"
                          src="assets/icons/material/chat.svg" alt="" aria-hidden="true">
                     <span><?= $chatLabel ?></span>
                 </button>
                 <div class="user-avatar-menu-divider"></div>
-                <button class="user-avatar-menu-item" id="changeAvatarBtn" role="menuitem">
+                <button type="button" class="user-avatar-menu-item" id="changeAvatarBtn" role="menuitem">
                     <img class="menu-item-icon" src="assets/icons/material/face.svg" alt="" aria-hidden="true">
                     <?= $changeAvatarLabel ?>
                 </button>
-                <button class="user-avatar-menu-item" id="changePasswordBtn" role="menuitem">
+                <button type="button" class="user-avatar-menu-item" id="changePasswordBtn" role="menuitem">
                     <img class="menu-item-icon" src="assets/icons/material/password.svg" alt="" aria-hidden="true">
                     <?= $changePasswordLabel ?>
                 </button>
-                <button class="user-avatar-menu-item" id="themeToggleBtn" data-cy="theme-toggle" role="menuitem">
+                <button type="button" class="user-avatar-menu-item" id="themeToggleBtn" data-cy="theme-toggle" role="menuitem">
                     <img class="theme-toggle-icon menu-item-icon"
                          src="assets/icons/material/light_mode.svg" alt="" aria-hidden="true">
                     <span class="theme-toggle-label"><?= $themeLabel ?></span>
                 </button>
-                <button class="user-avatar-menu-item danger" id="logoutBtn" data-cy="logout" role="menuitem">
+                <button type="button" class="user-avatar-menu-item danger" id="logoutBtn" data-cy="logout" role="menuitem">
                     <img class="menu-item-icon" src="assets/icons/material/logout.svg" alt="" aria-hidden="true">
                     <?= $logoutLabel ?>
                 </button>
@@ -156,5 +156,3 @@ if ($logoEnabled) {
     'CURRENT_USER_ID'     => os_session_get('user_id', 0),
 ], $cspNonce ?? '') ?>
 <script type="module" src="assets/js/agent-panel.js?v=<?= $agentJsVersion ?>"<?= $nonceAttribute ?>></script>
-<div class="app-container">
-<?php include __DIR__ . '/menu.php'; ?>

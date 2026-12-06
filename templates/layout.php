@@ -52,8 +52,11 @@ if (!empty(os_session_get('user_id'))) {
 </head>
 <body>
 <?php include __DIR__ . '/header.php'; ?>
-<?= $pageContent ?>
-</div><?php include __DIR__ . '/footer.php'; ?>
+<div class="app-container">
+    <?php include __DIR__ . '/menu.php'; ?>
+    <?= $pageContent ?>
+</div>
+<?php include __DIR__ . '/footer.php'; ?>
 <?= $extraScripts ?>
 <?php if ($clickstatsOn) : ?>
     <?php ?>

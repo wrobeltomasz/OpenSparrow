@@ -4,20 +4,48 @@
 // Licensed under LGPL v3. See COPYING.LESSER file for details.
 
 document.addEventListener('DOMContentLoaded', function() {
-    const tabBtns   = document.querySelectorAll('.tab-btn');
+    const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
     const tabPanels = document.querySelectorAll('.tab-panel');
 
     function activateTab(tabId) {
-        tabBtns.forEach(tabButton => { tabButton.classList.remove('active'); tabButton.setAttribute('aria-selected', 'false'); });
+        tabButtons.forEach(tabButton => {
+            tabButton.classList.remove('active');
+            tabButton.setAttribute('aria-selected', 'false');
+            tabButton.tabIndex = -1;
+        });
         tabPanels.forEach(tabPanel => tabPanel.classList.remove('active'));
-        const button   = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+        const button = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
         const panel = document.getElementById(tabId);
-        if (button)   { button.classList.add('active');   button.setAttribute('aria-selected', 'true'); }
-        if (panel) { panel.classList.add('active'); }
+        if (button) {
+            button.classList.add('active');
+            button.setAttribute('aria-selected', 'true');
+            button.tabIndex = 0;
+        }
+        if (panel) {
+            panel.classList.add('active');
+        }
     }
 
-    tabBtns.forEach(button => {
+    tabButtons.forEach((button, buttonIndex) => {
         button.addEventListener('click', () => activateTab(button.dataset.tab));
+        button.addEventListener('keydown', event => {
+            let targetIndex = buttonIndex;
+            if (event.key === 'ArrowRight') {
+                targetIndex = (buttonIndex + 1) % tabButtons.length;
+            } else if (event.key === 'ArrowLeft') {
+                targetIndex = (buttonIndex - 1 + tabButtons.length) % tabButtons.length;
+            } else if (event.key === 'Home') {
+                targetIndex = 0;
+            } else if (event.key === 'End') {
+                targetIndex = tabButtons.length - 1;
+            } else {
+                return;
+            }
+            event.preventDefault();
+            const targetButton = tabButtons[targetIndex];
+            activateTab(targetButton.dataset.tab);
+            targetButton.focus();
+        });
     });
 
     const hash = window.location.hash.slice(1);

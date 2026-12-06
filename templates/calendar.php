@@ -15,8 +15,8 @@ $calendarLabels ??= [];
                 <button type="button" id="btnViewMonth" aria-pressed="true"><?= htmlspecialchars($calendarLabels['view_month'], ENT_QUOTES, 'UTF-8') ?></button>
                 <button type="button" id="btnViewWeek" aria-pressed="false"><?= htmlspecialchars($calendarLabels['view_week'], ENT_QUOTES, 'UTF-8') ?></button>
             </div>
-            <button id="btnPrev"><?= htmlspecialchars($calendarLabels['prev'], ENT_QUOTES, 'UTF-8') ?></button>
-            <button id="btnNext"><?= htmlspecialchars($calendarLabels['next'], ENT_QUOTES, 'UTF-8') ?></button>
+            <button type="button" id="btnPrev"><?= htmlspecialchars($calendarLabels['prev'], ENT_QUOTES, 'UTF-8') ?></button>
+            <button type="button" id="btnNext"><?= htmlspecialchars($calendarLabels['next'], ENT_QUOTES, 'UTF-8') ?></button>
         </div>
     </div>
 

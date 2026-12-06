@@ -34,7 +34,7 @@ $filesPanel    ??= null;
 
     <?php include __DIR__ . '/partials/tabs.php'; ?>
 
-    <div class="tab-panel active" id="tab-details" role="tabpanel">
+    <div class="tab-panel active" id="tab-details" role="tabpanel" aria-labelledby="tab-button-tab-details">
         <div class="form-wrapper">
             <form method="POST" class="editor-form">
                 <input
@@ -55,7 +55,9 @@ $filesPanel    ??= null;
                 <div class="form-grid">
                     <?php foreach ($formFields as $formField) : ?>
                         <div class="form-group">
-                            <label>
+                            <label<?php if ($formField['labelFor'] !== null) : ?>
+                                for="<?= htmlspecialchars($formField['labelFor'], ENT_QUOTES, 'UTF-8') ?>"
+                                  <?php endif; ?>>
                                 <?= htmlspecialchars($formField['label'], ENT_QUOTES, 'UTF-8') ?>
                                 <?php if ($formField['required']) : ?>
                                     <span class="required">*</span>

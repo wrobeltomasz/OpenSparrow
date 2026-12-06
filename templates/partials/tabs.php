@@ -10,10 +10,13 @@ $tabs ??= [];
 <div class="tab-list" role="tablist">
     <?php foreach ($tabs as $tabIndex => $tab) : ?>
         <?php $tabActive = $tabIndex === 0; ?>
-        <button class="tab-btn<?= $tabActive ? ' active' : '' ?>"
+        <button type="button" class="tab-btn<?= $tabActive ? ' active' : '' ?>"
+                id="tab-button-<?= htmlspecialchars($tab['id'], ENT_QUOTES, 'UTF-8') ?>"
                 data-tab="<?= htmlspecialchars($tab['id'], ENT_QUOTES, 'UTF-8') ?>"
                 role="tab"
-                aria-selected="<?= $tabActive ? 'true' : 'false' ?>">
+                aria-controls="<?= htmlspecialchars($tab['id'], ENT_QUOTES, 'UTF-8') ?>"
+                aria-selected="<?= $tabActive ? 'true' : 'false' ?>"
+                tabindex="<?= $tabActive ? '0' : '-1' ?>">
             <?php if (!empty($tab['icon'])) : ?>
                 <img class="tab-icon" src="<?= htmlspecialchars($tab['icon'], ENT_QUOTES, 'UTF-8') ?>" alt="">
             <?php endif; ?>

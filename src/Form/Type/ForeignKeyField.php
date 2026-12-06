@@ -46,7 +46,8 @@ final class ForeignKeyField implements FieldTypeInterface
         $currentLabel = (string)($options[$value] ?? '');
         $listId       = 'fk_list_' . $name;
 
-        $html  = '<input type="search" class="fk-search" list="' . $listId . '"'
+        $html  = '<input type="search" id="field-' . rawurlencode($column->name) . '" class="fk-search" list="'
+            . $listId . '"'
             . ' data-fk-name="' . $name . '"'
             . ' value="' . htmlspecialchars($currentLabel, ENT_QUOTES, 'UTF-8') . '"'
             . ($locked ? ' disabled' : '')

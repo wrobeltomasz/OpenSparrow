@@ -43,7 +43,8 @@ final class DateField implements FieldTypeInterface
         $requiredAttribute = ($column->notNull && !$locked) ? 'required' : '';
         $readonlyAttribute  = $locked ? 'readonly' : '';
 
-        return '<input type="date" name="' . $name . '" value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '" '
+        return '<input type="date" id="field-' . rawurlencode($column->name) . '" name="' . $name . '" value="'
+            . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '" '
              . $requiredAttribute . ' ' . $readonlyAttribute . ' />';
     }
 }

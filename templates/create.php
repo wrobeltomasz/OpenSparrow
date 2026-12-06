@@ -27,7 +27,9 @@ $isReadOnly    ??= true;
             <div class="form-grid">
                 <?php foreach ($formFields as $formField) : ?>
                     <div class="form-group">
-                        <label>
+                        <label<?php if ($formField['labelFor'] !== null) : ?>
+                            for="<?= htmlspecialchars($formField['labelFor'], ENT_QUOTES, 'UTF-8') ?>"
+                              <?php endif; ?>>
                             <?= htmlspecialchars($formField['label'], ENT_QUOTES, 'UTF-8') ?>
                             <?php if ($formField['required']) : ?>
                                 <span class="required">*</span>

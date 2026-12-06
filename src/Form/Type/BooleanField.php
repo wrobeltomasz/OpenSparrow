@@ -40,7 +40,7 @@ final class BooleanField implements FieldTypeInterface
         $locked  = $context->isLocked($column->name);
         $name    = htmlspecialchars($column->name, ENT_QUOTES, 'UTF-8');
 
-        $html = '<input type="checkbox"'
+        $html = '<input type="checkbox" id="field-' . rawurlencode($column->name) . '"'
               . ($locked ? '' : ' name="' . $name . '"')
               . ($locked ? ' disabled' : '')
               . ' ' . $checked . ' />';

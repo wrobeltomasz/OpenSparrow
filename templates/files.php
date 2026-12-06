@@ -53,7 +53,7 @@ $fileTypeFilters ??= [];
 
         <div id="filesActions" class="actions">
             <div class="left">
-                <button id="btnRefreshFiles"><?=
+                <button type="button" id="btnRefreshFiles"><?=
                     htmlspecialchars($filesLabels['refresh'], ENT_QUOTES, 'UTF-8')
                 ?></button>
             </div>
@@ -76,7 +76,7 @@ $fileTypeFilters ??= [];
                     htmlspecialchars($filesLabels['optSelectTableFirst'], ENT_QUOTES, 'UTF-8')
                 ?></option>
             </select>
-            <button id="btnUpload" class="success"><?=
+            <button type="button" id="btnUpload" class="success"><?=
                 htmlspecialchars($filesLabels['upload'], ENT_QUOTES, 'UTF-8')
             ?></button>
             <span id="uploadStatus" class="f-upload-status"></span>

@@ -9,7 +9,8 @@ $subtablePanels ??= [];
 $isReadOnly     ??= true;
 ?>
 <?php foreach ($subtablePanels as $panel) : ?>
-    <div class="tab-panel" id="<?= htmlspecialchars($panel['id'], ENT_QUOTES, 'UTF-8') ?>" role="tabpanel">
+    <div class="tab-panel" id="<?= htmlspecialchars($panel['id'], ENT_QUOTES, 'UTF-8') ?>" role="tabpanel"
+         aria-labelledby="tab-button-<?= htmlspecialchars($panel['id'], ENT_QUOTES, 'UTF-8') ?>">
         <div class="subtable-container form-wrapper">
             <div class="ef-panel-head">
                 <h3><?= htmlspecialchars($panel['label'], ENT_QUOTES, 'UTF-8') ?></h3>

@@ -45,7 +45,8 @@ final class TimestampField implements FieldTypeInterface
         $requiredAttribute = ($column->notNull && !$locked) ? 'required' : '';
         $readonlyAttribute  = $locked ? 'readonly' : '';
 
-        return '<input type="datetime-local" step="1" name="' . $name . '" value="'
+        return '<input type="datetime-local" id="field-' . rawurlencode($column->name) . '" step="1" name="'
+            . $name . '" value="'
              . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '" '
              . $requiredAttribute . ' ' . $readonlyAttribute . ' />';
     }

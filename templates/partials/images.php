@@ -12,7 +12,7 @@ if (!$imagesPanel) {
     return;
 }
 ?>
-<div class="tab-panel" id="tab-images" role="tabpanel">
+<div class="tab-panel" id="tab-images" role="tabpanel" aria-labelledby="tab-button-tab-images">
     <div class="subtable-container form-wrapper">
         <div class="ef-panel-head">
             <h3 class="ef-panel-title"><?= htmlspecialchars($imagesPanel['label'], ENT_QUOTES, 'UTF-8') ?></h3>

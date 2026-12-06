@@ -10,10 +10,10 @@ $changesEnabled = !empty($historyPanel['changesEnabled']);
 $changeRows     = $historyPanel['changeRows'] ?? [];
 $changeDate     = $historyPanel['changeDate'] ?? '';
 ?>
-<div class="tab-panel" id="tab-comments" role="tabpanel">
+<div class="tab-panel" id="tab-comments" role="tabpanel" aria-labelledby="tab-button-tab-comments">
     <div id="c-panel" class="form-wrapper"></div>
 </div>
-<div class="tab-panel" id="tab-history" role="tabpanel">
+<div class="tab-panel" id="tab-history" role="tabpanel" aria-labelledby="tab-button-tab-history">
     <div class="form-wrapper">
         <div id="ow-panel" class="owner-panel ow-panel">
             <h3 class="ow-section-title"><?= htmlspecialchars($historyPanel['ownerTitle'], ENT_QUOTES, 'UTF-8') ?></h3>

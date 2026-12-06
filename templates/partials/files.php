@@ -8,7 +8,7 @@
 $filesPanel ??= ['rows' => [], 'columns' => [], 'tagSuggestions' => []];
 $isReadOnly ??= true;
 ?>
-<div class="tab-panel" id="tab-files" role="tabpanel">
+<div class="tab-panel" id="tab-files" role="tabpanel" aria-labelledby="tab-button-tab-files">
     <div class="subtable-container form-wrapper">
         <div class="ef-panel-head">
             <h3 class="ef-panel-title"><?= htmlspecialchars($filesPanel['title'], ENT_QUOTES, 'UTF-8') ?></h3>
