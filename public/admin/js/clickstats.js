@@ -4,6 +4,7 @@
 // Licensed under LGPL v3. See COPYING.LESSER file for details.
 
 import { apiFetch } from '../../assets/js/util/api.js';
+import { escHtml } from '../../assets/js/util/esc.js';
 import { showStatusPill } from './app.js';
 import { buildInnerTabs, buildSectionCard, createPageHeader, el, mkTable, mkThead, td } from './ui.js';
 
@@ -56,7 +57,7 @@ export async function renderClickstatsPage(context) {
     if (data.status !== 'success') {
         workspaceElement.innerHTML = '';
         const wrap = el('div', 'admin-page');
-        wrap.appendChild(createPageHeader('Click Statistics', data.error || 'Could not load the module.'));
+        wrap.appendChild(createPageHeader('Click Statistics', escHtml(data.error || 'Could not load the module.')));
         workspaceElement.appendChild(wrap);
         return;
     }
