@@ -23,6 +23,23 @@ final class ConfigStoreCacheTest extends TestCase
         config_cache('spw_test_absent', null, true);
     }
 
+    public function testApcuKeyIsNamespacedByInstallationAndDatabase(): void
+    {
+        $databaseConfig = db_config();
+        $installationPath = realpath(dirname(__DIR__, 2)) ?: dirname(__DIR__, 2);
+        $namespace = hash('sha256', implode("\0", [
+            $installationPath,
+            (string) ($databaseConfig['host'] ?? DB_HOST),
+            (string) ($databaseConfig['port'] ?? DB_PORT),
+            (string) ($databaseConfig['dbname'] ?? DB_NAME),
+            (string) ($databaseConfig['user'] ?? DB_USER),
+            (string) ($databaseConfig['schema'] ?? DB_SCHEMA),
+        ]));
+
+        $this->assertSame('spw_cfg:' . $namespace . ':schema', config_cache_key('schema'));
+        $this->assertNotSame('spw_cfg:' . DB_SCHEMA . ':schema', config_cache_key('schema'));
+    }
+
     public function testAbsentMarkerIsReportedAsNotConfigured(): void
     {
         config_cache('spw_test_absent', CONFIG_CACHE_ABSENT, true, 60);

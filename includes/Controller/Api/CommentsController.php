@@ -340,7 +340,12 @@ final class CommentsController
             $bodies[] = (string)($comment['body'] ?? '');
         }
 
-        return record_links_resolve($this->conn, $bodies, $this->session->userId());
+        return record_links_resolve(
+            $this->conn,
+            $bodies,
+            $this->session->userId(),
+            $this->session->get('role', '')
+        );
     }
 
     private function commentCounts(): void

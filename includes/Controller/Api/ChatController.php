@@ -137,7 +137,7 @@ final class ChatController
         require_once __DIR__ . '/../../file_links.php';
         $bodies = array_map(fn($message) => (string)($message['body'] ?? ''), $messages);
         $role   = $this->session->get('role', '');
-        $links  = record_links_resolve($this->conn, $bodies, $userId)
+        $links  = record_links_resolve($this->conn, $bodies, $userId, $role)
             + file_links_resolve($this->conn, $bodies, $userId, $role);
 
         jsonSuccess(['messages' => $messages, 'links' => $links]);
@@ -209,7 +209,7 @@ final class ChatController
         require_once __DIR__ . '/../../comment_links.php';
         require_once __DIR__ . '/../../file_links.php';
         $role  = $this->session->get('role', '');
-        $links = record_links_resolve($this->conn, [$rawBody], $userId)
+        $links = record_links_resolve($this->conn, [$rawBody], $userId, $role)
             + file_links_resolve($this->conn, [$rawBody], $userId, $role);
 
         jsonSuccess(['message' => [

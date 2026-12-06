@@ -18,6 +18,16 @@ final class CommentLinksTest extends TestCase
         require_once __DIR__ . '/../../includes/comment_links.php';
     }
 
+    public function testResolverFiltersOwnerRestrictedRecordsBeforeLookup(): void
+    {
+        $source = (string) file_get_contents(__DIR__ . '/../../includes/comment_links.php');
+
+        $this->assertStringContainsString('string $role', $source);
+        $this->assertStringContainsString("if (\$role !== 'admin')", $source);
+        $this->assertStringContainsString('filter_visible_ids(', $source);
+        $this->assertStringContainsString("implode(',', \$visibleIds)", $source);
+    }
+
     public function testExtractsSingleMarker(): void
     {
         $this->assertSame(

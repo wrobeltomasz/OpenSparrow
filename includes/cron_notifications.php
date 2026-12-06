@@ -322,7 +322,7 @@ function cron_notifications_run(array $argv): int
             pg_query_params(
                 $conn,
                 "UPDATE $cronLogTable SET status='error', finished_at=NOW(), error_message=$1 WHERE id=$2",
-                [substr($exception->getMessage(), 0, 2000), $logId]
+                ['Critical error — check server error log.', $logId]
             );
         }
     }

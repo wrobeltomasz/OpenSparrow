@@ -39,10 +39,26 @@ function config_valid_key(string $key): bool
 
 const CONFIG_CACHE_ABSENT = ['spw_absent' => true];
 
+function config_cache_key(string $key): string
+{
+    $databaseConfig = db_config();
+    $installationPath = realpath(dirname(__DIR__)) ?: dirname(__DIR__);
+    $namespace = hash('sha256', implode("\0", [
+        $installationPath,
+        (string) ($databaseConfig['host'] ?? DB_HOST),
+        (string) ($databaseConfig['port'] ?? DB_PORT),
+        (string) ($databaseConfig['dbname'] ?? DB_NAME),
+        (string) ($databaseConfig['user'] ?? DB_USER),
+        (string) ($databaseConfig['schema'] ?? DB_SCHEMA),
+    ]));
+
+    return 'spw_cfg:' . $namespace . ':' . $key;
+}
+
 function config_cache(string $key, ?array $row = null, bool $write = false, int $ttlSeconds = 300): ?array
 {
     static $cache = [];
-    $apcuKey = 'spw_cfg:' . sys_schema() . ':' . $key;
+    $apcuKey = config_cache_key($key);
     if ($write) {
         $cache[$key] = $row;
         if ($row === null) {

@@ -14,7 +14,7 @@ function comment_record_link_pattern(): string
     return '/\[Record:\s*([a-zA-Z0-9_]+):(\d+)\]/';
 }
 
-function record_links_resolve(Connection $conn, array $bodies, int $userId): array
+function record_links_resolve(Connection $conn, array $bodies, int $userId, string $role = ''): array
 {
     $pairs = [];
     foreach ($bodies as $body) {
@@ -44,6 +44,14 @@ function record_links_resolve(Connection $conn, array $bodies, int $userId): arr
             continue;
         }
 
+        $visibleIds = array_keys($ids);
+        if ($role !== 'admin') {
+            $visibleIds = filter_visible_ids($conn, $tableConfig, $tableName, $visibleIds, $userId);
+        }
+        if ($visibleIds === []) {
+            continue;
+        }
+
         $rowsSql = sprintf(
             'SELECT id, %s AS label FROM %s.%s WHERE id = ANY($1::int[])',
             record_label_sql($tableConfig, $configuredColumns[$tableName] ?? []),
@@ -53,7 +61,7 @@ function record_links_resolve(Connection $conn, array $bodies, int $userId): arr
         $labelResult = pg_query_params(
             $conn,
             $rowsSql,
-            ['{' . implode(',', array_keys($ids)) . '}']
+            ['{' . implode(',', $visibleIds) . '}']
         );
         if (!$labelResult) {
             error_log('[record_links] lookup failed: ' . pg_last_error($conn));
