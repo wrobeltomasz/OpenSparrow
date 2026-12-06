@@ -134,6 +134,7 @@ $navSections = [
             ['file' => 'performance', 'label' => 'Performance', 'icon' => $navIcon('material/speed.svg')],
             ['file' => 'settings', 'label' => 'Settings', 'icon' => $navIcon('material/settings.svg')],
             ['file' => 'sharing', 'label' => 'Sharing', 'icon' => $navIcon('material/share.svg')],
+            ['file' => 'sql_editor', 'label' => 'SQL Editor', 'icon' => $navIcon('material/sql.svg')],
             ['file' => 'users', 'label' => 'Users', 'icon' => $navIcon('material/user_attributes.svg')],
         ],
     ],
@@ -163,6 +164,7 @@ $breadcrumbLabels  = [
     'roadmap'       => 'Roadmap',
     'api'           => 'API',
     'sharing'       => 'Sharing',
+    'sql_editor'    => 'SQL Editor',
 ];
 
 require __DIR__ . '/templates/header.php';

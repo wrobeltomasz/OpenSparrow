@@ -34,6 +34,7 @@ const PAGE_MODULES = {
     clickstats:    () => import('./clickstats.js').then(imported => imported.renderClickstatsPage),
     api:           () => import('./api.js').then(imported => imported.renderApiPage),
     sharing:       () => import('./sharing.js').then(imported => imported.renderSharingPage),
+    sql_editor:    () => import('./sql_editor.js').then(imported => imported.renderSqlEditorPage),
 };
 
 let currentConfig = null;
@@ -58,7 +59,7 @@ const itemPanelElement = document.getElementById('itemPanel');
 const workspaceElement = document.getElementById('editorForm');
 const tabs = document.querySelectorAll('.admin-tab');
 
-const NON_CONFIG_TABS = new Set(['overview', 'users', 'security', 'health', 'backup', 'migrations', 'performance', 'cron', 'demo', 'settings', 'csv_import', 'rag', 'etl', 'anonymization', 'clickstats', 'api', 'sharing']);
+const NON_CONFIG_TABS = new Set(['overview', 'users', 'security', 'health', 'backup', 'migrations', 'performance', 'cron', 'demo', 'settings', 'csv_import', 'rag', 'etl', 'anonymization', 'clickstats', 'api', 'sharing', 'sql_editor']);
 
 const NON_CONFIG_SCHEMA_KEYS = new Set(['MENU_PREVIEW', 'ADD_TABLE', 'M2M_BUILDER', 'SCHEMA_MAP']);
 
@@ -382,7 +383,7 @@ function getColumnMeta(tableName, columnName) {
 
 async function loadConfigFile(fileName) {
     activeSaveHandler = null;
-    if (fileName === 'overview' || fileName === 'health' || fileName === 'docs' || fileName === 'users' || fileName === 'backup' || fileName === 'migrations' || fileName === 'performance' || fileName === 'cron' || fileName === 'demo' || fileName === 'settings' || fileName === 'csv_import' || fileName === 'rag' || fileName === 'etl' || fileName === 'anonymization' || fileName === 'print' || fileName === 'clickstats' || fileName === 'api' || fileName === 'sharing') {
+    if (fileName === 'overview' || fileName === 'health' || fileName === 'docs' || fileName === 'users' || fileName === 'backup' || fileName === 'migrations' || fileName === 'performance' || fileName === 'cron' || fileName === 'demo' || fileName === 'settings' || fileName === 'csv_import' || fileName === 'rag' || fileName === 'etl' || fileName === 'anonymization' || fileName === 'print' || fileName === 'clickstats' || fileName === 'api' || fileName === 'sharing' || fileName === 'sql_editor') {
         currentConfig = null;
         renderSidebar();
         renderEditor(fileName.toUpperCase(), null, false);
@@ -588,7 +589,7 @@ function renderSidebar() {
         'overview', 'security', 'health', 'docs', 'users', 'backup',
         'migrations', 'performance', 'cron',
         'demo', 'settings', 'csv_import', 'rag', 'views', 'etl', 'anonymization', 'print',
-        'user_records', 'clickstats', 'api', 'sharing',
+        'user_records', 'clickstats', 'api', 'sharing', 'sql_editor',
     ]);
 
     if (fullPageTabs.has(currentFile)) {

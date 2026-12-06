@@ -44,6 +44,7 @@ final class AdminApiGuardsTest extends TestCase
         'api_save',
         'api_purge_log',
         'sharing_save',
+        'sql_run', 'sql_editor_setting_save',
     ];
 
     private const DEMO_ALLOWED = [
