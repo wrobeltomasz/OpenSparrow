@@ -9,7 +9,11 @@ declare(strict_types=1);
 
 use App\Exception\ResponseException;
 
-if ($action === 'etl_flow_load') {
+function admin_etl_flow(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'etl_flow_load') {
     require_once __DIR__ . '/../config_store.php';
     $defaults = [
         'enabled'   => false,
@@ -160,4 +164,5 @@ if ($action === 'etl_flow_purge_log') {
             );
         }
     ));
+}
 }

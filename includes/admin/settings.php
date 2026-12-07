@@ -10,7 +10,11 @@ declare(strict_types=1);
 use App\Exception\ControlFlowException;
 use App\Exception\ResponseException;
 
-if ($action === 'list_icons') {
+function admin_settings(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'list_icons') {
     $icons = [];
 
     $directoriesToScan = [
@@ -432,4 +436,5 @@ if ($action === 'remove_logo') {
     admin_save_settings($settings);
 
     admin_ok(['logo_enabled' => false]);
+}
 }

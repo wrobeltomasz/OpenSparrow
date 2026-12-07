@@ -60,7 +60,11 @@ function etl_stored_source_password(string $sourceId): string
     return '';
 }
 
-if ($action === 'etl_load') {
+function admin_etl(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'etl_load') {
     require_once __DIR__ . '/../config_store.php';
     $defaults = [
         'enabled'   => false,
@@ -430,4 +434,5 @@ if ($action === 'etl_log') {
 if ($action === 'etl_purge_log') {
     require_not_demo('Demo mode — writes disabled.');
     admin_try(static fn() => admin_purge_log(sys_table('etl_log'), 90, 'etl_purge_log'));
+}
 }

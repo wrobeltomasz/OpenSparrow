@@ -852,7 +852,7 @@ mistyped field is a PHPStan error rather than a silent null. The admin migration
 the same direction: `AdminApiContext` (`includes/admin/context.php`) carries the three
 request values, and a migrated module exposes `admin_<module>(AdminApiContext $context)`
 (`admin_procedures()`, `admin_health()`, `admin_dashboard()`, `admin_overview()`,
-`admin_sharing()`, `admin_api()`, `admin_migrations()`).
+`admin_sharing()`, `admin_api()`, `admin_migrations()`, `admin_m2m()`, `admin_cron()`).
 The front controller invokes that handler when it exists and retains the legacy include
 path for every unmigrated module. Local assignments such as `$action = $context->action`
 keep the moved bodies and their source-scanning guard tests unchanged. The 2026-12-07
@@ -923,7 +923,7 @@ so that new code does not add to this debt.
 
 ### The baseline is a ratchet
 
-`phpstan-baseline.neon` started at 49 pre-existing findings and is down to **32**.
+`phpstan-baseline.neon` started at 49 pre-existing findings and is down to **30**.
 It may **shrink, never grow**. When a change would add an entry, fix the code
 instead of regenerating the file — a baseline that grows is just a lint suppression
 list. The ratchet is enforced from the other side too: `reportUnmatchedIgnoredErrors`

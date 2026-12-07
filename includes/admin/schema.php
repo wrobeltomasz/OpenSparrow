@@ -10,7 +10,11 @@ declare(strict_types=1);
 use App\Exception\ControlFlowException;
 use App\Exception\ResponseException;
 
-if ($action === 'create_table') {
+function admin_schema(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'create_table') {
     require_not_demo('Disabled in Demo Mode.', 403);
     $input = json_decode(file_get_contents('php://input'), true);
 
@@ -356,4 +360,5 @@ if ($action === 'get_db_columns') {
         echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
     }
     throw ResponseException::sent();
+}
 }

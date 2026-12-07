@@ -15,7 +15,11 @@ const CLICKSTATS_MAX_PAGE = 10000;
 
 require_once __DIR__ . '/../clickstats.php';
 
-if ($action === 'clickstats_load') {
+function admin_clickstats(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'clickstats_load') {
     admin_try(static function (): void {
         $conn  = admin_conn();
         $table = sys_table('clickstats');
@@ -197,4 +201,5 @@ if ($action === 'clickstats_purge_log') {
         }
         admin_ok(['deleted' => pg_affected_rows($result)]);
     });
+}
 }

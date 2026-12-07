@@ -14,7 +14,11 @@ use App\Exception\ResponseException;
 require_once __DIR__ . '/../automations.php';
 require_once __DIR__ . '/../crypto.php';
 
-if ($action === 'automations_runs' && os_request()->method() === 'GET') {
+function admin_automations(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'automations_runs' && os_request()->method() === 'GET') {
     try {
         require_once __DIR__ . '/../../includes/db.php';
         $conn  = db_connect();
@@ -309,4 +313,5 @@ if ($action === 'automations_delete' && os_request()->method() === 'POST') {
         echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
     }
     throw ResponseException::sent();
+}
 }

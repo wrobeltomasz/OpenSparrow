@@ -12,7 +12,11 @@ use App\Exception\ResponseException;
 
 require_once __DIR__ . '/backup_common.php';
 
-if ($action === 'backup_settings') {
+function admin_backup(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'backup_settings') {
     admin_try(static function (): void {
         $row = config_get_row('backup');
         admin_ok([
@@ -165,4 +169,5 @@ if ($action === 'backup_tables') {
         echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
     }
     throw ResponseException::sent();
+}
 }

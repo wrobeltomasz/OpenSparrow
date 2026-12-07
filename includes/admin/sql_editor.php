@@ -10,8 +10,6 @@ declare(strict_types=1);
 use App\Exception\ControlFlowException;
 use App\Exception\ResponseException;
 
-$action = $action ?? '';
-
 if (!function_exists('sql_editor_enabled')) {
     function sql_editor_enabled(): bool
     {
@@ -188,8 +186,12 @@ if (!function_exists('sql_editor_has_top_level_into')) {
     }
 }
 
-if ($action === 'sql_editor_setting') {
-    echo json_encode(['enabled' => sql_editor_enabled()]);
+function admin_sql_editor(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'sql_editor_setting') {
+        echo json_encode(['enabled' => sql_editor_enabled()]);
     throw ResponseException::sent();
 }
 
@@ -265,4 +267,5 @@ if ($action === 'sql_run') {
     } catch (Throwable $exception) {
         admin_err(admin_error_message($exception));
     }
+}
 }

@@ -10,7 +10,11 @@ declare(strict_types=1);
 use App\Exception\ControlFlowException;
 use App\Exception\ResponseException;
 
-if ($action === 'rag_list') {
+function admin_rag(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'rag_list') {
     try {
         require_once __DIR__ . '/../../includes/db.php';
         $conn       = db_connect();
@@ -671,4 +675,5 @@ if ($action === 'rag_stats' && os_request()->method() === 'GET') {
         echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
     }
     throw ResponseException::sent();
+}
 }

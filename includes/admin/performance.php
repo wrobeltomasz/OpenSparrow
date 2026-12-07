@@ -10,7 +10,11 @@ declare(strict_types=1);
 use App\Exception\ControlFlowException;
 use App\Exception\ResponseException;
 
-if ($action === 'performance_check') {
+function admin_performance(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'performance_check') {
     try {
         require_once __DIR__ . '/../../includes/db.php';
         $conn = db_connect();
@@ -486,4 +490,5 @@ if ($action === 'performance_schema_warnings') {
         echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
     }
     throw ResponseException::sent();
+}
 }

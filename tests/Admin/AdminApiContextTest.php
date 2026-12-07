@@ -23,6 +23,20 @@ final class AdminApiContextTest extends TestCase
         require_once __DIR__ . '/../../includes/admin/sharing.php';
         require_once __DIR__ . '/../../includes/admin/api.php';
         require_once __DIR__ . '/../../includes/admin/migrations.php';
+        require_once __DIR__ . '/../../includes/admin/m2m.php';
+        require_once __DIR__ . '/../../includes/admin/cron.php';
+        require_once __DIR__ . '/../../includes/admin/anonymization.php';
+        require_once __DIR__ . '/../../includes/admin/automation_emails.php';
+        require_once __DIR__ . '/../../includes/admin/automations.php';
+        require_once __DIR__ . '/../../includes/admin/backup.php';
+        require_once __DIR__ . '/../../includes/admin/clickstats.php';
+        require_once __DIR__ . '/../../includes/admin/etl.php';
+        require_once __DIR__ . '/../../includes/admin/etl_flow.php';
+        require_once __DIR__ . '/../../includes/admin/performance.php';
+        require_once __DIR__ . '/../../includes/admin/rag.php';
+        require_once __DIR__ . '/../../includes/admin/schema.php';
+        require_once __DIR__ . '/../../includes/admin/settings.php';
+        require_once __DIR__ . '/../../includes/admin/sql_editor.php';
     }
 
     public function testContextExposesRequestValues(): void
@@ -81,5 +95,103 @@ final class AdminApiContextTest extends TestCase
         $this->expectOutputString('');
 
         admin_migrations(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testM2mHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_m2m(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testCronHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_cron(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testAnonymizationHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_anonymization(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testAutomationEmailsHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_automation_emails(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testAutomationsHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_automations(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testBackupHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_backup(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testClickstatsHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_clickstats(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testEtlHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_etl(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testEtlFlowHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_etl_flow(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testPerformanceHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_performance(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testRagHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_rag(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testSchemaHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_schema(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testSettingsHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_settings(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testSqlEditorHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_sql_editor(new \AdminApiContext('overview', '', false));
     }
 }

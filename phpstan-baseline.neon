@@ -3,36 +3,6 @@ parameters:
 		-
 			message: '#^Variable \$action might not be defined\.$#'
 			identifier: variable.undefined
-			count: 1
-			path: includes/admin/anonymization.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 4
-			path: includes/admin/automation_emails.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 4
-			path: includes/admin/automations.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/backup.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/clickstats.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
 			count: 4
 			path: includes/admin/config_files.php
 
@@ -47,54 +17,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: includes/admin/config_files.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/cron.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/etl.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/etl_flow.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/m2m.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/performance.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/rag.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/schema.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/settings.php
 
 		-
 			message: '#^Variable \$action might not be defined\.$#'

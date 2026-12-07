@@ -7,7 +7,11 @@
 
 declare(strict_types=1);
 
-if ($action === 'anonymization_load') {
+function admin_anonymization(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'anonymization_load') {
     require_once __DIR__ . '/../config_store.php';
     $defaults = [
         'enabled'    => false,
@@ -124,4 +128,5 @@ if ($action === 'anonymization_purge_log') {
             );
         }
     ));
+}
 }

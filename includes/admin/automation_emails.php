@@ -34,7 +34,11 @@ function automation_emails_ids(array $body): array
     return $ids;
 }
 
-if ($action === 'automation_emails_list' && os_request()->method() === 'GET') {
+function admin_automation_emails(AdminApiContext $context): void
+{
+    $action = $context->action;
+
+    if ($action === 'automation_emails_list' && os_request()->method() === 'GET') {
     admin_try(static function (): void {
         $conn  = admin_conn();
         $table = automation_emails_table();
@@ -188,4 +192,5 @@ if ($action === 'automation_emails_purge' && os_request()->method() === 'POST') 
         }
         admin_ok(['deleted' => pg_affected_rows($result)]);
     });
+}
 }
