@@ -21,7 +21,7 @@ Audyt objął 225 plików produkcyjnych, około 35,5 tys. linii i 780 funkcji/me
 
 Po zakończonych zmianach:
 
-- PHPUnit: **674 testy, 1688 asercji — OK**.
+- PHPUnit: **675 testów, 1689 asercji — OK**.
 - PHPStan: **bez błędów**, baseline nie został powiększony.
 - PHPCS zmienionych plików: **bez błędów**.
 - Porównania HTTP potwierdziły brak zmian zachowania. Jedynymi zaobserwowanymi różnicami były dynamiczne identyfikatory i liczniki cron/powiadomień, niezależne od refaktoryzowanego kodu.
@@ -100,7 +100,7 @@ Kolejność dalszych prac:
 2. Zaprojektować jawny kontekst według wzorca `FrontApiContext`, bez konwertowania modułów admina na frameworkowe klasy.
 3. ~~Przepiąć jeden mały moduł wybrany po analizie ryzyka.~~ Zakończone dla `list_procedures`.
 4. ~~Zaktualizować testy strukturalne i usunąć wyłącznie przestarzałe wpisy baseline PHPStan.~~ Wykonane w pilocie.
-5. Kontynuować moduł po module; następny kandydat to `health.php`.
+5. Kontynuować moduł po module; po `list_procedures` zmigrowano `health.php`.
 
 Osobny, znany dług szablonów:
 
