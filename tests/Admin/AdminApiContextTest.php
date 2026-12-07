@@ -18,6 +18,7 @@ final class AdminApiContextTest extends TestCase
         require_once __DIR__ . '/../../includes/admin/context.php';
         require_once __DIR__ . '/../../includes/admin/procedures.php';
         require_once __DIR__ . '/../../includes/admin/health.php';
+        require_once __DIR__ . '/../../includes/admin/dashboard.php';
     }
 
     public function testContextExposesRequestValues(): void
@@ -41,5 +42,12 @@ final class AdminApiContextTest extends TestCase
         $this->expectOutputString('');
 
         admin_health(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testDashboardHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_dashboard(new \AdminApiContext('overview', '', false));
     }
 }

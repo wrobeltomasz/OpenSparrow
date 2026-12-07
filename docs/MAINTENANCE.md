@@ -851,7 +851,7 @@ The frontend modules therefore take a typed `FrontApiContext` /
 mistyped field is a PHPStan error rather than a silent null. The admin migration uses
 the same direction: `AdminApiContext` (`includes/admin/context.php`) carries the three
 request values, and a migrated module exposes `admin_<module>(AdminApiContext $context)`
-(`admin_procedures()`, `admin_health()`).
+(`admin_procedures()`, `admin_health()`, `admin_dashboard()`).
 The front controller invokes that handler when it exists and retains the legacy include
 path for every unmigrated module. Local assignments such as `$action = $context->action`
 keep the moved bodies and their source-scanning guard tests unchanged. The 2026-12-07
@@ -922,7 +922,7 @@ so that new code does not add to this debt.
 
 ### The baseline is a ratchet
 
-`phpstan-baseline.neon` started at 49 pre-existing findings and is down to **46**.
+`phpstan-baseline.neon` started at 49 pre-existing findings and is down to **45**.
 It may **shrink, never grow**. When a change would add an entry, fix the code
 instead of regenerating the file — a baseline that grows is just a lint suppression
 list. The ratchet is enforced from the other side too: `reportUnmatchedIgnoredErrors`
