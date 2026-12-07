@@ -21,16 +21,7 @@ final class ApiConfigValidator
 
     public static function coerceBool(mixed $value, bool $default = false): bool
     {
-        if (is_bool($value)) {
-            return $value;
-        }
-        if (is_int($value) || is_float($value)) {
-            return $value === 1;
-        }
-        if (is_string($value)) {
-            return in_array(strtolower(trim($value)), ['1', 'true', 'yes', 'on'], true);
-        }
-        return $default;
+        return BooleanCoercer::coerce($value, $default);
     }
 
     public function validate(array $api, array $schema, array $viewsConfig = [], array $viewColumnTypes = []): array
