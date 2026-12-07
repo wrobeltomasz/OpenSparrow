@@ -51,10 +51,44 @@ final class FileValueHelpersTest extends TestCase
         $this->assertSame('{"a\\"b"}', FileValueHelpers::textListToPgArray(['a"b']));
     }
 
-    public function testTagsAreTrimmedDeduplicatedAndCapped(): void
+    public function testTagsAreTrimmedAndEscaped(): void
     {
         $this->assertNull(FileValueHelpers::tagsToPgArray('  '));
         $this->assertSame('{"alpha","beta"}', FileValueHelpers::tagsToPgArray(' alpha , beta '));
+        $this->assertSame('{"a\\"b","c\\\\d"}', FileValueHelpers::tagsToPgArray('a"b, c\\d'));
+    }
+
+    public function testTagsAreNotDeduplicated(): void
+    {
+        $this->assertSame('{"alpha","alpha"}', FileValueHelpers::tagsToPgArray('alpha, alpha'));
+    }
+
+    public function testTagsCapAtTwentyEntries(): void
+    {
+        $names = [];
+        for ($index = 1; $index <= 25; $index++) {
+            $names[] = 'tag' . $index;
+        }
+        $result = FileValueHelpers::tagsToPgArray(implode(',', $names));
+
+        $this->assertSame('{"' . implode('","', array_slice($names, 0, 20)) . '"}', $result);
+    }
+
+    public function testTagsInputIsCappedAtFiveHundredCharacters(): void
+    {
+        $long = str_repeat('a', 500) . ',tail';
+        $result = FileValueHelpers::tagsToPgArray($long);
+
+        $this->assertStringNotContainsString('tail', (string) $result);
+    }
+
+    public function testUploadErrorsMapEveryCode(): void
+    {
+        $this->assertStringContainsString('too large', FileValueHelpers::uploadErrorMessage(UPLOAD_ERR_INI_SIZE));
+        $this->assertStringContainsString('too large', FileValueHelpers::uploadErrorMessage(UPLOAD_ERR_FORM_SIZE));
+        $this->assertStringContainsString('partially', FileValueHelpers::uploadErrorMessage(UPLOAD_ERR_PARTIAL));
+        $this->assertStringContainsString('could not write', FileValueHelpers::uploadErrorMessage(UPLOAD_ERR_CANT_WRITE));
+        $this->assertStringContainsString('extension blocked', FileValueHelpers::uploadErrorMessage(UPLOAD_ERR_EXTENSION));
     }
 
     public function testGeneratedUuidHasTheExpectedShape(): void
