@@ -1,0 +1,37 @@
+<?php
+
+// This file is part of OpenSparrow - https://opensparrow.org
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// Copyright (C) 2024-2026 OpenSparrow Contributors
+// Licensed under LGPL v3. See COPYING.LESSER file for details.
+
+declare(strict_types=1);
+
+namespace Tests\Admin;
+
+use PHPUnit\Framework\TestCase;
+
+final class AdminApiContextTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        require_once __DIR__ . '/../../includes/admin/context.php';
+        require_once __DIR__ . '/../../includes/admin/procedures.php';
+    }
+
+    public function testContextExposesRequestValues(): void
+    {
+        $context = new \AdminApiContext('list_procedures', 'schema', true);
+
+        $this->assertSame('list_procedures', $context->action);
+        $this->assertSame('schema', $context->file);
+        $this->assertTrue($context->isDemoMode);
+    }
+
+    public function testProceduresHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_procedures(new \AdminApiContext('overview', '', false));
+    }
+}

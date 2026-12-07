@@ -841,15 +841,22 @@ Both directions are asserted, and both were proven red before being merged.
 
 ### Explicit context, not ambient variables
 
-The admin modules read `$action`, `$file` and `$isDemoMode` from the including scope.
-That works, but no static analyser can verify it — those 21 files are the largest
-group in `phpstan-baseline.neon` and the reason the project cannot yet raise PHPStan
-past level 2.
+Most admin modules still read `$action`, `$file` and `$isDemoMode` from the including
+scope. That works, but no static analyser can verify it — those remaining files are
+the largest group in `phpstan-baseline.neon` and the reason the project cannot yet
+raise PHPStan past level 2.
 
 The frontend modules therefore take a typed `FrontApiContext` /
 `FrontApiWriteContext` parameter (`includes/frontapi/context.php`) instead, so a
-mistyped field is a PHPStan error rather than a silent null. **New backend code
-should follow this pattern, not the admin one.**
+mistyped field is a PHPStan error rather than a silent null. The admin migration uses
+the same direction: `AdminApiContext` (`includes/admin/context.php`) carries the three
+request values, and a migrated module exposes `admin_<module>(AdminApiContext $context)`.
+The front controller invokes that handler when it exists and retains the legacy include
+path for every unmigrated module. Local assignments such as `$action = $context->action`
+keep the moved bodies and their source-scanning guard tests unchanged. The 2026-12-07
+pilot migrated `admin_procedures()`; migrate one module at a time and retire only its
+own PHPStan baseline entry. **New backend code should follow the explicit-context
+pattern, not ambient scope inheritance.**
 
 `$schema` on the context is the FULL document — every config-supplied lookup (FK
 references, subtables, board and calendar bindings) resolves against it. `$schemaJson`
@@ -903,8 +910,9 @@ functions and classes, unknown methods, argument counts, always-undefined
 variables).
 
 Level 3+ is **not currently reachable**, and the reason is architectural rather
-than a matter of effort: the 21 procedural modules under `includes/admin/` read
-`$action`, `$file` and `$isDemoMode` from the front controller's scope, and the
+than a matter of effort: the remaining legacy procedural modules under
+`includes/admin/` read `$action`, `$file` and `$isDemoMode` from the front
+controller's scope, and the
 files under `templates/` read variables from whichever page included them. No
 static analyser can verify a variable that arrives by scope inheritance. Raising
 the level means giving those modules an explicit contract first — see the
@@ -913,7 +921,7 @@ so that new code does not add to this debt.
 
 ### The baseline is a ratchet
 
-`phpstan-baseline.neon` started at 49 pre-existing findings and is down to **48**.
+`phpstan-baseline.neon` started at 49 pre-existing findings and is down to **47**.
 It may **shrink, never grow**. When a change would add an entry, fix the code
 instead of regenerating the file — a baseline that grows is just a lint suppression
 list. The ratchet is enforced from the other side too: `reportUnmatchedIgnoredErrors`

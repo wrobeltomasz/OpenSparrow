@@ -45,6 +45,7 @@ $isDemoMode = DEMO_MODE;
 require_once __DIR__ . '/../../includes/admin_api_errors.php';
 
 require_once __DIR__ . '/../../includes/admin/helpers.php';
+require_once __DIR__ . '/../../includes/admin/context.php';
 
 if (in_array($_SERVER['REQUEST_METHOD'], ['POST', 'PATCH', 'DELETE'], true)) {
     $csrfToken = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
@@ -236,8 +237,17 @@ $adminModules = [
 ];
 
 $adminModule = $adminModules[$action] ?? null;
+$adminApiContext = new AdminApiContext(
+    is_string($action) ? $action : '',
+    is_string($file) ? $file : '',
+    $isDemoMode,
+);
 if ($adminModule !== null) {
     require __DIR__ . '/../../includes/admin/' . $adminModule . '.php';
+    $adminModuleHandler = 'admin_' . $adminModule;
+    if (function_exists($adminModuleHandler)) {
+        $adminModuleHandler($adminApiContext);
+    }
 }
 
 require_once __DIR__ . '/demo/seed.php';

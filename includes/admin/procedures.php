@@ -10,12 +10,16 @@ declare(strict_types=1);
 use App\Exception\ControlFlowException;
 use App\Exception\HttpException;
 
-if ($action === 'list_procedures') {
-    try {
-        require_once __DIR__ . '/../../includes/db.php';
-        $conn = db_connect();
+function admin_procedures(AdminApiContext $context): void
+{
+    $action = $context->action;
 
-        $sql = "SELECT r.routine_schema,
+    if ($action === 'list_procedures') {
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            $conn = db_connect();
+
+            $sql = "SELECT r.routine_schema,
                        r.routine_name,
                        r.specific_name,
                        p.parameter_name,
@@ -32,40 +36,41 @@ if ($action === 'list_procedures') {
                    AND r.routine_schema NOT LIKE 'pg_temp%'
                  ORDER BY r.routine_schema, r.routine_name, r.specific_name, p.ordinal_position";
 
-        $result = @pg_query($conn, $sql);
-        if (!$result) {
-            admin_db_fail($conn, 'list_procedures');
-        }
+            $result = @pg_query($conn, $sql);
+            if (!$result) {
+                admin_db_fail($conn, 'list_procedures');
+            }
 
-        $bySpecific = [];
-        while ($row = pg_fetch_assoc($result)) {
-            $key = (string)$row['specific_name'];
-            if (!isset($bySpecific[$key])) {
-                $bySpecific[$key] = [
+            $bySpecific = [];
+            while ($row = pg_fetch_assoc($result)) {
+                $key = (string)$row['specific_name'];
+                if (!isset($bySpecific[$key])) {
+                    $bySpecific[$key] = [
                     'schema' => (string)$row['routine_schema'],
                     'name'   => (string)$row['routine_name'],
                     'params' => [],
+                    ];
+                }
+
+                if ($row['parameter_name'] === null && $row['ordinal_position'] === null) {
+                    continue;
+                }
+                $bySpecific[$key]['params'][] = [
+                    'name'     => (string)($row['parameter_name'] ?? ''),
+                    'type'     => (string)($row['data_type'] ?? ''),
+                    'position' => (int)$row['ordinal_position'],
                 ];
             }
 
-            if ($row['parameter_name'] === null && $row['ordinal_position'] === null) {
-                continue;
-            }
-            $bySpecific[$key]['params'][] = [
-                'name'     => (string)($row['parameter_name'] ?? ''),
-                'type'     => (string)($row['data_type'] ?? ''),
-                'position' => (int)$row['ordinal_position'],
-            ];
+            admin_ok(['procedures' => array_values($bySpecific)]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            throw HttpException::fromStatus(
+                500,
+                (string) admin_error_message($exception),
+                ['status' => 'error', 'error' => admin_error_message($exception)],
+            );
         }
-
-        admin_ok(['procedures' => array_values($bySpecific)]);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Throwable $exception) {
-        throw HttpException::fromStatus(
-            500,
-            (string) admin_error_message($exception),
-            ['status' => 'error', 'error' => admin_error_message($exception)],
-        );
     }
 }
