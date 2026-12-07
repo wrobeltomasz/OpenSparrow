@@ -165,6 +165,15 @@ Each release ZIP is built automatically by GitHub Actions and includes all PHP, 
 The notification worker (`cron/cron_notifications.php`) is **CLI-only** and lives outside the web root, so a shared host that cannot run a real cron daemon cannot invoke it directly. Instead, OpenSparrow ships a token-protected HTTP trigger at `cron.php` (part of the `public/` tree, so it is web-accessible in either of the layouts above).
 
 1. Set the `CRON_SECRET` environment variable (or export it in your host's PHP settings) to a long random value — `openssl rand -hex 32`. Empty disables the endpoint.
+
+   If your host exposes no environment-variable setting, an Apache **`.htaccess`** in the document root can supply it instead — **quote the value**:
+
+   ```
+   SetEnv CRON_SECRET "YOUR_SECRET"
+   ```
+
+   This only reaches PHP when it runs as an Apache module or under LiteSpeed LSAPI; behind PHP-FPM use the hosting panel's environment-variable field (or `ProxyFCGISetEnvIf`). Verify with a request: a missing or wrong token answers `403`.
+
 2. Schedule a request to it from whatever scheduler your host offers:
 
    - **cPanel / Plesk "cron job"** with `wget`/`curl`:
