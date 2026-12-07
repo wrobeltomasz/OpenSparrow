@@ -441,15 +441,8 @@ final class CommentsController
 
     private function userInfo(): void
     {
-        requireLogin();
-
-        $username = trim($this->request->query('username', ''));
-        if ($username === '' || mb_strlen($username) > 50) {
-            jsonSuccess(['user' => null]);
-        }
-
         require_once __DIR__ . '/../../user_info.php';
 
-        jsonSuccess(['user' => user_info_fetch($this->conn, $username)]);
+        user_info_respond($this->conn, $this->request);
     }
 }

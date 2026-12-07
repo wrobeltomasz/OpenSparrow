@@ -118,6 +118,16 @@ return [
         ['id' => 'comments.delete_unknown_id', 'path' => 'api/comments.php', 'method' => 'POST',
             'json' => ['action' => 'delete', 'id' => 999999]],
 
+        ['id' => 'user_info.comments_missing', 'path' => 'api/comments.php?action=user_info'],
+        ['id' => 'user_info.comments_unknown', 'path' => 'api/comments.php?action=user_info&username=__nope__'],
+        ['id' => 'user_info.comments_real', 'path' => 'api/comments.php?action=user_info&username=demo.anna'],
+        ['id' => 'user_info.owners_missing', 'path' => 'api/owners.php?action=user_info'],
+        ['id' => 'user_info.owners_unknown', 'path' => 'api/owners.php?action=user_info&username=__nope__'],
+        ['id' => 'user_info.owners_real', 'path' => 'api/owners.php?action=user_info&username=demo.anna'],
+        ['id' => 'user_info.chat_missing', 'path' => 'api/chat.php?action=user_info'],
+        ['id' => 'user_info.chat_unknown', 'path' => 'api/chat.php?action=user_info&username=__nope__'],
+        ['id' => 'user_info.chat_real', 'path' => 'api/chat.php?action=user_info&username=demo.anna'],
+
         ['id' => 'notes.list_missing', 'path' => 'api/notes.php?action=list'],
         ['id' => 'notes.list_unknown_table', 'path' => 'api/notes.php?action=list&table=__nope__&id=1'],
         ['id' => 'notes.list_records', 'path' => 'api/notes.php?action=list_records'],

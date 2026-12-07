@@ -9,6 +9,18 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/user_custom_fields.php';
 
+function user_info_respond(PgSql\Connection $conn, App\Http\PhpRequest $request): void
+{
+    requireLogin();
+
+    $username = trim($request->query('username', ''));
+    if ($username === '' || mb_strlen($username) > 50) {
+        jsonSuccess(['user' => null]);
+    }
+
+    jsonSuccess(['user' => user_info_fetch($conn, $username)]);
+}
+
 function user_info_fetch(PgSql\Connection $conn, string $username): ?array
 {
     $hasCustom = user_custom_column_present($conn);
