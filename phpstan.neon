@@ -8,7 +8,7 @@ parameters:
     # function name or a wrong argument count is invisible to `php -l` and only
     # surfaces when that one code path runs in a browser.
     #
-    # Level 3+ is not yet reachable: the 17 legacy procedural modules under includes/admin/
+    # Level 3+ is not yet reachable: the 16 legacy procedural modules under includes/admin/
     # read $action / $file / $isDemoMode from the front controller's scope, which no
     # static analyser can verify. Raising the level is a separate piece of work that
     # has to give those modules an explicit contract first — see the

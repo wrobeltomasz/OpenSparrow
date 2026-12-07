@@ -4,12 +4,6 @@ parameters:
 			message: '#^Variable \$action might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
-			path: includes/admin/api.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
 			path: includes/admin/anonymization.php
 
 		-
@@ -82,12 +76,6 @@ parameters:
 			message: '#^Variable \$action might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
-			path: includes/admin/migrations.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
 			path: includes/admin/performance.php
 
 		-
@@ -107,12 +95,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: includes/admin/settings.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/sharing.php
 
 		-
 			message: '#^Variable \$action might not be defined\.$#'

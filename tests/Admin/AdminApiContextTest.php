@@ -20,6 +20,9 @@ final class AdminApiContextTest extends TestCase
         require_once __DIR__ . '/../../includes/admin/health.php';
         require_once __DIR__ . '/../../includes/admin/dashboard.php';
         require_once __DIR__ . '/../../includes/admin/overview.php';
+        require_once __DIR__ . '/../../includes/admin/sharing.php';
+        require_once __DIR__ . '/../../includes/admin/api.php';
+        require_once __DIR__ . '/../../includes/admin/migrations.php';
     }
 
     public function testContextExposesRequestValues(): void
@@ -57,5 +60,26 @@ final class AdminApiContextTest extends TestCase
         $this->expectOutputString('');
 
         admin_overview(new \AdminApiContext('health', '', false));
+    }
+
+    public function testSharingHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_sharing(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testApiHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_api(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testMigrationsHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_migrations(new \AdminApiContext('overview', '', false));
     }
 }
