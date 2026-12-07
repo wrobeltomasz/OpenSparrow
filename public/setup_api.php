@@ -194,7 +194,7 @@ if ($action === 'init_database') {
             throw new Exception('Could not connect to database. Verify credentials and try again.');
         }
 
-        function table_ident($schema, $table)
+        function table_ident($schema, $table): string
         {
             return '"' . str_replace('"', '""', $schema) . '"."' . str_replace('"', '""', $table) . '"';
         }

@@ -26,7 +26,7 @@ function etl_source_is_remote_file_driver(string $driver): bool
     return $driver === 'csv_ftp';
 }
 
-function etl_ftp_connect(array $conn, string $logTag = 'etl')
+function etl_ftp_connect(array $conn, string $logTag = 'etl'): ?\FTP\Connection
 {
     if (!function_exists('ftp_connect')) {
         error_log('[' . $logTag . '][etl][csv_ftp] PHP ext-ftp is not available on this server.');
@@ -134,7 +134,7 @@ function etl_is_transient_pdo_error(\PDOException $exception): bool
         || in_array($sqlstate, ['57P03', '53300', '40001'], true);
 }
 
-function etl_with_retry(callable $callback, string $logTag)
+function etl_with_retry(callable $callback, string $logTag): mixed
 {
     $attempts = count(ETL_RETRY_DELAYS) + 1;
     for ($attempt = 0; $attempt < $attempts; $attempt++) {

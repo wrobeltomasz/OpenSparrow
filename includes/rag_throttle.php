@@ -20,7 +20,7 @@ function rag_rate_limit_ok(int $userId, int $maxPerMinute): bool
     return os_rate_limit_ok('user_' . $userId, $maxPerMinute, 'rag');
 }
 
-function rag_semaphore_acquire(int $maxConcurrent)
+function rag_semaphore_acquire(int $maxConcurrent): mixed
 {
     if ($maxConcurrent <= 0) {
         return null;
