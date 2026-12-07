@@ -35,46 +35,24 @@ export async function renderSqlEditorPage(context) {
     ));
 
     const { card: settingsCard, body: settingsBody } = buildSectionCard(
-        'SQL Editor Settings',
-        'The editor is disabled until you turn it on. Every executed statement is written to the audit log.'
+        'SQL Editor Status',
+        'Controlled by the SQL_EDITOR_ENABLED environment variable. Every executed statement is written to the audit log.'
     );
     wrap.appendChild(settingsCard);
 
-    const toggleRow = el('label');
-    toggleRow.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; margin-bottom:14px;';
+    const statusRow = el('div');
+    statusRow.style.cssText = 'display:flex; align-items:center; gap:10px; margin-bottom:10px;';
 
-    const toggle = document.createElement('input');
-    toggle.type = 'checkbox';
-    toggle.checked = !!(setting.enabled);
-    toggle.style.cssText = 'width:16px; height:16px; cursor:pointer;';
+    const statusBadge = el('span', 'adm-badge', setting.enabled ? 'Enabled' : 'Disabled');
+    statusBadge.classList.add(setting.enabled ? 'adm-badge-ok' : 'adm-badge-muted');
+    statusRow.appendChild(statusBadge);
 
-    toggleRow.appendChild(toggle);
-    toggleRow.appendChild(document.createTextNode('Enable SQL Editor'));
-    settingsBody.appendChild(toggleRow);
+    const statusNote = el('p', 'admin-page-desc', setting.enabled
+        ? 'The SQL Editor is enabled for this deployment.'
+        : 'The SQL Editor is disabled. Set SQL_EDITOR_ENABLED=true to enable it, then reload this page.');
 
-    const togglePill = el('span');
-    settingsBody.appendChild(togglePill);
-
-    toggle.addEventListener('change', async () => {
-        toggle.disabled = true;
-        try {
-            const response = await apiFetch('api.php?action=sql_editor_setting_save', {
-                method: 'POST',
-                body: JSON.stringify({ enabled: toggle.checked }),
-            });
-            const result = await response.json();
-            if (result.status === 'success') {
-                showStatusPill(togglePill, toggle.checked ? 'SQL Editor enabled' : 'SQL Editor disabled', 'success');
-            } else {
-                toggle.checked = !toggle.checked;
-                showStatusPill(togglePill, result.error || 'Error saving setting', 'error');
-            }
-        } catch (error) {
-            toggle.checked = !toggle.checked;
-            showStatusPill(togglePill, 'Request failed', 'error');
-        }
-        toggle.disabled = false;
-    });
+    settingsBody.appendChild(statusRow);
+    settingsBody.appendChild(statusNote);
 
     const { card: editorCard, body: editorBody } = buildSectionCard(
         'Run Statement',
@@ -111,6 +89,12 @@ export async function renderSqlEditorPage(context) {
 
     const resultHost = el('div');
     editorBody.appendChild(resultHost);
+
+    if (!setting.enabled) {
+        textarea.disabled = true;
+        confirmWrite.disabled = true;
+        runButton.disabled = true;
+    }
 
     runButton.addEventListener('click', async () => {
         const sql = textarea.value.trim();

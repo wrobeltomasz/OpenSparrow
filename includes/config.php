@@ -564,6 +564,8 @@ define('CHAT_BUBBLE_ENABLED', (static function (): bool {
     return (bool) settings_value('chat_bubble_enabled', false);
 })());
 
+define('SQL_EDITOR_ENABLED', get_env('SQL_EDITOR_ENABLED', 'false') === 'true');
+
 define('OLLAMA_URL', get_env('OLLAMA_URL', 'http://localhost:11434'));
 
 define('OLLAMA_MODEL', get_env('OLLAMA_MODEL', 'llama3'));

@@ -15,8 +15,7 @@ $action = $action ?? '';
 if (!function_exists('sql_editor_enabled')) {
     function sql_editor_enabled(): bool
     {
-        $settings = admin_read_settings();
-        return (bool) ($settings['sql_editor_enabled'] ?? false);
+        return SQL_EDITOR_ENABLED;
     }
 }
 
@@ -194,24 +193,11 @@ if ($action === 'sql_editor_setting') {
     throw ResponseException::sent();
 }
 
-if ($action === 'sql_editor_setting_save') {
-    require_not_demo();
-
-    $body = json_decode((string) file_get_contents('php://input'), true) ?? [];
-    $enabled = (bool) ($body['enabled'] ?? false);
-
-    $settings = admin_read_settings();
-    $settings['sql_editor_enabled'] = $enabled;
-    admin_save_settings($settings);
-
-    admin_ok(['enabled' => $enabled]);
-}
-
 if ($action === 'sql_run') {
     require_not_demo('Demo mode — writes disabled.');
 
     if (!sql_editor_enabled()) {
-        admin_err('SQL Editor is disabled. Enable it in the SQL Editor settings first.', 403);
+        admin_err('SQL Editor is disabled. Set SQL_EDITOR_ENABLED=true to enable it.', 403);
     }
 
     $body = json_decode((string) file_get_contents('php://input'), true) ?? [];

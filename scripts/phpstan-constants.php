@@ -71,6 +71,7 @@ define('HTTP_CLIENT_TIMEOUT', (int) getenv('HTTP_CLIENT_TIMEOUT'));
 define('HTTP_CLIENT_CONNECT_TIMEOUT', (int) getenv('HTTP_CLIENT_CONNECT_TIMEOUT'));
 define('RECORD_SNAPSHOTS_ENABLED', getenv('RECORD_SNAPSHOTS_ENABLED') === 'true');
 define('CHAT_BUBBLE_ENABLED', getenv('CHAT_BUBBLE_ENABLED') === 'true');
+define('SQL_EDITOR_ENABLED', getenv('SQL_EDITOR_ENABLED') === 'true');
 define('OLLAMA_URL', (string) getenv('OLLAMA_URL'));
 define('OLLAMA_MODEL', (string) getenv('OLLAMA_MODEL'));
 define('API_RATE_LIMIT_PER_MIN', (int) getenv('API_RATE_LIMIT_PER_MIN'));

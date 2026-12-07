@@ -82,7 +82,7 @@ $postActions = [
     'api_save',
     'api_purge_log',
     'sharing_save',
-    'sql_run', 'sql_editor_setting_save',
+    'sql_run',
     'demo_install', 'demo_uninstall',
 ];
 if (in_array($action, $postActions, true) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -233,7 +233,6 @@ $adminModules = [
     'overview' => 'overview',
     'sql_run' => 'sql_editor',
     'sql_editor_setting' => 'sql_editor',
-    'sql_editor_setting_save' => 'sql_editor',
 ];
 
 $adminModule = $adminModules[$action] ?? null;
