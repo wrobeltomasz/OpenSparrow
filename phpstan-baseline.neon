@@ -1,30 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 4
-			path: includes/admin/config_files.php
-
-		-
-			message: '#^Variable \$file might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: includes/admin/config_files.php
-
-		-
-			message: '#^Variable \$isDemoMode might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/config_files.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: includes/admin/users.php
-
-		-
 			message: '#^Variable \$rawIds in empty\(\) always exists and is not falsy\.$#'
 			identifier: empty.variable
 			count: 1

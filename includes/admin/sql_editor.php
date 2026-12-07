@@ -192,80 +192,80 @@ function admin_sql_editor(AdminApiContext $context): void
 
     if ($action === 'sql_editor_setting') {
         echo json_encode(['enabled' => sql_editor_enabled()]);
-    throw ResponseException::sent();
-}
-
-if ($action === 'sql_run') {
-    require_not_demo('Demo mode — writes disabled.');
-
-    if (!sql_editor_enabled()) {
-        admin_err('SQL Editor is disabled. Set SQL_EDITOR_ENABLED=true to enable it.', 403);
+        throw ResponseException::sent();
     }
 
-    $body = json_decode((string) file_get_contents('php://input'), true) ?? [];
-    $sql = is_string($body['sql'] ?? null) ? trim($body['sql']) : '';
+    if ($action === 'sql_run') {
+        require_not_demo('Demo mode — writes disabled.');
 
-    if ($sql === '') {
-        admin_err('Enter a SQL statement.');
-    }
-    if (strlen($sql) > 16384) {
-        admin_err('Statement is too long (max 16 KB).');
-    }
-
-    $allowedVerbs = ['SELECT', 'WITH', 'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'VALUES', 'TABLE', 'EXPLAIN', 'SHOW'];
-    $verb = sql_editor_first_keyword($sql);
-
-    if ($verb === null || !in_array($verb, $allowedVerbs, true)) {
-        admin_err('Only SELECT/INSERT/UPDATE/DELETE statements are allowed (no DDL).');
-    }
-    if (($verb === 'SELECT' || $verb === 'EXPLAIN') && sql_editor_has_top_level_into($sql)) {
-        admin_err('SELECT INTO is not allowed (it creates a table).');
-    }
-
-    try {
-        $conn = admin_conn();
-
-        @pg_query($conn, 'SET statement_timeout = ' . pg_escape_literal($conn, '10s'));
-
-        $result = @pg_query_params($conn, $sql, []);
-        if ($result === false) {
-            admin_db_fail($conn, 'sql_editor');
+        if (!sql_editor_enabled()) {
+            admin_err('SQL Editor is disabled. Set SQL_EDITOR_ENABLED=true to enable it.', 403);
         }
 
-        $columns = [];
-        $rows = [];
-        $truncated = false;
-        $affected = null;
+        $body = json_decode((string) file_get_contents('php://input'), true) ?? [];
+        $sql = is_string($body['sql'] ?? null) ? trim($body['sql']) : '';
 
-        $columnCount = pg_num_fields($result);
-        if ($columnCount > 0) {
-            for ($index = 0; $index < $columnCount; $index++) {
-                $columns[] = pg_field_name($result, $index);
-            }
-            while (count($rows) < 500 && ($row = pg_fetch_assoc($result)) !== false) {
-                $rows[] = $row;
-            }
-            if (pg_fetch_assoc($result) !== false) {
-                $truncated = true;
-            }
-        } else {
-            $affected = pg_affected_rows($result);
+        if ($sql === '') {
+            admin_err('Enter a SQL statement.');
+        }
+        if (strlen($sql) > 16384) {
+            admin_err('Statement is too long (max 16 KB).');
         }
 
-        log_user_action($conn, (int) (admin_user_id() ?? 0), 'SQL_RUN', 'sql_editor', null);
-        error_log('[sql_editor] user=' . (admin_user_id() ?? '') . ' statement='
+        $allowedVerbs = ['SELECT', 'WITH', 'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'VALUES', 'TABLE', 'EXPLAIN', 'SHOW'];
+        $verb = sql_editor_first_keyword($sql);
+
+        if ($verb === null || !in_array($verb, $allowedVerbs, true)) {
+            admin_err('Only SELECT/INSERT/UPDATE/DELETE statements are allowed (no DDL).');
+        }
+        if (($verb === 'SELECT' || $verb === 'EXPLAIN') && sql_editor_has_top_level_into($sql)) {
+            admin_err('SELECT INTO is not allowed (it creates a table).');
+        }
+
+        try {
+            $conn = admin_conn();
+
+            @pg_query($conn, 'SET statement_timeout = ' . pg_escape_literal($conn, '10s'));
+
+            $result = @pg_query_params($conn, $sql, []);
+            if ($result === false) {
+                admin_db_fail($conn, 'sql_editor');
+            }
+
+            $columns = [];
+            $rows = [];
+            $truncated = false;
+            $affected = null;
+
+            $columnCount = pg_num_fields($result);
+            if ($columnCount > 0) {
+                for ($index = 0; $index < $columnCount; $index++) {
+                    $columns[] = pg_field_name($result, $index);
+                }
+                while (count($rows) < 500 && ($row = pg_fetch_assoc($result)) !== false) {
+                    $rows[] = $row;
+                }
+                if (pg_fetch_assoc($result) !== false) {
+                    $truncated = true;
+                }
+            } else {
+                $affected = pg_affected_rows($result);
+            }
+
+            log_user_action($conn, (int) (admin_user_id() ?? 0), 'SQL_RUN', 'sql_editor', null);
+            error_log('[sql_editor] user=' . (admin_user_id() ?? '') . ' statement='
             . str_replace(["\n", "\r", "\t"], ' ', $sql));
 
-        admin_ok([
-            'columns' => $columns,
-            'rows' => $rows,
-            'truncated' => $truncated,
-            'affected' => $affected,
-        ]);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Throwable $exception) {
-        admin_err(admin_error_message($exception));
+            admin_ok([
+                'columns' => $columns,
+                'rows' => $rows,
+                'truncated' => $truncated,
+                'affected' => $affected,
+            ]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            admin_err(admin_error_message($exception));
+        }
     }
-}
 }

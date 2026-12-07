@@ -37,6 +37,8 @@ final class AdminApiContextTest extends TestCase
         require_once __DIR__ . '/../../includes/admin/schema.php';
         require_once __DIR__ . '/../../includes/admin/settings.php';
         require_once __DIR__ . '/../../includes/admin/sql_editor.php';
+        require_once __DIR__ . '/../../includes/admin/users.php';
+        require_once __DIR__ . '/../../includes/admin/config_files.php';
     }
 
     public function testContextExposesRequestValues(): void
@@ -193,5 +195,19 @@ final class AdminApiContextTest extends TestCase
         $this->expectOutputString('');
 
         admin_sql_editor(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testUsersHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_users(new \AdminApiContext('overview', '', false));
+    }
+
+    public function testConfigFilesHandlerIgnoresAnotherAction(): void
+    {
+        $this->expectOutputString('');
+
+        admin_config_files(new \AdminApiContext('overview', '', false));
     }
 }

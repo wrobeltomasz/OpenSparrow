@@ -15,112 +15,112 @@ function admin_performance(AdminApiContext $context): void
     $action = $context->action;
 
     if ($action === 'performance_check') {
-    try {
-        require_once __DIR__ . '/../../includes/db.php';
-        $conn = db_connect();
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            $conn = db_connect();
 
-        require_once __DIR__ . '/../config_store.php';
-        $schemaConfig    = config_get('schema') ?? [];
-        $dashConfig      = config_get('dashboard') ?? [];
-        $tables       = $schemaConfig['tables'] ?? [];
-        $widgets      = $dashConfig['widgets']  ?? [];
+            require_once __DIR__ . '/../config_store.php';
+            $schemaConfig    = config_get('schema') ?? [];
+            $dashConfig      = config_get('dashboard') ?? [];
+            $tables       = $schemaConfig['tables'] ?? [];
+            $widgets      = $dashConfig['widgets']  ?? [];
 
-        $needed = [];
+            $needed = [];
 
-        foreach ($tables as $tableName => $tableConfig) {
-            $pgSchema = $tableConfig['schema'] ?? 'app';
+            foreach ($tables as $tableName => $tableConfig) {
+                $pgSchema = $tableConfig['schema'] ?? 'app';
 
-            foreach (($tableConfig['foreign_keys'] ?? []) as $fkColumn => $foreignKeyDefinition) {
-                if (!is_string($fkColumn)) {
+                foreach (($tableConfig['foreign_keys'] ?? []) as $fkColumn => $foreignKeyDefinition) {
+                    if (!is_string($fkColumn)) {
+                        continue;
+                    }
+                    $needed[$pgSchema][$tableName][$fkColumn][] = 'Foreign key column';
+                }
+
+                foreach (($tableConfig['subtables'] ?? []) as $subtable) {
+                    $child   = $subtable['table']       ?? '';
+                    $fkColumn   = $subtable['foreign_key'] ?? '';
+                    if ($child === '' || $fkColumn === '') {
+                        continue;
+                    }
+                    $childSchema = $tables[$child]['schema'] ?? 'app';
+                    $needed[$childSchema][$child][$fkColumn][] = "Subtable join from {$tableName}";
+                }
+
+                foreach (($tableConfig['default_sort'] ?? []) as $rule) {
+                    $column = $rule['column'] ?? '';
+                    if ($column !== '' && $column !== 'id') {
+                        $needed[$pgSchema][$tableName][$column][] = 'Default sort column';
+                    }
+                }
+            }
+
+            foreach ($widgets as $widget) {
+                $widgetTable = $widget['table'] ?? '';
+                if ($widgetTable === '' || !isset($tables[$widgetTable])) {
                     continue;
                 }
-                $needed[$pgSchema][$tableName][$fkColumn][] = 'Foreign key column';
-            }
+                $widgetSchema = $tables[$widgetTable]['schema'] ?? 'app';
+                $widgetTitle  = $widget['title'] ?? ($widget['id'] ?? 'widget');
+                $query   = $widget['query'] ?? [];
 
-            foreach (($tableConfig['subtables'] ?? []) as $subtable) {
-                $child   = $subtable['table']       ?? '';
-                $fkColumn   = $subtable['foreign_key'] ?? '';
-                if ($child === '' || $fkColumn === '') {
-                    continue;
+                foreach (($query['conditions'] ?? []) as $condition) {
+                    $column = $condition['col'] ?? '';
+                    if ($column !== '' && $column !== 'id') {
+                        $needed[$widgetSchema][$widgetTable][$column][] = "Widget filter: \"{$widgetTitle}\"";
+                    }
                 }
-                $childSchema = $tables[$child]['schema'] ?? 'app';
-                $needed[$childSchema][$child][$fkColumn][] = "Subtable join from {$tableName}";
-            }
-
-            foreach (($tableConfig['default_sort'] ?? []) as $rule) {
-                $column = $rule['column'] ?? '';
-                if ($column !== '' && $column !== 'id') {
-                    $needed[$pgSchema][$tableName][$column][] = 'Default sort column';
+                $orderBy  = $query['order_by']      ?? '';
+                $groupColumn = $query['group_column']   ?? '';
+                $aggregateColumn   = $query['agg_column']     ?? '';
+                if ($orderBy  !== '' && $orderBy  !== 'id') {
+                    $needed[$widgetSchema][$widgetTable][$orderBy][]  = "Widget ORDER BY: \"{$widgetTitle}\"";
                 }
-            }
-        }
-
-        foreach ($widgets as $widget) {
-            $widgetTable = $widget['table'] ?? '';
-            if ($widgetTable === '' || !isset($tables[$widgetTable])) {
-                continue;
-            }
-            $widgetSchema = $tables[$widgetTable]['schema'] ?? 'app';
-            $widgetTitle  = $widget['title'] ?? ($widget['id'] ?? 'widget');
-            $query   = $widget['query'] ?? [];
-
-            foreach (($query['conditions'] ?? []) as $condition) {
-                $column = $condition['col'] ?? '';
-                if ($column !== '' && $column !== 'id') {
-                    $needed[$widgetSchema][$widgetTable][$column][] = "Widget filter: \"{$widgetTitle}\"";
+                if ($groupColumn !== '' && $groupColumn !== 'id') {
+                    $needed[$widgetSchema][$widgetTable][$groupColumn][] = "Widget GROUP BY: \"{$widgetTitle}\"";
                 }
             }
-            $orderBy  = $query['order_by']      ?? '';
-            $groupColumn = $query['group_column']   ?? '';
-            $aggregateColumn   = $query['agg_column']     ?? '';
-            if ($orderBy  !== '' && $orderBy  !== 'id') {
-                $needed[$widgetSchema][$widgetTable][$orderBy][]  = "Widget ORDER BY: \"{$widgetTitle}\"";
-            }
-            if ($groupColumn !== '' && $groupColumn !== 'id') {
-                $needed[$widgetSchema][$widgetTable][$groupColumn][] = "Widget GROUP BY: \"{$widgetTitle}\"";
-            }
-        }
 
-        $suggestions = [];
+            $suggestions = [];
 
-        foreach ($needed as $pgSchema => $schemaTables) {
-            foreach ($schemaTables as $tableName => $columns) {
-                $result = @pg_query_params(
-                    $conn,
-                    "SELECT indexdef FROM pg_indexes WHERE schemaname = \$1 AND tablename = \$2",
-                    [$pgSchema, $tableName]
-                );
-                $indexedColumns = [];
-                if ($result) {
-                    while ($row = pg_fetch_row($result)) {
-                        if (preg_match('/\(([^)]+)\)/', $row[0], $matches)) {
-                            foreach (explode(',', $matches[1]) as $indexColumn) {
-                                $indexColumn = trim(preg_replace(
-                                    '/\s+(ASC|DESC|NULLS\s+(FIRST|LAST))\s*$/i',
-                                    '',
-                                    trim($indexColumn)
-                                ));
-                                $indexedColumns[] = $indexColumn;
+            foreach ($needed as $pgSchema => $schemaTables) {
+                foreach ($schemaTables as $tableName => $columns) {
+                    $result = @pg_query_params(
+                        $conn,
+                        "SELECT indexdef FROM pg_indexes WHERE schemaname = \$1 AND tablename = \$2",
+                        [$pgSchema, $tableName]
+                    );
+                    $indexedColumns = [];
+                    if ($result) {
+                        while ($row = pg_fetch_row($result)) {
+                            if (preg_match('/\(([^)]+)\)/', $row[0], $matches)) {
+                                foreach (explode(',', $matches[1]) as $indexColumn) {
+                                    $indexColumn = trim(preg_replace(
+                                        '/\s+(ASC|DESC|NULLS\s+(FIRST|LAST))\s*$/i',
+                                        '',
+                                        trim($indexColumn)
+                                    ));
+                                    $indexedColumns[] = $indexColumn;
+                                }
                             }
                         }
                     }
-                }
 
-                foreach ($columns as $column => $reasons) {
-                    if (in_array($column, $indexedColumns, true)) {
-                        continue;
-                    }
-
-                    $priority = 'medium';
-                    foreach ($reasons as $row) {
-                        if (str_contains($row, 'Foreign key') || str_contains($row, 'Subtable join')) {
-                            $priority = 'high';
-                            break;
+                    foreach ($columns as $column => $reasons) {
+                        if (in_array($column, $indexedColumns, true)) {
+                            continue;
                         }
-                    }
 
-                    $indexName    = 'idx_' . $tableName . '_' . $column;
-                    $suggestions[] = [
+                        $priority = 'medium';
+                        foreach ($reasons as $row) {
+                            if (str_contains($row, 'Foreign key') || str_contains($row, 'Subtable join')) {
+                                $priority = 'high';
+                                break;
+                            }
+                        }
+
+                        $indexName    = 'idx_' . $tableName . '_' . $column;
+                        $suggestions[] = [
                         'schema'   => $pgSchema,
                         'table'    => $tableName,
                         'column'   => $column,
@@ -128,46 +128,46 @@ function admin_performance(AdminApiContext $context): void
                         'priority' => $priority,
                         'sql'      => "CREATE INDEX IF NOT EXISTS {$indexName}"
                             . " ON \"{$pgSchema}\".\"{$tableName}\" ({$column});",
-                    ];
+                        ];
+                    }
                 }
             }
+
+            usort($suggestions, static function ($first, $second) {
+                $firstPriority = $first['priority'] === 'high' ? 0 : 1;
+                $secondPriority = $second['priority'] === 'high' ? 0 : 1;
+                if ($firstPriority !== $secondPriority) {
+                    return $firstPriority - $secondPriority;
+                }
+                $firstTarget = $first['table'] . '.' . $first['column'];
+                $secondTarget = $second['table'] . '.' . $second['column'];
+                return strcmp($firstTarget, $secondTarget);
+            });
+
+            echo json_encode(['status' => 'success', 'suggestions' => $suggestions, 'total' => count($suggestions)]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
         }
-
-        usort($suggestions, static function ($first, $second) {
-            $firstPriority = $first['priority'] === 'high' ? 0 : 1;
-            $secondPriority = $second['priority'] === 'high' ? 0 : 1;
-            if ($firstPriority !== $secondPriority) {
-                return $firstPriority - $secondPriority;
-            }
-            $firstTarget = $first['table'] . '.' . $first['column'];
-            $secondTarget = $second['table'] . '.' . $second['column'];
-            return strcmp($firstTarget, $secondTarget);
-        });
-
-        echo json_encode(['status' => 'success', 'suggestions' => $suggestions, 'total' => count($suggestions)]);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Throwable $exception) {
-        echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        throw ResponseException::sent();
     }
-    throw ResponseException::sent();
-}
 
-if ($action === 'performance_slow_queries') {
-    try {
-        require_once __DIR__ . '/../../includes/db.php';
-        $conn = db_connect();
+    if ($action === 'performance_slow_queries') {
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            $conn = db_connect();
 
-        $extensionResult = @pg_query($conn, "SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements'");
-        if (!$extensionResult || pg_num_rows($extensionResult) === 0) {
-            echo json_encode([
+            $extensionResult = @pg_query($conn, "SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements'");
+            if (!$extensionResult || pg_num_rows($extensionResult) === 0) {
+                echo json_encode([
                 'status'  => 'unavailable',
                 'message' => 'pg_stat_statements extension is not installed. Run: CREATE EXTENSION pg_stat_statements;',
-            ]);
-            throw ResponseException::sent();
-        }
+                ]);
+                throw ResponseException::sent();
+            }
 
-        $sql = "
+            $sql = "
             SELECT query,
                    calls,
                    ROUND(mean_exec_time::numeric, 2)  AS mean_ms,
@@ -179,43 +179,43 @@ if ($action === 'performance_slow_queries') {
             ORDER BY mean_exec_time DESC
             LIMIT 15
         ";
-        $result = @pg_query($conn, $sql);
-        if (!$result) {
-            admin_db_fail($conn, 'slow_queries');
-        }
+            $result = @pg_query($conn, $sql);
+            if (!$result) {
+                admin_db_fail($conn, 'slow_queries');
+            }
 
-        $rows = [];
-        while ($row = pg_fetch_assoc($result)) {
-            $rows[] = $row;
+            $rows = [];
+            while ($row = pg_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            echo json_encode(['status' => 'success', 'rows' => $rows]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
         }
-        echo json_encode(['status' => 'success', 'rows' => $rows]);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Throwable $exception) {
-        echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        throw ResponseException::sent();
     }
-    throw ResponseException::sent();
-}
 
-if ($action === 'performance_table_stats') {
-    try {
-        require_once __DIR__ . '/../../includes/db.php';
-        $conn = db_connect();
+    if ($action === 'performance_table_stats') {
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            $conn = db_connect();
 
-        require_once __DIR__ . '/../config_store.php';
-        $schemaConfig  = config_get('schema') ?? [];
-        $tables     = $schemaConfig['tables'] ?? [];
+            require_once __DIR__ . '/../config_store.php';
+            $schemaConfig  = config_get('schema') ?? [];
+            $tables     = $schemaConfig['tables'] ?? [];
 
-        $tracked = [];
-        foreach ($tables as $tableName => $config) {
-            $tracked[] = [$config['schema'] ?? 'app', $tableName];
-        }
+            $tracked = [];
+            foreach ($tables as $tableName => $config) {
+                $tracked[] = [$config['schema'] ?? 'app', $tableName];
+            }
 
-        if (empty($tracked)) {
-            admin_ok(['rows' => []]);
-        }
+            if (empty($tracked)) {
+                admin_ok(['rows' => []]);
+            }
 
-        $sql = "
+            $sql = "
             SELECT s.schemaname,
                    s.relname AS tablename,
                    s.n_live_tup,
@@ -240,18 +240,18 @@ if ($action === 'performance_table_stats') {
             ORDER BY s.n_dead_tup DESC, s.seq_scan DESC
         ";
 
-        $escapeArrayValue = static fn(string $value): string
+            $escapeArrayValue = static fn(string $value): string
             => '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], $value) . '"';
-        $pairs = '{' . implode(',', array_map(
-            static fn($pair) => '{' . $escapeArrayValue((string) $pair[0])
+            $pairs = '{' . implode(',', array_map(
+                static fn($pair) => '{' . $escapeArrayValue((string) $pair[0])
                 . ',' . $escapeArrayValue((string) $pair[1]) . '}',
-            $tracked
-        )) . '}';
-        $result = @pg_query_params($conn, $sql, [$pairs]);
-        if (!$result) {
-            $rows = [];
-            foreach ($tracked as [$pgSchema, $tableName]) {
-                $indexUsageResult = @pg_query_params($conn, "
+                $tracked
+            )) . '}';
+            $result = @pg_query_params($conn, $sql, [$pairs]);
+            if (!$result) {
+                $rows = [];
+                foreach ($tracked as [$pgSchema, $tableName]) {
+                    $indexUsageResult = @pg_query_params($conn, "
                     SELECT s.schemaname, s.relname AS tablename,
                            s.n_live_tup, s.n_dead_tup,
                            CASE WHEN s.n_live_tup + s.n_dead_tup > 0
@@ -269,32 +269,32 @@ if ($action === 'performance_table_stats') {
                     JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = s.schemaname
                     WHERE s.schemaname = \$1 AND s.relname = \$2
                 ", [$pgSchema, $tableName]);
-                if ($indexUsageResult && $row = pg_fetch_assoc($indexUsageResult)) {
-                    $rows[] = $row;
+                    if ($indexUsageResult && $row = pg_fetch_assoc($indexUsageResult)) {
+                            $rows[] = $row;
+                    }
                 }
+                admin_ok(['rows' => $rows]);
             }
-            admin_ok(['rows' => $rows]);
-        }
 
-        $rows = [];
-        while ($row = pg_fetch_assoc($result)) {
-            $rows[] = $row;
+            $rows = [];
+            while ($row = pg_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            echo json_encode(['status' => 'success', 'rows' => $rows]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
         }
-        echo json_encode(['status' => 'success', 'rows' => $rows]);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Throwable $exception) {
-        echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        throw ResponseException::sent();
     }
-    throw ResponseException::sent();
-}
 
-if ($action === 'performance_db_health') {
-    try {
-        require_once __DIR__ . '/../../includes/db.php';
-        $conn = db_connect();
+    if ($action === 'performance_db_health') {
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            $conn = db_connect();
 
-        $databaseResult = @pg_query($conn, "
+            $databaseResult = @pg_query($conn, "
             SELECT datname,
                    blks_hit, blks_read,
                    CASE WHEN blks_hit + blks_read > 0
@@ -306,41 +306,41 @@ if ($action === 'performance_db_health') {
             FROM pg_stat_database
             WHERE datname = current_database()
         ");
-        if (!$databaseResult) {
-            admin_db_fail($conn, 'db_health_stat');
-        }
-        $databaseStatistics = pg_fetch_assoc($databaseResult);
+            if (!$databaseResult) {
+                admin_db_fail($conn, 'db_health_stat');
+            }
+            $databaseStatistics = pg_fetch_assoc($databaseResult);
 
-        $maxConnectionsResult = @pg_query($conn, "SELECT setting FROM pg_settings WHERE name = 'max_connections'");
-        $maxConnections = $maxConnectionsResult ? (int)(pg_fetch_row($maxConnectionsResult)[0] ?? 100) : 100;
+            $maxConnectionsResult = @pg_query($conn, "SELECT setting FROM pg_settings WHERE name = 'max_connections'");
+            $maxConnections = $maxConnectionsResult ? (int)(pg_fetch_row($maxConnectionsResult)[0] ?? 100) : 100;
 
-        $versionResult = @pg_query($conn, "SELECT version()");
-        $version = $versionResult ? (pg_fetch_row($versionResult)[0] ?? '') : '';
+            $versionResult = @pg_query($conn, "SELECT version()");
+            $version = $versionResult ? (pg_fetch_row($versionResult)[0] ?? '') : '';
 
-        $activeConnectionsResult = @pg_query($conn, "SELECT count(*) FROM pg_stat_activity WHERE state = 'active'");
-        $activeConnections = $activeConnectionsResult ? (int)(pg_fetch_row($activeConnectionsResult)[0] ?? 0) : 0;
+            $activeConnectionsResult = @pg_query($conn, "SELECT count(*) FROM pg_stat_activity WHERE state = 'active'");
+            $activeConnections = $activeConnectionsResult ? (int)(pg_fetch_row($activeConnectionsResult)[0] ?? 0) : 0;
 
-        echo json_encode([
+            echo json_encode([
             'status'       => 'success',
             'db'           => $databaseStatistics,
             'max_conn'     => $maxConnections,
             'active_conn'  => $activeConnections,
             'pg_version'   => $version,
-        ]);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Throwable $exception) {
-        echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+            ]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        }
+        throw ResponseException::sent();
     }
-    throw ResponseException::sent();
-}
 
-if ($action === 'performance_unused_indexes') {
-    try {
-        require_once __DIR__ . '/../../includes/db.php';
-        $conn = db_connect();
+    if ($action === 'performance_unused_indexes') {
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            $conn = db_connect();
 
-        $sql = "
+            $sql = "
             SELECT s.schemaname, s.relname AS tablename, s.indexrelname AS indexname,
                    s.idx_scan,
                    pg_size_pretty(pg_relation_size(s.indexrelid)) AS index_size,
@@ -355,75 +355,75 @@ if ($action === 'performance_unused_indexes') {
               AND s.indexrelname NOT LIKE '%_pkey'
             ORDER BY pg_relation_size(s.indexrelid) DESC
         ";
-        $result = @pg_query($conn, $sql);
-        if (!$result) {
-            admin_db_fail($conn, 'unused_indexes');
-        }
+            $result = @pg_query($conn, $sql);
+            if (!$result) {
+                admin_db_fail($conn, 'unused_indexes');
+            }
 
-        $rows = [];
-        while ($row = pg_fetch_assoc($result)) {
-            $row['drop_sql'] = 'DROP INDEX IF EXISTS '
+            $rows = [];
+            while ($row = pg_fetch_assoc($result)) {
+                $row['drop_sql'] = 'DROP INDEX IF EXISTS '
                 . pg_escape_identifier($conn, $row['schemaname'])
                 . '.'
                 . pg_escape_identifier($conn, $row['indexname'])
                 . ';';
-            $rows[] = $row;
-        }
-        echo json_encode(['status' => 'success', 'rows' => $rows]);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Throwable $exception) {
-        echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
-    }
-    throw ResponseException::sent();
-}
-
-if ($action === 'performance_schema_warnings') {
-    try {
-        require_once __DIR__ . '/../../includes/db.php';
-        $conn = db_connect();
-
-        require_once __DIR__ . '/../config_store.php';
-        $schemaConfig   = config_get('schema') ?? [];
-        $dashConfig     = config_get('dashboard') ?? [];
-        $tables      = $schemaConfig['tables'] ?? [];
-        $widgets     = $dashConfig['widgets']  ?? [];
-
-        $warnings = [];
-
-        $rowCounts = [];
-        foreach ($tables as $tableName => $config) {
-            $pgSchema = $config['schema'] ?? 'app';
-            $countResult = @pg_query_params(
-                $conn,
-                "SELECT c.reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
-                    . " WHERE n.nspname = \$1 AND c.relname = \$2",
-                [$pgSchema, $tableName]
-            );
-            if ($countResult && $row = pg_fetch_row($countResult)) {
-                $rowCounts[$tableName] = (int)$row[0];
+                $rows[] = $row;
             }
+            echo json_encode(['status' => 'success', 'rows' => $rows]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
         }
+        throw ResponseException::sent();
+    }
 
-        foreach ($tables as $tableName => $config) {
-            $tableColumns     = $config['columns'] ?? [];
-            $columnCount = count($tableColumns);
-            $estRows  = $rowCounts[$tableName] ?? 0;
-            $display  = $config['display_name'] ?? $tableName;
+    if ($action === 'performance_schema_warnings') {
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            $conn = db_connect();
 
-            if ($columnCount > 20) {
-                $warnings[] = [
+            require_once __DIR__ . '/../config_store.php';
+            $schemaConfig   = config_get('schema') ?? [];
+            $dashConfig     = config_get('dashboard') ?? [];
+            $tables      = $schemaConfig['tables'] ?? [];
+            $widgets     = $dashConfig['widgets']  ?? [];
+
+            $warnings = [];
+
+            $rowCounts = [];
+            foreach ($tables as $tableName => $config) {
+                $pgSchema = $config['schema'] ?? 'app';
+                $countResult = @pg_query_params(
+                    $conn,
+                    "SELECT c.reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+                    . " WHERE n.nspname = \$1 AND c.relname = \$2",
+                    [$pgSchema, $tableName]
+                );
+                if ($countResult && $row = pg_fetch_row($countResult)) {
+                    $rowCounts[$tableName] = (int)$row[0];
+                }
+            }
+
+            foreach ($tables as $tableName => $config) {
+                $tableColumns     = $config['columns'] ?? [];
+                $columnCount = count($tableColumns);
+                $estRows  = $rowCounts[$tableName] ?? 0;
+                $display  = $config['display_name'] ?? $tableName;
+
+                if ($columnCount > 20) {
+                    $warnings[] = [
                     'severity' => 'medium',
                     'category' => 'Schema complexity',
                     'table'    => $tableName,
                     'display'  => $display,
                     'message'  => "{$columnCount} columns defined — consider splitting or hiding non-essential"
                         . " columns (show_in_grid: false).",
-                ];
-            }
+                    ];
+                }
 
-            if ($estRows > 5000 && empty($config['initial_limit'])) {
-                $warnings[] = [
+                if ($estRows > 5000 && empty($config['initial_limit'])) {
+                    $warnings[] = [
                     'severity' => 'high',
                     'category' => 'Load performance',
                     'table'    => $tableName,
@@ -431,11 +431,11 @@ if ($action === 'performance_schema_warnings') {
                     'message'  => "~" . number_format($estRows)
                         . " rows, no Initial Load Limit set — full table fetched on grid load."
                         . " Set initial_limit in Schema → Table Properties.",
-                ];
-            }
+                    ];
+                }
 
-            if ($estRows > 1000 && empty($config['default_sort'])) {
-                $warnings[] = [
+                if ($estRows > 1000 && empty($config['default_sort'])) {
+                    $warnings[] = [
                     'severity' => 'low',
                     'category' => 'UX / sort',
                     'table'    => $tableName,
@@ -443,52 +443,52 @@ if ($action === 'performance_schema_warnings') {
                     'message'  => "~" . number_format($estRows)
                         . " rows, no Default Sort configured — falls back to id DESC."
                         . " Define default_sort in Schema → Table Properties.",
-                ];
-            }
+                    ];
+                }
 
-            foreach (($config['subtables'] ?? []) as $subtable) {
-                if (empty($subtable['columns_to_show'])) {
-                    $warnings[] = [
+                foreach (($config['subtables'] ?? []) as $subtable) {
+                    if (empty($subtable['columns_to_show'])) {
+                        $warnings[] = [
                         'severity' => 'medium',
                         'category' => 'Subtable config',
                         'table'    => $tableName,
                         'display'  => $display,
                         'message'  => "Subtable \"{$subtable['table']}\" has no columns_to_show — all columns fetched"
                             . " in drilldown. Specify columns_to_show in Schema.",
-                    ];
+                        ];
+                    }
                 }
             }
-        }
 
-        foreach ($widgets as $widget) {
-            $widgetTable = $widget['table'] ?? '';
-            $widgetTitle = $widget['title'] ?? ($widget['id'] ?? 'widget');
-            if ($widgetTable === '' || !isset($tables[$widgetTable])) {
-                continue;
-            }
-            $estRows = $rowCounts[$widgetTable] ?? 0;
+            foreach ($widgets as $widget) {
+                $widgetTable = $widget['table'] ?? '';
+                $widgetTitle = $widget['title'] ?? ($widget['id'] ?? 'widget');
+                if ($widgetTable === '' || !isset($tables[$widgetTable])) {
+                    continue;
+                }
+                $estRows = $rowCounts[$widgetTable] ?? 0;
 
-            if ($widget['type'] === 'list' && empty($widget['query']['limit']) && $estRows > 1000) {
-                $warnings[] = [
+                if ($widget['type'] === 'list' && empty($widget['query']['limit']) && $estRows > 1000) {
+                    $warnings[] = [
                     'severity' => 'medium',
                     'category' => 'Widget config',
                     'table'    => $widgetTable,
                     'display'  => $tables[$widgetTable]['display_name'] ?? $widgetTable,
                     'message'  => "List widget \"{$widgetTitle}\" has no row limit on a table with ~"
                         . number_format($estRows) . " rows — set query.limit in Dashboard editor.",
-                ];
+                    ];
+                }
             }
+
+            $order = ['high' => 0, 'medium' => 1, 'low' => 2];
+            usort($warnings, fn($first, $second) => ($order[$first['severity']] ?? 9) - ($order[$second['severity']] ?? 9));
+
+            echo json_encode(['status' => 'success', 'warnings' => $warnings, 'total' => count($warnings)]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
         }
-
-        $order = ['high' => 0, 'medium' => 1, 'low' => 2];
-        usort($warnings, fn($first, $second) => ($order[$first['severity']] ?? 9) - ($order[$second['severity']] ?? 9));
-
-        echo json_encode(['status' => 'success', 'warnings' => $warnings, 'total' => count($warnings)]);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Throwable $exception) {
-        echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        throw ResponseException::sent();
     }
-    throw ResponseException::sent();
-}
 }

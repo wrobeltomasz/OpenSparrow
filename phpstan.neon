@@ -8,11 +8,11 @@ parameters:
     # function name or a wrong argument count is invisible to `php -l` and only
     # surfaces when that one code path runs in a browser.
     #
-    # Level 3+ is not yet reachable: the 14 legacy procedural modules under includes/admin/
-    # read $action / $file / $isDemoMode from the front controller's scope, which no
-    # static analyser can verify. Raising the level is a separate piece of work that
-    # has to give those modules an explicit contract first — see the
-    # includes/frontapi/ convention in docs/MAINTENANCE.md for the direction.
+    # The admin modules under includes/admin/ now take an explicit AdminApiContext
+    # instead of reading $action / $file / $isDemoMode from the front controller's
+    # scope (see includes/admin/context.php and docs/MAINTENANCE.md). The remaining
+    # ambient-scope reads live in public/admin/demo/seed.php and templates/, which is
+    # the next prerequisite for raising the level past 2.
     level: 2
 
     paths:
