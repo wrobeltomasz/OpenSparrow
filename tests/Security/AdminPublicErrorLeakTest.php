@@ -15,6 +15,7 @@ final class AdminPublicErrorLeakTest extends TestCase
 {
     private const CSV_ENDPOINT = __DIR__ . '/../../public/admin/api_csv_import.php';
     private const DEMO_SEED    = __DIR__ . '/../../public/admin/demo/seed.php';
+    private const DEMO_SEED_LOGIC = __DIR__ . '/../../public/admin/demo/demo_seed_logic.php';
     private const CSV_SERVICE_DIR = __DIR__ . '/../../includes/Service';
 
     private const CSV_SERVICE_FILES = [
@@ -96,20 +97,22 @@ final class AdminPublicErrorLeakTest extends TestCase
 
     public function testDemoSeedNeverServesExceptionMessage(): void
     {
-        $source = self::code(self::DEMO_SEED);
+        foreach ([self::DEMO_SEED, self::DEMO_SEED_LOGIC] as $demoFile) {
+            $source = self::code($demoFile);
 
-        $offending = [];
-        if (preg_match_all('/(?:echo|return)\s*[^;]*getMessage\(\)[^;]*;/', $source, $matches) > 0) {
-            $offending = $matches[0];
+            $offending = [];
+            if (preg_match_all('/(?:echo|return)\s*[^;]*getMessage\(\)[^;]*;/', $source, $matches) > 0) {
+                $offending = $matches[0];
+            }
+            $this->assertSame(
+                [],
+                $offending,
+                $demoFile . ' must never serve $exception->getMessage() to the client. '
+                . 'Use admin_error_message() — the message reaches the client through the JSON error '
+                . 'field rendered by the admin demo UI. '
+                . 'Offending statements: ' . implode(' | ', $offending)
+            );
         }
-        $this->assertSame(
-            [],
-            $offending,
-            'public/admin/demo/seed.php must never serve $exception->getMessage() to the client. '
-            . 'Use admin_error_message() — the message reaches the client through the JSON error '
-            . 'field rendered by the admin demo UI. '
-            . 'Offending statements: ' . implode(' | ', $offending)
-        );
     }
 
     public function testCsvServiceClassesNeverServeDriverText(): void
