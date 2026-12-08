@@ -13,6 +13,7 @@ use App\Http\PhpRequest;
 use App\Http\SessionInterface;
 use App\Service\ApiRequest;
 use App\Service\AppContext;
+use App\Service\FileUploadValidator;
 use App\Service\FileValueHelpers;
 use PgSql\Connection;
 use finfo;
@@ -234,26 +235,14 @@ final class FilesController
         }
 
         $config = $this->loadConfig();
-        $maxBytes = ($config['max_file_size_mb'] ?? FILES_MAX_SIZE_MB) * 1024 * 1024;
-        if ($file['size'] > $maxBytes) {
-            jsonError('File exceeds maximum size.', 413);
+        $validation = FileUploadValidator::validateMetadata($file, $config);
+        if (!$validation['valid']) {
+            jsonError($validation['message'], $validation['status']);
         }
 
-        $originalName = $file['name'];
-        $extension          = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-
-        $allowedExtensions = array_intersect(
-            $config['allowed_extensions'] ?? [],
-            array_keys($this->verifiableExtensionMap())
-        );
-        if (!in_array($extension, $allowedExtensions, true)) {
-            jsonError('Extension is not allowed.', 415);
-        }
-
-        $type = $this->detectType($extension);
-        if (!in_array($type, $config['allowed_types'] ?? [], true)) {
-            jsonError('File type category is not allowed.', 415);
-        }
+        $originalName = $validation['originalName'];
+        $extension = $validation['extension'];
+        $type = $validation['type'];
 
         $request = os_request();
 
@@ -278,9 +267,10 @@ final class FilesController
         if (class_exists('finfo')) {
             $finfo    = new finfo(FILEINFO_MIME_TYPE);
             $mimeType = $finfo->file($file['tmp_name']) ?: 'application/octet-stream';
-            if (!$this->mimeMatchesExtension($extension, $mimeType)) {
+            $mimeValidation = FileUploadValidator::validateMime($extension, $mimeType);
+            if (!$mimeValidation['valid']) {
                 unlink($file['tmp_name']);
-                jsonError('File content does not match its extension.', 415);
+                jsonError($mimeValidation['message'], $mimeValidation['status']);
             }
         }
 
