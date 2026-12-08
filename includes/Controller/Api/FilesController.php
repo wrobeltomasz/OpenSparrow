@@ -13,6 +13,7 @@ use App\Http\PhpRequest;
 use App\Http\SessionInterface;
 use App\Service\ApiRequest;
 use App\Service\AppContext;
+use App\Service\FileAccessGuard;
 use App\Service\FileUploadValidator;
 use App\Service\FileValueHelpers;
 use PgSql\Connection;
@@ -24,6 +25,8 @@ final class FilesController
 
     private readonly array $body;
 
+    private readonly FileAccessGuard $fileAccessGuard;
+
     private readonly PhpRequest $request;
 
     private readonly SessionInterface $session;
@@ -32,6 +35,7 @@ final class FilesController
     {
         $this->conn    = $context->connection();
         $this->body    = $api->bodyAll();
+        $this->fileAccessGuard = new FileAccessGuard($this->conn);
         $this->request = $context->request();
         $this->session = $context->session();
     }
@@ -60,30 +64,6 @@ final class FilesController
             'get_relations_config' => fn() => $this->getRelationsConfig(),
             'get_related_records'  => fn() => $this->getRelatedRecords(),
         ], 'api_files', 'Unknown action or empty request payload.');
-    }
-
-    private function validateImageTarget(string $table, int $recordId): array
-    {
-        if ($table === '' || $recordId <= 0) {
-            jsonError('related_table and related_id are required for gallery uploads.', 400);
-        }
-
-        $schema = config_get('schema');
-        $config    = is_array($schema) ? images_config($schema, $table) : null;
-        if ($config === null) {
-            jsonError('This table does not accept images.', 403);
-        }
-
-        $tableConfig = $schema['tables'][$table];
-        if (!can_access_record($this->conn, $tableConfig, $table, $recordId, $this->session->userId())) {
-            jsonError('Forbidden', 403);
-        }
-
-        if (images_count($this->conn, $table, $recordId) >= $config['max_per_record']) {
-            jsonError('Image limit reached for this record.', 409);
-        }
-
-        return ['table' => $table, 'id' => $recordId];
     }
 
     private function loadConfig(): array
@@ -257,9 +237,10 @@ final class FilesController
             if ($type !== 'image') {
                 jsonError('Only image files can be added to a record gallery.', 415);
             }
-            $imageTarget = $this->validateImageTarget(
+            $imageTarget = $this->fileAccessGuard->validateImageTarget(
                 trim((string) $request->post('related_table')),
-                (int) $request->post('related_id', 0)
+                (int) $request->post('related_id', 0),
+                $this->session->userId()
             );
         }
 
@@ -384,47 +365,6 @@ final class FilesController
         return '{' . implode(',', array_unique($clean)) . '}';
     }
 
-    private function assertFileAccess(string $pgUuids): void
-    {
-        $queryResult = pg_query_params(
-            $this->conn,
-            "SELECT DISTINCT related_table, related_id FROM " . sys_table('files')
-            . " WHERE uuid = ANY($1) AND deleted_at IS NULL",
-            [$pgUuids]
-        );
-        if (!$queryResult) {
-            error_log('api_files assertFileAccess failed: ' . pg_last_error($this->conn));
-            jsonError('Database error.', 500);
-        }
-
-        $schema = config_get('schema');
-        $userId = $this->session->userId();
-        while ($row = pg_fetch_assoc($queryResult)) {
-            $relatedTable = trim((string) ($row['related_table'] ?? ''));
-            $rowRelatedId    = (string) ($row['related_id'] ?? '');
-            if ($relatedTable === '' || $rowRelatedId === '') {
-                continue;
-            }
-            $relatedTableConfig = $schema['tables'][$relatedTable] ?? null;
-            if (!is_array($relatedTableConfig)) {
-                error_log('api_files assertFileAccess: file attached to unconfigured table ' . $relatedTable);
-                jsonError('File not found or already deleted.', 404);
-            }
-            if (
-                !user_can_access_table($relatedTable)
-                || !can_access_record(
-                    $this->conn,
-                    $relatedTableConfig,
-                    $relatedTable,
-                    (int) $rowRelatedId,
-                    $userId
-                )
-            ) {
-                jsonError('File not found or already deleted.', 404);
-            }
-        }
-    }
-
     private function tagsToPgArray(string $tagsInput): ?string
     {
         return FileValueHelpers::tagsToPgArray($tagsInput);
@@ -437,7 +377,7 @@ final class FilesController
         requireWrite();
         os_require_csrf('body', $body);
         $pgUuids = $this->uuidListToPgArray($body['uuids'] ?? null);
-        $this->assertFileAccess($pgUuids);
+        $this->fileAccessGuard->assertFileAccess($pgUuids, $this->session->userId());
         $sql = "UPDATE " . sys_table('files') . "
             SET deleted_at = NOW()
             WHERE uuid = ANY($1) AND deleted_at IS NULL
@@ -461,7 +401,7 @@ final class FilesController
         if ($pgTags === null) {
             jsonError('tags is required.', 400);
         }
-        $this->assertFileAccess($pgUuids);
+        $this->fileAccessGuard->assertFileAccess($pgUuids, $this->session->userId());
         $sql = "UPDATE " . sys_table('files') . "
             SET tags = (SELECT array_agg(DISTINCT t) FROM unnest(COALESCE(tags, '{}') || $2::text[]) AS t),
                 updated_at = NOW()
@@ -485,7 +425,7 @@ final class FilesController
         if (!$uuid || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $uuid)) {
             jsonError('Valid uuid is required.', 400);
         }
-        $this->assertFileAccess('{' . strtolower($uuid) . '}');
+        $this->fileAccessGuard->assertFileAccess('{' . strtolower($uuid) . '}', $this->session->userId());
 
         $sets   = [];
         $parameters = [];
@@ -534,7 +474,7 @@ final class FilesController
         if (!$uuid || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $uuid)) {
             jsonError('Valid uuid is required.', 400);
         }
-        $this->assertFileAccess('{' . strtolower($uuid) . '}');
+        $this->fileAccessGuard->assertFileAccess('{' . strtolower($uuid) . '}', $this->session->userId());
 
         $sql = "UPDATE " . sys_table('files')
             . " SET deleted_at = NOW() WHERE uuid = $1 AND deleted_at IS NULL RETURNING id";

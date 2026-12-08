@@ -20,6 +20,7 @@ final class AccessScopeEndpointGuardTest extends TestCase
     private const WF_PROC_MODULE  = 'includes/frontapi/workflow_procedure.php';
 
     private const FILES_CONTROLLER = 'includes/Controller/Api/FilesController.php';
+    private const FILE_ACCESS_SERVICE = 'includes/Service/FileAccessGuard.php';
 
     private function code(string $relativePath): string
     {
@@ -129,7 +130,7 @@ final class AccessScopeEndpointGuardTest extends TestCase
 
     public function testFileWriteGateCoversEveryAttachment(): void
     {
-        $source = $this->code(self::FILES_CONTROLLER);
+        $source = $this->code(self::FILE_ACCESS_SERVICE);
 
         $this->assertCodeHas(
             'function assertFileAccess(',
