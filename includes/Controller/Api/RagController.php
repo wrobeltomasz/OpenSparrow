@@ -15,6 +15,7 @@ use App\Exception\HttpException;
 use App\Exception\ResponseException;
 use App\Exception\ServerErrorException;
 use App\Service\AppContext;
+use App\Service\RagStreamWriter;
 use Throwable;
 
 final class RagController
@@ -312,33 +313,9 @@ final class RagController
         array $files,
         bool $tagFallback
     ): void {
-        $sources    = [];
-        $seenNames  = [];
-        foreach ($files as $file) {
-            if (!isset($seenNames[$file['filename']])) {
-                $seenNames[$file['filename']] = true;
-                $sources[] = [
-                    'filename' => $file['filename'],
-                    'tags'     => pg_text_array_to_php($file['tags'] ?? '{}'),
-                ];
-            }
-        }
-
-        while (ob_get_level() > 0) {
-            ob_end_flush();
-        }
-
-        http_response_code(200);
-        header('Content-Type: application/x-ndjson; charset=utf-8');
-        header('Cache-Control: no-cache');
-        header('X-Accel-Buffering: no');
-
-        $emit = static function (array $event): void {
-            echo json_encode($event, JSON_UNESCAPED_UNICODE) . "\n";
-            flush();
-        };
-
-        $emit(['t' => 'meta', 'sources' => $sources, 'tag_fallback' => $tagFallback]);
+        $writer = new RagStreamWriter();
+        $writer->start();
+        $writer->emitMeta($files, $tagFallback);
 
         try {
             $result = rag_call_ollama_stream(
@@ -348,21 +325,17 @@ final class RagController
                 (int) ($config['ollama_timeout'] ?? 120),
                 (bool) ($config['ollama_ssl_verify'] ?? true),
                 secret_decrypt((string) ($config['ollama_api_key_enc'] ?? '')),
-                static function (string $delta) use ($emit): void {
-                    $emit(['t' => 'delta', 'v' => $delta]);
+                static function (string $delta) use ($writer): void {
+                    $writer->emitDelta($delta);
                 }
             );
         } catch (ControlFlowException $signal) {
             throw $signal;
         } catch (Throwable $exception) {
             error_log('[api_rag][query][stream] ' . $exception->getMessage());
-            $emit(['t' => 'error', 'message' => 'The assistant failed mid-answer. Please try again.']);
+            $writer->emitError('The assistant failed mid-answer. Please try again.');
             throw ResponseException::sent(200);
         }
-
-        $parsed      = rag_extract_suggestions($result['response']);
-        $answer      = rag_strip_context_leaks($parsed['answer']);
-        $suggestions = $parsed['suggestions'];
 
         rag_log_query($conn, [
             'query'             => $query,
@@ -377,12 +350,7 @@ final class RagController
             'sources'           => $files,
         ]);
 
-        $emit([
-            't'           => 'done',
-            'answer'      => $answer,
-            'suggestions' => $suggestions,
-            'no_answer'   => rag_is_no_answer($answer, $suggestions),
-        ]);
+        $writer->emitDone($result['response']);
 
         throw ResponseException::sent(200);
     }
