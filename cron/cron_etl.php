@@ -95,9 +95,10 @@ function cron_etl_main(array $argv): int
         return $success ? 0 : 1;
     }
 
-    $triggeredBy = ($argv[1] ?? '') === 'admin' ? 'admin' : 'cron';
-    $onlyJobId   = ($triggeredBy === 'admin' && isset($argv[2]) && $argv[2] !== 'dry') ? (string)$argv[2] : null;
-    $dryRun      = (($argv[2] ?? '') === 'dry' || ($argv[3] ?? '') === 'dry');
+    $args        = etl_cli_parse_args($argv);
+    $triggeredBy = $args['triggered_by'];
+    $onlyJobId   = $args['only_id'];
+    $dryRun      = $args['dry_run'];
 
     etl_cli_log('[etl] Starting (' . $triggeredBy . ')' . ($dryRun ? ' — DRY RUN' : '') . '...');
 
@@ -112,13 +113,9 @@ function cron_etl_main(array $argv): int
     $frequency = (string)($config['frequency'] ?? 'daily');
     $jobs      = (array)($config['jobs'] ?? []);
 
-    if (!$enabled && $triggeredBy === 'cron') {
-        etl_cli_log('[etl] Module is disabled. Exiting.');
-        return 0;
-    }
-    if ($frequency === 'manual' && $triggeredBy === 'cron') {
-        etl_cli_log('[etl] Frequency set to manual — only runs when triggered via admin panel.');
-        return 0;
+    $gateResult = etl_cli_module_gate($enabled, $frequency, $triggeredBy, 'etl');
+    if ($gateResult !== null) {
+        return $gateResult;
     }
     if (empty($jobs)) {
         etl_cli_log('[etl] No jobs configured. Exiting.');

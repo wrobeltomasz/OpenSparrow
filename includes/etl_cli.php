@@ -35,6 +35,30 @@ function etl_cli_log(string $message): void
     flush();
 }
 
+function etl_cli_parse_args(array $argv): array
+{
+    $triggeredBy = ($argv[1] ?? '') === 'admin' ? 'admin' : 'cron';
+
+    return [
+        'triggered_by' => $triggeredBy,
+        'only_id'      => ($triggeredBy === 'admin' && isset($argv[2]) && $argv[2] !== 'dry') ? (string)$argv[2] : null,
+        'dry_run'      => (($argv[2] ?? '') === 'dry' || ($argv[3] ?? '') === 'dry'),
+    ];
+}
+
+function etl_cli_module_gate(bool $enabled, string $frequency, string $triggeredBy, string $tag): ?int
+{
+    if (!$enabled && $triggeredBy === 'cron') {
+        etl_cli_log('[' . $tag . '] Module is disabled. Exiting.');
+        return 0;
+    }
+    if ($frequency === 'manual' && $triggeredBy === 'cron') {
+        etl_cli_log('[' . $tag . '] Frequency set to manual — only runs when triggered via admin panel.');
+        return 0;
+    }
+    return null;
+}
+
 function etl_interval_expr(string $frequency): string
 {
     return ['daily' => '1 day', 'weekly' => '7 days', 'monthly' => '30 days'][$frequency] ?? '1 day';

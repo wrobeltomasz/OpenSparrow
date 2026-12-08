@@ -156,9 +156,10 @@ function etl_flow_run_single(
 
 function cron_etl_flow_main(array $argv): int
 {
-    $triggeredBy = ($argv[1] ?? '') === 'admin' ? 'admin' : 'cron';
-    $onlyFlowId  = ($triggeredBy === 'admin' && isset($argv[2]) && $argv[2] !== 'dry') ? (string)$argv[2] : null;
-    $dryRun      = (($argv[2] ?? '') === 'dry' || ($argv[3] ?? '') === 'dry');
+    $args        = etl_cli_parse_args($argv);
+    $triggeredBy = $args['triggered_by'];
+    $onlyFlowId  = $args['only_id'];
+    $dryRun      = $args['dry_run'];
 
     etl_cli_log('[etl_flow] Starting (' . $triggeredBy . ')' . ($dryRun ? ' — DRY RUN' : '') . '...');
 
@@ -173,13 +174,9 @@ function cron_etl_flow_main(array $argv): int
     $frequency = (string)($flowsConfig['frequency'] ?? 'daily');
     $flows     = (array)($flowsConfig['flows'] ?? []);
 
-    if (!$enabled && $triggeredBy === 'cron') {
-        etl_cli_log('[etl_flow] Module is disabled. Exiting.');
-        return 0;
-    }
-    if ($frequency === 'manual' && $triggeredBy === 'cron') {
-        etl_cli_log('[etl_flow] Frequency set to manual — only runs when triggered via admin panel.');
-        return 0;
+    $gateResult = etl_cli_module_gate($enabled, $frequency, $triggeredBy, 'etl_flow');
+    if ($gateResult !== null) {
+        return $gateResult;
     }
     if (empty($flows)) {
         etl_cli_log('[etl_flow] No flows configured. Exiting.');
