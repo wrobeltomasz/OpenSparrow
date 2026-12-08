@@ -1,7 +1,7 @@
 # Plan refaktoryzacji PHP
 
-**Data aktualizacji:** 2026-12-07  
-**Ostatni commit refaktoryzacji:** `8030006`
+**Data aktualizacji:** 2026-12-08
+**Ostatni commit refaktoryzacji:** `5330f13`
 
 ## Zasady nienaruszalne
 
@@ -14,6 +14,8 @@
 - Bez Cypress, Psalm i PHP CS Fixer. Narzędziem formatującym pozostaje PHPCS/PHPCBF.
 - Nie normalizujemy EOL w całym repozytorium; PHP ma LF, a lokalne CRLF wynikają z `core.autocrlf=true`.
 - Commit i push są wykonywane wyłącznie zgodnie z zasadami repozytorium; agent nigdy nie pushuje.
+- Nie commitować bez prośby użytkownika; nie pushować nigdy.
+- Nie ruszać `src/`; zachowywać kontrakty HTTP/JSON/SQL/uprawnienia/CSRF i kolejność bramek.
 
 ## Stan wyjściowy i obecny
 
@@ -21,10 +23,10 @@ Audyt objął 225 plików produkcyjnych, około 35,5 tys. linii i 780 funkcji/me
 
 Po zakończonych zmianach:
 
-- PHPUnit: **696 testów, 1710 asercji — OK**.
-- PHPStan: **bez błędów**, baseline nie został powiększony.
-- PHPCS zmienionych plików: **bez błędów**.
-- Porównania HTTP potwierdziły brak zmian zachowania. Jedynymi zaobserwowanymi różnicami były dynamiczne identyfikatory i liczniki cron/powiadomień, niezależne od refaktoryzowanego kodu.
+- PHPUnit: **818 testów, 2013 asercji — OK** (w tym 47 testów integracyjnych, domyślnie skip w CI — uruchamiane lokalnie z `OS_TEST_DATABASE=1`).
+- PHPStan: **bez błędów**, baseline zmniejszony do **jednego wpisu** (`includes/automations.php`).
+- PHPCS zmienionych plików: **bez błędów** (warningi `LineLength` tolerowane przez CI: `--runtime-set ignore_warnings_on_exit 1`).
+- Porównania HTTP potwierdziły brak zmian zachowania.
 
 ## Zrealizowane prace
 
@@ -33,9 +35,9 @@ Po zakończonych zmianach:
 - Zmierzono rozmiar, złożoność, typowanie, dokładną duplikację i wywołania funkcji.
 - Zmapowano testy behawioralne i strukturalne oraz obszary wymagające baseline.
 - Nagrano 648 podstawowych scenariuszy HTTP, a następnie dodano 27 scenariuszy `user_info`.
-- Wykazano, że braki typów zwrotów i dokładna duplikacja nie są masowym problemem.
+- Wykazano, że braki typów zwrotów i dokładna duplikacja nie były masowym problemem.
 
-### 2. Pilot na małym fragmencie — zakończony
+### 2. Pilot na małym fragmencie — zakończone
 
 Commit `f3c34d2`:
 
@@ -56,7 +58,7 @@ Commit `20a3062`:
 
 - Dodano brakujące typy zwrotów dla `etl_ftp_connect()`, `etl_with_retry()`, `rag_semaphore_acquire()` i `table_ident()`.
 
-### 4. Pierwszy etap podziału dużych jednostek — zakończony
+### 4. Pierwszy etap podziału dużych jednostek — zakończone
 
 Commit `aa5a9aa`:
 
@@ -81,60 +83,67 @@ Commit `8030006`:
 - Dodano testy chunkowania, tablic PostgreSQL, widoków i skali dziesiętnej.
 - Streaming, semafor, Ollama i operacje bazodanowe pozostały bez zmian.
 
-## Pozostałe prace
+### 5. Jawne kontrakty zamiast zmiennych otoczenia — zakończone
 
-### 5. Jawne kontrakty zamiast zmiennych otoczenia — pilot zakończony, migracja w toku
+Zmienne `$action`, `$file`, `$isDemoMode` dziedziczone z zasięgu `public/admin/api.php` zostały zastąpione jawnym kontekstem `AdminApiContext` (`includes/admin/context.php`) we wszystkich 23 modułach akcji `includes/admin/`.
 
-Główny dług strukturalny to `$action`, `$file` i `$isDemoMode` dziedziczone z zasięgu `public/admin/api.php` przez moduły `includes/admin/`. Ogranicza to możliwość podniesienia PHPStan ponad poziom 2.
+Commity: `7dba32f`, `6c3d3fb`, `dd49006`, `6989733`, `9d178dd`, `abbfb60`, `443cdb2`.
 
-Pilot wykonany w bieżącej kopii roboczej, bez commita:
+### 6. Testy charakteryzujące przed ryzykownymi podziałami + domknięcie długu strukturalnego — zakończone
 
-- Dodano `AdminApiContext` z typowanymi polami `action`, `file` i `isDemoMode`.
-- `admin_procedures()` otrzymuje jawny kontekst; pozostałe moduły zachowują dotychczasową ścieżkę wykonania.
-- Dodano testy kontekstu i ignorowania obcej akcji; usunięto wyłącznie przestarzały wpis PHPStan dla `procedures.php`.
-- Wszystkie 114 scenariuszy baseline `adm.` jest identycznych; `list_procedures` zwrócił rzeczywistą procedurę `spw_crm.validate_contact`.
+Testy charakteryzujące dodane dla wszystkich wymaganych obszarów (commit `faa654d`, `3494794`, `694f18d`):
 
-Kolejność dalszych prac:
+- **Automatyzacje** — `tests/Service/AutomationActionsTest.php` (czyste: szablony, webhook secret/nagłówki/transient) + `tests/Integration/AutomationActionsTest.php` (UPDATE/INSERT/notify/email/create_record/log_run, deduplikacja, częściowe powodzenie, guard delete→update).
+- **RAG** — `tests/Rag/RagThrottleTest.php` + `fixtures/semaphore_probe.php` (semafor przez subprocess) + `tests/Rag/RagOllamaClientTest.php` + `fixtures/ollama_stub.php` (klient non-stream/stream, delty, tokeny, błędy, `Authorization: Bearer`).
+- **Menu** — `tests/Support/MenuBuilderTest.php` (`menu_read_json`, `menu_current_page`, `menu_config_from_store` walidacja basename).
+- **frontapi_list** — `tests/Service/ListValueTypesTest.php` (`column_type_matches_value`) + `tests/Integration/FrontApiListTest.php` (projekcja, order, filtry, limit, include_total, truncated, legacy filter, unknown column → 400) + 6 nowych scenariuszy `gateway.list_*` w `scripts/baseline/scenarios.php`.
+- **Files/owners** — rozszerzony `FileValueHelpersTest` (cap tagów, escaping, błędy uploadu) + `tests/Integration/RecordOwnershipServiceTest.php` (owner/unrestricted/admin/unowned/assign/filterVisibleIds) + `tests/Integration/FilesHttpTest.php` (upload/list/delete przez HTTP) + `tests/Integration/OwnersHttpTest.php` (set/mass_set przez HTTP).
+- **ETL** — `tests/Service/EtlEngineTest.php` (czyste: walidacja zapytań, watermark, transient PDO, retry) + `tests/Integration/EtlRunJobTest.php` (pełny `etl_run_job` ze źródłem `pgsql`: dry-run, full_refresh/append/upsert, empty-source skip TRUNCATE, column_map).
+- **Crony** — `tests/Integration/CronHttpTest.php` (public/cron.php: brak/zły token → 403 przed pracą DB).
+- **Seed demo** — `tests/Integration/DemoHttpTest.php` (bramki + walidacja `demo_install`/`demo_status` przez HTTP admin).
 
-1. Zinwentaryzować wystąpienia tych zmiennych oraz zależności każdego modułu.
-2. Zaprojektować jawny kontekst według wzorca `FrontApiContext`, bez konwertowania modułów admina na frameworkowe klasy.
-3. ~~Przepiąć jeden mały moduł wybrany po analizie ryzyka.~~ Zakończone dla `list_procedures`.
-4. ~~Zaktualizować testy strukturalne i usunąć wyłącznie przestarzałe wpisy baseline PHPStan.~~ Wykonane w pilocie.
-5. ~~Kontynuować moduł po module.~~ Zakończone — wszystkie 23 moduły akcji `includes/admin/` przyjmują jawny `AdminApiContext`.
+Dodano też harness integracyjny: `tests/Integration/DatabaseTestCase.php` (opt-in przez `OS_TEST_DATABASE=1`, transakcje BEGIN/ROLLBACK).
 
-Osobny, znany dług szablonów:
+**Domknięcie długu strukturalnego** (commit `310fcc0`):
 
-- `templates/template.php` nadal odczytuje `config_get('schema')` i dziedziczy `$userRole`.
-- Logikę należy przenieść do helpera w `includes/`, pozostawiając szablon renderujący.
-- Nie zmieniać przypadkowo przypiętych testów inventory i reguł dostępu.
+- `public/admin/demo/seed.php` — `$action`/`$isDemoMode` z otoczenia → jawna funkcja `demo_seed_dispatch(AdminApiContext $context)` (wzorzec etapu 5).
+- `public/admin/api.php` — wywołuje `demo_seed_dispatch($adminApiContext)`.
+- `templates/template.php` — `$userRole` z `os_session_get('role', 'viewer')`; `config_get('schema')` → nowy helper `os_schema_table_names()`.
+- `includes/page_helpers.php` — nowy helper `os_schema_table_names()`.
+- `phpstan-baseline.neon` — usunięte wpisy `$action`, `$isDemoMode`, `$userRole`; został tylko `includes/automations.php`.
 
-### 6. Dalsze testy przed ryzykownymi podziałami — warunkowe
+### 7. Podziały produkcyjne — zakończone
 
-Nie kontynuować podziału tych obszarów bez dodatkowego pokrycia:
+Commit `d289aa2` (webhook automatyzacji — pierwszy podział):
 
-- akcje automatyzacji wykonujące UPDATE/INSERT, webhooki, email i logowanie,
-- upload oraz operacje na plikach i ich właścicielach,
-- streaming NDJSON, semafor i przetwarzanie odpowiedzi RAG,
-- `frontapi_list()`, `menu_build_items()`, ETL, crony i seed demo.
+- Wydzielono helpery webhooka z `includes/automations.php` do nowego `includes/automation_webhook.php`: `auto_webhook_secret()`, `auto_webhook_header_map()`, `auto_webhook_headers()`, `auto_webhook_is_transient()` + stała `AUTO_WEBHOOK_RESERVED_HEADERS` (byte-identyczne).
+- `includes/automations.php` zachowuje orkiestrację i akcje DB; `auto_action_webhook` wywołuje przeniesione helpery.
 
-Długie definicje danych, np. `demo_def_crm()`, nie są same w sobie celem refaktoryzacji.
+Kolejne podziały (pkt 1 „Do zrobienia”), każdy z pełną weryfikacją i osobnym commitem:
 
-### 7. Decyzja o potencjalnie martwym kodzie — do potwierdzenia
+- **FilesController / upload** — `7d6aadd` (walidacja uploadu → `App\Service\FileUploadValidator`) oraz `3ee43d2` (`validateImageTarget`/`assertFileAccess` → `App\Service\FileAccessGuard`; przypięty `AccessScopeEndpointGuardTest` zaktualizowany w tej samej zmianie).
+- **Streaming RAG** — `ccdb469` (asemblacja NDJSON/stream → `App\Service\RagStreamWriter`; `tests/Rag/RagStreamWriterTest.php`).
+- **`frontapi_list()`** — `b7f7c45` (buildery `build_legacy_filter_clauses`/`build_column_filters_clauses`/`build_search_clause`/`build_order_clauses` w `includes/frontapi/list.php`).
+- **`menu_build_items()`** — `80b6927` (buildery per-scope → funkcje w `includes/menu_builder.php`).
+- **ETL** — `dded683` (`etl_parse_job`, `etl_validate_target`, `etl_compute_new_watermark`, `etl_resolve_column_pairs`; rozszerzony `tests/Service/EtlEngineTest.php`).
+- **Crony** — `79133d4` (`etl_cli_parse_args`, `etl_cli_module_gate` w `includes/etl_cli.php`; `tests/Service/EtlCliTest.php`). CLI prolog i kody wyjścia bez zmian.
+- **Seed demo** — `5330f13` (install/uninstall → `public/admin/demo/demo_seed_logic.php`; `seed.php` = cienki dispatcher; `AdminPublicErrorLeakTest` skanuje oba pliki).
 
-`external_api_stats_purge_expired()` i używana wyłącznie przez nią stała retencji nie mają znalezionych wywołań. Przed usunięciem wymagana jest osobna decyzja, czy funkcja jest zbędna, czy brakuje wywołania retencji. Nie traktować tego jako automatycznego cleanupu.
+## Do zrobienia
 
-Pozostałe funkcje bez statycznych wywołań są często callbackami, delegatorami zgodności albo handlerami dynamicznego routera i nie mogą być usuwane na podstawie samego grepa.
+### Podziały produkcyjne (pkt 1)
 
-### 8. Prace niskopriorytetowe — tylko przy okazji
+Wszystkie 7 podziałów zrealizowanych — zob. sekcję 7. Każdy z osobnym commitem i pełną weryfikacją (`php -l`, PHPCS, PHPStan, pełny PHPUnit z `OS_TEST_DATABASE=1`, baseline dla ścieżek HTTP).
 
-- `strict_types` i value objects wyłącznie tam, gdzie dają konkretną korzyść; nie jako globalna zmiana.
-- Stałe i enumy dla powtarzalnych wartości domenowych, nie dla kluczy JSON i komunikatów zmienianych bez potrzeby.
-- Pozostałe podobieństwa konstruktorów i metod `bind()` w `src/` pozostawiać bez wymuszonych abstrakcji.
+### Wyłączone z realizacji (decyzja użytkownika)
+
+- **Pkt 7 — martwy kod:** `external_api_stats_purge_expired()` + stała retencji. **Nie realizować** bez osobnej decyzji, czy to zbędna funkcja, czy brakuje wywołania retencji.
+- **Pkt 8 — prace niskopriorytetowe:** `strict_types`, value objects, stałe/enumy dla wartości domenowych. **Nie realizować** — tylko przy konkretnej korzyści, nie jako globalna zmiana.
 
 ## Kryteria dalszego odbioru
 
 - Brak zmian zachowania potwierdzony testami i baseline dla dotkniętych ścieżek.
-- Brak nowych wpisów w baseline PHPStan.
+- Brak nowych wpisów w baseline PHPStan (ratchet może tylko maleć).
 - Brak usuniętych bramek, wpisów rejestrów, inventory i kontraktów API.
 - Każdy podział zmniejsza konkretną złożoność lub sprzężenie, a nie tylko liczbę linii.
 - Dokument aktualizowany po zakończeniu kolejnego etapu.
