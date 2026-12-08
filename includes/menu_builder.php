@@ -94,7 +94,25 @@ if (!function_exists('menu_build_items')) {
         $workflowsConfig = menu_config_from_store('workflows');
         $viewsConfig = menu_config_from_store('views');
 
-        $menuCatalog = [
+        $menuCatalog = menu_static_entries($dashConfig, $calendarConfig, $filesConfig, $currentPage);
+        $menuCatalog += menu_board_entries($boardConfig, $currentPage, $currentBoard);
+        $menuCatalog += menu_roadmap_entries($roadmapConfig, $currentPage, $currentRoadmap);
+        $menuCatalog += menu_workflow_entries($workflowsConfig, $currentPage, $isWorkflows, $currentWorkflow);
+        $menuCatalog += menu_view_entries($viewsConfig, $currentPage, $currentView);
+
+        $printsConfig = menu_config_from_store('print');
+        $menuCatalog += menu_print_entries($printsConfig, $currentPage, $currentPrint);
+
+        $menuCatalog += menu_table_entries($tables, $currentPage, $isWorkflows, $currentTable);
+
+        return menu_order_items($menuCatalog);
+    }
+}
+
+if (!function_exists('menu_static_entries')) {
+    function menu_static_entries(array $dashConfig, array $calendarConfig, array $filesConfig, string $currentPage): array
+    {
+        return [
             'dashboard' => [
                 'type'   => 'dashboard',
                 'href'   => 'dashboard.php',
@@ -120,7 +138,12 @@ if (!function_exists('menu_build_items')) {
                 'active' => $currentPage === 'files.php',
             ],
         ];
+    }
+}
 
+if (!function_exists('menu_board_entries')) {
+    function menu_board_entries(array $boardConfig, string $currentPage, string $currentBoard): array
+    {
         $boardChildren = [];
 
         foreach (filter_by_user_access('boards', $boardConfig['boards'] ?? []) as $boardItem) {
@@ -143,8 +166,12 @@ if (!function_exists('menu_build_items')) {
                 'active' => $currentPage === 'board.php' && $currentBoard === $boardId,
             ];
         }
-        if (!empty($boardChildren)) {
-            $menuCatalog['board'] = [
+        if (empty($boardChildren)) {
+            return [];
+        }
+
+        return [
+            'board' => [
                 'type'     => 'board',
                 'href'     => $boardChildren[0]['href'],
                 'name'     => $boardConfig['menu_name'] ?? 'Board',
@@ -152,9 +179,14 @@ if (!function_exists('menu_build_items')) {
                 'hidden'   => !empty($boardConfig['hidden']),
                 'active'   => $currentPage === 'board.php',
                 'children' => $boardChildren,
-            ];
-        }
+            ],
+        ];
+    }
+}
 
+if (!function_exists('menu_roadmap_entries')) {
+    function menu_roadmap_entries(array $roadmapConfig, string $currentPage, string $currentRoadmap): array
+    {
         $roadmapChildren = [];
 
         foreach (filter_by_user_access('roadmaps', $roadmapConfig['roadmaps'] ?? []) as $roadmapItem) {
@@ -181,8 +213,12 @@ if (!function_exists('menu_build_items')) {
                 'active' => $currentPage === 'roadmap.php' && $currentRoadmap === $roadmapEntryId,
             ];
         }
-        if (!empty($roadmapChildren)) {
-            $menuCatalog['roadmap'] = [
+        if (empty($roadmapChildren)) {
+            return [];
+        }
+
+        return [
+            'roadmap' => [
                 'type'     => 'roadmap',
                 'href'     => $roadmapChildren[0]['href'],
                 'name'     => $roadmapConfig['menu_name'] ?? 'Roadmap',
@@ -190,9 +226,18 @@ if (!function_exists('menu_build_items')) {
                 'hidden'   => !empty($roadmapConfig['hidden']),
                 'active'   => $currentPage === 'roadmap.php',
                 'children' => $roadmapChildren,
-            ];
-        }
+            ],
+        ];
+    }
+}
 
+if (!function_exists('menu_workflow_entries')) {
+    function menu_workflow_entries(
+        array $workflowsConfig,
+        string $currentPage,
+        bool $isWorkflows,
+        string $currentWorkflow
+    ): array {
         $workflowChildren = [];
         foreach (filter_by_user_access('workflows', $workflowsConfig['workflows'] ?? []) as $workflowItem) {
             $workflowId = (string) ($workflowItem['id'] ?? '');
@@ -210,8 +255,12 @@ if (!function_exists('menu_build_items')) {
             ];
         }
 
-        if (!empty($workflowChildren)) {
-            $menuCatalog['workflows'] = [
+        if (empty($workflowChildren)) {
+            return [];
+        }
+
+        return [
+            'workflows' => [
                 'type'      => 'workflows',
                 'href'      => 'index.php?workflows=1',
                 'name'      => $workflowsConfig['menu_name'] ?? 'Workflows',
@@ -220,9 +269,14 @@ if (!function_exists('menu_build_items')) {
                 'active'    => $isWorkflows && $currentPage === 'index.php' && $currentWorkflow === '',
                 'data-page' => 'workflows',
                 'children'  => $workflowChildren,
-            ];
-        }
+            ],
+        ];
+    }
+}
 
+if (!function_exists('menu_view_entries')) {
+    function menu_view_entries(array $viewsConfig, string $currentPage, string $currentView): array
+    {
         $viewChildren = [];
         foreach ($viewsConfig['views'] ?? [] as $viewName => $viewConfig) {
             if (!empty($viewConfig['hidden'])) {
@@ -241,8 +295,12 @@ if (!function_exists('menu_build_items')) {
                 'active' => $currentPage === 'views.php' && $currentView === $viewName,
             ];
         }
-        if (!empty($viewChildren)) {
-            $menuCatalog['views'] = [
+        if (empty($viewChildren)) {
+            return [];
+        }
+
+        return [
+            'views' => [
                 'type'     => 'views',
                 'href'     => 'views.php',
                 'name'     => $viewsConfig['menu_name'] ?? 'Views',
@@ -250,10 +308,14 @@ if (!function_exists('menu_build_items')) {
                 'hidden'   => !empty($viewsConfig['hidden']),
                 'active'   => $currentPage === 'views.php' && $currentView === '',
                 'children' => $viewChildren,
-            ];
-        }
+            ],
+        ];
+    }
+}
 
-        $printsConfig = menu_config_from_store('print');
+if (!function_exists('menu_print_entries')) {
+    function menu_print_entries(array $printsConfig, string $currentPage, string $currentPrint): array
+    {
         $printChildren = [];
         foreach ($printsConfig['prints'] ?? [] as $printName => $printConfig) {
             if (!empty($printConfig['hidden'])) {
@@ -272,8 +334,12 @@ if (!function_exists('menu_build_items')) {
                 'active' => $currentPage === 'print.php' && $currentPrint === $printName,
             ];
         }
-        if (!empty($printChildren)) {
-            $menuCatalog['print'] = [
+        if (empty($printChildren)) {
+            return [];
+        }
+
+        return [
+            'print' => [
                 'type'     => 'print',
                 'href'     => 'print.php',
                 'name'     => 'Print',
@@ -281,9 +347,15 @@ if (!function_exists('menu_build_items')) {
                 'hidden'   => false,
                 'active'   => $currentPage === 'print.php' && $currentPrint === '',
                 'children' => $printChildren,
-            ];
-        }
+            ],
+        ];
+    }
+}
 
+if (!function_exists('menu_table_entries')) {
+    function menu_table_entries(array $tables, string $currentPage, bool $isWorkflows, string $currentTable): array
+    {
+        $entries = [];
         foreach ($tables as $tableName => $tableConfig) {
             $isActive = false;
             if ($currentPage === 'index.php' && !$isWorkflows) {
@@ -293,7 +365,7 @@ if (!function_exists('menu_build_items')) {
                     $isActive = true;
                 }
             }
-            $menuCatalog[$tableName] = [
+            $entries[$tableName] = [
                 'type'   => 'table',
                 'href'   => 'index.php?table=' . urlencode($tableName),
                 'name'   => $tableConfig['display_name'] ?? $tableName,
@@ -303,7 +375,13 @@ if (!function_exists('menu_build_items')) {
                 'data-table' => $tableName,
             ];
         }
+        return $entries;
+    }
+}
 
+if (!function_exists('menu_order_items')) {
+    function menu_order_items(array $menuCatalog): array
+    {
         $menuJson   = config_get('menu');
         $menuItems  = [];
         $menuPlaced = [];
