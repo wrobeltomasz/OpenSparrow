@@ -138,6 +138,13 @@ function os_user_menu_primary_items(): array
     return $items;
 }
 
+function os_schema_table_names(): array
+{
+    require_once __DIR__ . '/config_store.php';
+    $schema = config_get('schema');
+    return is_array($schema['tables'] ?? null) ? array_keys($schema['tables']) : [];
+}
+
 function os_inline_globals(array $variables, string $nonce): string
 {
     $flags = JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;

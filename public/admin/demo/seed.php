@@ -10,34 +10,6 @@ declare(strict_types=1);
 use App\Exception\ControlFlowException;
 use App\Exception\ResponseException;
 
-if (!defined('DEMO_MODE')) {
-    http_response_code(403);
-    return;
-}
-
-if ($action === 'demo_status') {
-    $metaPath = realpath(__DIR__ . '/../../../config') . '/demo_meta.json';
-
-    $snapshotEnvironment = getenv('RECORD_SNAPSHOTS_ENABLED');
-    $snapshotsLockedByEnvironment = ($snapshotEnvironment !== false && $snapshotEnvironment !== '');
-    if (file_exists($metaPath)) {
-        $meta = json_decode(file_get_contents($metaPath), true);
-        echo json_encode([
-            'status'    => 'success',
-            'installed' => true,
-            'meta'      => $meta,
-            'snapshots_locked_by_env' => $snapshotsLockedByEnvironment,
-        ]);
-    } else {
-        echo json_encode([
-            'status'    => 'success',
-            'installed' => false,
-            'snapshots_locked_by_env' => $snapshotsLockedByEnvironment,
-        ]);
-    }
-    throw ResponseException::sent();
-}
-
 function demo_install_run(
     string $type,
     bool $withRagDocuments = true,
@@ -728,384 +700,415 @@ function demo_install_run(
     }
 }
 
-if ($action === 'demo_install') {
-    if ($isDemoMode) {
-        throw ResponseException::encoded(['status' => 'error', 'error' => 'Demo mode — writes disabled.']);
+function demo_seed_dispatch(AdminApiContext $context): void
+{
+    if (!defined('DEMO_MODE')) {
+        http_response_code(403);
+        return;
     }
 
-    $body    = json_decode(file_get_contents('php://input'), true) ?? [];
-    $type    = $body['type']    ?? '';
-    $confirm = $body['confirm'] ?? '';
+    if ($context->action === 'demo_status') {
+        $metaPath = realpath(__DIR__ . '/../../../config') . '/demo_meta.json';
 
-    $withRag   = !isset($body['rag_docs'])   || (bool) $body['rag_docs'];
-    $withUsers = !isset($body['demo_users']) || (bool) $body['demo_users'];
-
-    $withAudit = (!isset($body['audit_history']) || (bool) $body['audit_history']) && $withUsers;
-
-    if ($type !== 'crm') {
-        throw ResponseException::encoded(['status' => 'error', 'error' => 'Invalid demo type.']);
-    }
-    if ($confirm !== 'CONFIRM') {
-        throw ResponseException::encoded(['status' => 'error', 'error' => 'Confirmation required.']);
-    }
-
-    throw ResponseException::encoded(demo_install_run($type, $withRag, $withUsers, $withAudit));
-}
-
-if ($action === 'demo_uninstall') {
-    if ($isDemoMode) {
-        throw ResponseException::encoded(['status' => 'error', 'error' => 'Demo mode — writes disabled.']);
-    }
-
-    $body    = json_decode(file_get_contents('php://input'), true) ?? [];
-    $confirm = $body['confirm'] ?? '';
-    if ($confirm !== 'CONFIRM') {
-        throw ResponseException::encoded(['status' => 'error', 'error' => 'Confirmation required.']);
+        $snapshotEnvironment = getenv('RECORD_SNAPSHOTS_ENABLED');
+        $snapshotsLockedByEnvironment = ($snapshotEnvironment !== false && $snapshotEnvironment !== '');
+        if (file_exists($metaPath)) {
+            $meta = json_decode(file_get_contents($metaPath), true);
+            echo json_encode([
+                'status'    => 'success',
+                'installed' => true,
+                'meta'      => $meta,
+                'snapshots_locked_by_env' => $snapshotsLockedByEnvironment,
+            ]);
+        } else {
+            echo json_encode([
+                'status'    => 'success',
+                'installed' => false,
+                'snapshots_locked_by_env' => $snapshotsLockedByEnvironment,
+            ]);
+        }
+        throw ResponseException::sent();
     }
 
-    $configDirectory = realpath(__DIR__ . '/../../../config');
-    $metaPath = $configDirectory . '/demo_meta.json';
-    if (!file_exists($metaPath)) {
-        throw ResponseException::encoded(['status' => 'error', 'error' => 'No demo installed.']);
-    }
-
-    $meta = json_decode(file_get_contents($metaPath), true) ?? [];
-
-    try {
-        require_once __DIR__ . '/../../../includes/db.php';
-        $conn = db_connect();
-
-        $pgSchema = $meta['schema'] ?? '';
-        if ($pgSchema === 'spw_crm') {
-            @pg_query($conn, 'DROP SCHEMA IF EXISTS ' . pg_ident($pgSchema) . ' CASCADE');
+    if ($context->action === 'demo_install') {
+        if ($context->isDemoMode) {
+            throw ResponseException::encoded(['status' => 'error', 'error' => 'Demo mode — writes disabled.']);
         }
 
-        foreach ($meta['tables'] ?? [] as $tableName) {
-            @pg_query_params(
-                $conn,
-                'DELETE FROM ' . sys_table('record_owners') . ' WHERE table_name = $1',
-                [$tableName]
-            );
+        $body    = json_decode(file_get_contents('php://input'), true) ?? [];
+        $type    = $body['type']    ?? '';
+        $confirm = $body['confirm'] ?? '';
+
+        $withRag   = !isset($body['rag_docs'])   || (bool) $body['rag_docs'];
+        $withUsers = !isset($body['demo_users']) || (bool) $body['demo_users'];
+
+        $withAudit = (!isset($body['audit_history']) || (bool) $body['audit_history']) && $withUsers;
+
+        if ($type !== 'crm') {
+            throw ResponseException::encoded(['status' => 'error', 'error' => 'Invalid demo type.']);
+        }
+        if ($confirm !== 'CONFIRM') {
+            throw ResponseException::encoded(['status' => 'error', 'error' => 'Confirmation required.']);
         }
 
-        $demoFileIds = $meta['demo_file_ids'] ?? [];
-        if (!empty($demoFileIds)) {
-            $fileIdList = '{' . implode(',', array_map('intval', $demoFileIds)) . '}';
-            @pg_query_params($conn, 'DELETE FROM ' . sys_table('files') . ' WHERE id = ANY($1::int[])', [$fileIdList]);
+        throw ResponseException::encoded(demo_install_run($type, $withRag, $withUsers, $withAudit));
+    }
+
+    if ($context->action === 'demo_uninstall') {
+        if ($context->isDemoMode) {
+            throw ResponseException::encoded(['status' => 'error', 'error' => 'Demo mode — writes disabled.']);
         }
-        $repositoryRoot = realpath(__DIR__ . '/../../../');
-        foreach ($meta['demo_file_paths'] ?? [] as $demoPath) {
-            $full = $repositoryRoot . '/' . $demoPath;
-            if (is_file($full)) {
-                @unlink($full);
+
+        $body    = json_decode(file_get_contents('php://input'), true) ?? [];
+        $confirm = $body['confirm'] ?? '';
+        if ($confirm !== 'CONFIRM') {
+            throw ResponseException::encoded(['status' => 'error', 'error' => 'Confirmation required.']);
+        }
+
+        $configDirectory = realpath(__DIR__ . '/../../../config');
+        $metaPath = $configDirectory . '/demo_meta.json';
+        if (!file_exists($metaPath)) {
+            throw ResponseException::encoded(['status' => 'error', 'error' => 'No demo installed.']);
+        }
+
+        $meta = json_decode(file_get_contents($metaPath), true) ?? [];
+
+        try {
+            require_once __DIR__ . '/../../../includes/db.php';
+            $conn = db_connect();
+
+            $pgSchema = $meta['schema'] ?? '';
+            if ($pgSchema === 'spw_crm') {
+                @pg_query($conn, 'DROP SCHEMA IF EXISTS ' . pg_ident($pgSchema) . ' CASCADE');
             }
-        }
 
-        $demoImageIds = $meta['demo_image_ids'] ?? [];
-        if (!empty($demoImageIds)) {
-            $imageIdList = '{' . implode(',', array_map('intval', $demoImageIds)) . '}';
-            @pg_query_params($conn, 'DELETE FROM ' . sys_table('files') . ' WHERE id = ANY($1::int[])', [$imageIdList]);
-        }
-        foreach ($meta['demo_image_paths'] ?? [] as $demoPath) {
-            $full = $repositoryRoot . '/' . $demoPath;
-            if (is_file($full)) {
-                @unlink($full);
-            }
-        }
-
-        $ragFileIds = $meta['rag_file_ids'] ?? [];
-        if (!empty($ragFileIds)) {
-            $ragIdList = '{' . implode(',', array_map('intval', $ragFileIds)) . '}';
-            $ragFilesTable = sys_table('rag_files');
-            @pg_query_params($conn, "DELETE FROM {$ragFilesTable} WHERE id = ANY(\$1::int[])", [$ragIdList]);
-        }
-
-        $auditLogIds = $meta['audit_log_ids'] ?? [];
-        if (!empty($auditLogIds)) {
-            $logIdList = '{' . implode(',', array_map('intval', $auditLogIds)) . '}';
-            $usersLogTable = sys_table('users_log');
-            @pg_query_params($conn, "DELETE FROM {$usersLogTable} WHERE id = ANY(\$1::int[])", [$logIdList]);
-        }
-
-        $demoUserIds = $meta['demo_user_ids'] ?? [];
-        if (!empty($demoUserIds)) {
-            $idList = '{' . implode(',', array_map('intval', $demoUserIds)) . '}';
-            @pg_query_params(
-                $conn,
-                'DELETE FROM ' . sys_table('comments') . ' WHERE user_id = ANY($1::int[])',
-                [$idList]
-            );
-            @pg_query_params($conn, 'DELETE FROM ' . sys_table('notes') . ' WHERE user_id = ANY($1::int[])', [$idList]);
-            @pg_query_params(
-                $conn,
-                'DELETE FROM ' . sys_table('chat_messages')
-                    . ' WHERE sender_id = ANY($1::int[]) OR recipient_id = ANY($1::int[])',
-                [$idList]
-            );
-            @pg_query_params(
-                $conn,
-                'DELETE FROM ' . sys_table('users_notifications') . ' WHERE user_id = ANY($1::int[])',
-                [$idList]
-            );
-            @pg_query_params($conn, 'DELETE FROM ' . sys_table('users') . ' WHERE id = ANY($1::int[])', [$idList]);
-        }
-
-        $demoSchema = $meta['schema'] ?? '';
-        if ($demoSchema !== '') {
-            foreach ($meta['view_names'] ?? [] as $viewName) {
-                if (!preg_match('/^v_demo_[a-z_]+$/', $viewName)) {
-                    continue;
-                }
-                @pg_query($conn, 'DROP VIEW IF EXISTS ' . pg_ident($demoSchema) . '.' . pg_ident($viewName));
-            }
-        }
-
-        require_once __DIR__ . '/../../../includes/config_store.php';
-        $cleanUserId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
-
-        $demoAccessUserIds = $meta['user_access_user_ids'] ?? [];
-        if (!empty($demoAccessUserIds)) {
-            $accessConfig = config_get('user_table_access') ?? [];
-            if (is_array($accessConfig) && !empty($accessConfig['users'])) {
-                foreach ($demoAccessUserIds as $accessUserId) {
-                    unset($accessConfig['users'][(string) $accessUserId]);
-                }
-                if (empty($accessConfig['users'])) {
-                    config_delete('user_table_access', $cleanUserId);
-                } else {
-                    config_save('user_table_access', $accessConfig, null, $cleanUserId);
-                }
-            }
-        }
-
-        if (!empty($meta['snapshots_enabled_by_demo'])) {
-            $settingsConfig = config_get('settings') ?? [];
-            if (!empty($settingsConfig['record_snapshots_enabled'])) {
-                $settingsConfig['record_snapshots_enabled'] = false;
-                config_save('settings', $settingsConfig, null, $cleanUserId);
-            }
-        }
-
-        $config = config_get('schema');
-        if (is_array($config)) {
-            $m2mJunctions = [];
             foreach ($meta['tables'] ?? [] as $tableName) {
-                foreach ($config['tables'][$tableName]['many_to_many'] ?? [] as $m2m) {
-                    $junctionTable = $m2m['junction_table'] ?? '';
-                    if ($junctionTable && !empty($config['tables'][$junctionTable]['hidden'])) {
-                        $m2mJunctions[] = $junctionTable;
-                    }
-                }
-                unset($config['tables'][$tableName]);
-            }
-
-            foreach ($m2mJunctions as $junctionTable) {
-                if (isset($config['tables'][$junctionTable])) {
-                    $stillUsed = false;
-                    foreach ($config['tables'] as $tableConfig) {
-                        foreach ($tableConfig['many_to_many'] ?? [] as $m2mDefinition) {
-                            if (($m2mDefinition['junction_table'] ?? '') === $junctionTable) {
-                                $stillUsed = true;
-                                break 2;
-                            }
-                        }
-                    }
-                    if (!$stillUsed) {
-                        unset($config['tables'][$junctionTable]);
-                    }
-                }
-            }
-            if (empty($config['tables'])) {
-                config_delete('schema', $cleanUserId);
-            } else {
-                config_save('schema', $config, null, $cleanUserId);
-            }
-        }
-
-        $dashConfig = config_get('dashboard');
-        if (is_array($dashConfig)) {
-            $ids = $meta['widget_ids'] ?? [];
-            $dashConfig['widgets'] = array_values(
-                array_filter($dashConfig['widgets'] ?? [], fn($widget) => !in_array($widget['id'] ?? '', $ids, true))
-            );
-            if (empty($dashConfig['widgets'])) {
-                config_delete('dashboard', $cleanUserId);
-            } else {
-                config_save('dashboard', $dashConfig, null, $cleanUserId);
-            }
-        }
-
-        $calendarConfig = config_get('calendar');
-        if (is_array($calendarConfig)) {
-            $tables = $meta['tables'] ?? [];
-            $calendarConfig['sources'] = array_values(
-                array_filter(
-                    $calendarConfig['sources'] ?? [],
-                    fn($calendarSource) => !in_array($calendarSource['table'] ?? '', $tables, true)
-                )
-            );
-            if (empty($calendarConfig['sources'])) {
-                config_delete('calendar', $cleanUserId);
-            } else {
-                config_save('calendar', $calendarConfig, null, $cleanUserId);
-            }
-        }
-
-        $boardConfig = config_get('board');
-        if (is_array($boardConfig) && !empty($boardConfig['boards'])) {
-            $tables = $meta['tables'] ?? [];
-            $ids  = $meta['board_ids'] ?? [];
-            $boardConfig['boards'] = array_values(array_filter(
-                $boardConfig['boards'],
-                fn($board) => !in_array($board['id'] ?? '', $ids, true)
-                    && !in_array($board['table'] ?? '', $tables, true)
-            ));
-            if (empty($boardConfig['boards'])) {
-                config_delete('board', $cleanUserId);
-            } else {
-                config_save('board', $boardConfig, null, $cleanUserId);
-            }
-        }
-
-        $roadmapConfig = config_get('roadmap');
-        if (is_array($roadmapConfig) && !empty($roadmapConfig['roadmaps'])) {
-            $tables = $meta['tables'] ?? [];
-            $ids  = $meta['roadmap_ids'] ?? [];
-            $roadmapConfig['roadmaps'] = array_values(array_filter(
-                $roadmapConfig['roadmaps'],
-                fn($roadmap) => !in_array($roadmap['id'] ?? '', $ids, true)
-                    && !in_array($roadmap['table'] ?? '', $tables, true)
-            ));
-            if (empty($roadmapConfig['roadmaps'])) {
-                config_delete('roadmap', $cleanUserId);
-            } else {
-                config_save('roadmap', $roadmapConfig, null, $cleanUserId);
-            }
-        }
-
-        $anonymizationConfig = config_get('anonymization');
-        if (is_array($anonymizationConfig)) {
-            $tables = $meta['tables'] ?? [];
-            $anonymizationConfig['rules'] = array_values(
-                array_filter(
-                    $anonymizationConfig['rules'] ?? [],
-                    fn($rule) => !in_array($rule['table'] ?? '', $tables, true)
-                )
-            );
-            if (empty($anonymizationConfig['rules'])) {
-                config_delete('anonymization', $cleanUserId);
-            } else {
-                config_save('anonymization', $anonymizationConfig, null, $cleanUserId);
-            }
-        }
-
-        $workflowsConfig = config_get('workflows');
-        if (is_array($workflowsConfig)) {
-            $ids = $meta['workflow_ids'] ?? [];
-            $workflowsConfig['workflows'] = array_values(
-                array_filter(
-                    $workflowsConfig['workflows'] ?? [],
-                    fn($existingWorkflow) => !in_array($existingWorkflow['id'] ?? '', $ids, true)
-                )
-            );
-            if (empty($workflowsConfig['workflows'])) {
-                config_delete('workflows', $cleanUserId);
-            } else {
-                config_save('workflows', $workflowsConfig, null, $cleanUserId);
-            }
-        }
-
-        $viewsConfig = config_get('views');
-        if (is_array($viewsConfig)) {
-            foreach ($meta['view_keys'] ?? [] as $viewKey) {
-                unset($viewsConfig['views'][$viewKey]);
-            }
-            if (empty($viewsConfig['views'])) {
-                config_delete('views', $cleanUserId);
-            } else {
-                config_save('views', $viewsConfig, null, $cleanUserId);
-            }
-        }
-
-        $menuConfig = config_get('menu');
-        if (is_array($menuConfig)) {
-            $keys = $meta['menu_keys'] ?? [];
-            if (!empty($keys) && isset($menuConfig['items']) && is_array($menuConfig['items'])) {
-                $menuConfig['items'] = array_values(
-                    array_filter($menuConfig['items'], fn($menuItem) => !in_array($menuItem['key'] ?? '', $keys, true))
+                @pg_query_params(
+                    $conn,
+                    'DELETE FROM ' . sys_table('record_owners') . ' WHERE table_name = $1',
+                    [$tableName]
                 );
             }
-            if (empty($menuConfig['items'])) {
-                config_delete('menu', $cleanUserId);
-            } else {
-                config_save('menu', $menuConfig, null, $cleanUserId);
-            }
-        }
 
-        $rawAuto = config_get('automations');
-        if (is_array($rawAuto)) {
-            $rules = is_array($rawAuto['automations'] ?? null) ? $rawAuto['automations'] : [];
-            $ids   = $meta['automation_ids'] ?? [];
-            if (!empty($ids)) {
-                $rules = array_values(array_filter($rules, fn($rule) => !in_array($rule['id'] ?? '', $ids, true)));
-                if (empty($rules)) {
-                    config_delete('automations', $cleanUserId);
-                } else {
-                    config_save('automations', ['automations' => $rules], null, $cleanUserId);
+            $demoFileIds = $meta['demo_file_ids'] ?? [];
+            if (!empty($demoFileIds)) {
+                $fileIdList = '{' . implode(',', array_map('intval', $demoFileIds)) . '}';
+                @pg_query_params($conn, 'DELETE FROM ' . sys_table('files') . ' WHERE id = ANY($1::int[])', [$fileIdList]);
+            }
+            $repositoryRoot = realpath(__DIR__ . '/../../../');
+            foreach ($meta['demo_file_paths'] ?? [] as $demoPath) {
+                $full = $repositoryRoot . '/' . $demoPath;
+                if (is_file($full)) {
+                    @unlink($full);
                 }
             }
-        }
 
-        require_once __DIR__ . '/../../../includes/config_store.php';
-        $printConfig = config_get('print');
-        if (is_array($printConfig)) {
-            $keys = $meta['print_keys'] ?? [];
-            foreach ($keys as $printKey) {
-                unset($printConfig['prints'][$printKey]);
+            $demoImageIds = $meta['demo_image_ids'] ?? [];
+            if (!empty($demoImageIds)) {
+                $imageIdList = '{' . implode(',', array_map('intval', $demoImageIds)) . '}';
+                @pg_query_params($conn, 'DELETE FROM ' . sys_table('files') . ' WHERE id = ANY($1::int[])', [$imageIdList]);
             }
+            foreach ($meta['demo_image_paths'] ?? [] as $demoPath) {
+                $full = $repositoryRoot . '/' . $demoPath;
+                if (is_file($full)) {
+                    @unlink($full);
+                }
+            }
+
+            $ragFileIds = $meta['rag_file_ids'] ?? [];
+            if (!empty($ragFileIds)) {
+                $ragIdList = '{' . implode(',', array_map('intval', $ragFileIds)) . '}';
+                $ragFilesTable = sys_table('rag_files');
+                @pg_query_params($conn, "DELETE FROM {$ragFilesTable} WHERE id = ANY(\$1::int[])", [$ragIdList]);
+            }
+
+            $auditLogIds = $meta['audit_log_ids'] ?? [];
+            if (!empty($auditLogIds)) {
+                $logIdList = '{' . implode(',', array_map('intval', $auditLogIds)) . '}';
+                $usersLogTable = sys_table('users_log');
+                @pg_query_params($conn, "DELETE FROM {$usersLogTable} WHERE id = ANY(\$1::int[])", [$logIdList]);
+            }
+
+            $demoUserIds = $meta['demo_user_ids'] ?? [];
+            if (!empty($demoUserIds)) {
+                $idList = '{' . implode(',', array_map('intval', $demoUserIds)) . '}';
+                @pg_query_params(
+                    $conn,
+                    'DELETE FROM ' . sys_table('comments') . ' WHERE user_id = ANY($1::int[])',
+                    [$idList]
+                );
+                @pg_query_params($conn, 'DELETE FROM ' . sys_table('notes') . ' WHERE user_id = ANY($1::int[])', [$idList]);
+                @pg_query_params(
+                    $conn,
+                    'DELETE FROM ' . sys_table('chat_messages')
+                    . ' WHERE sender_id = ANY($1::int[]) OR recipient_id = ANY($1::int[])',
+                    [$idList]
+                );
+                @pg_query_params(
+                    $conn,
+                    'DELETE FROM ' . sys_table('users_notifications') . ' WHERE user_id = ANY($1::int[])',
+                    [$idList]
+                );
+                @pg_query_params($conn, 'DELETE FROM ' . sys_table('users') . ' WHERE id = ANY($1::int[])', [$idList]);
+            }
+
+            $demoSchema = $meta['schema'] ?? '';
+            if ($demoSchema !== '') {
+                foreach ($meta['view_names'] ?? [] as $viewName) {
+                    if (!preg_match('/^v_demo_[a-z_]+$/', $viewName)) {
+                        continue;
+                    }
+                    @pg_query($conn, 'DROP VIEW IF EXISTS ' . pg_ident($demoSchema) . '.' . pg_ident($viewName));
+                }
+            }
+
+            require_once __DIR__ . '/../../../includes/config_store.php';
             $cleanUserId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
-            if (empty($printConfig['prints'])) {
-                config_delete('print', $cleanUserId);
-            } else {
-                config_save('print', $printConfig, null, $cleanUserId);
-            }
-        }
 
-        $ragViewConfig = config_get('rag');
-        if (is_array($ragViewConfig) && !empty($ragViewConfig['aggregate_views'])) {
-            $tables = $meta['tables'] ?? [];
-            foreach ($tables as $tableName) {
-                unset($ragViewConfig['aggregate_views'][$tableName]);
+            $demoAccessUserIds = $meta['user_access_user_ids'] ?? [];
+            if (!empty($demoAccessUserIds)) {
+                $accessConfig = config_get('user_table_access') ?? [];
+                if (is_array($accessConfig) && !empty($accessConfig['users'])) {
+                    foreach ($demoAccessUserIds as $accessUserId) {
+                        unset($accessConfig['users'][(string) $accessUserId]);
+                    }
+                    if (empty($accessConfig['users'])) {
+                        config_delete('user_table_access', $cleanUserId);
+                    } else {
+                        config_save('user_table_access', $accessConfig, null, $cleanUserId);
+                    }
+                }
             }
-            if (empty($ragViewConfig['aggregate_views'])) {
-                unset($ragViewConfig['aggregate_views']);
-            }
-            config_save('rag', $ragViewConfig, null, $cleanUserId);
-        }
 
-        $userRecordsConfig = config_get('user_records');
-        if (is_array($userRecordsConfig)) {
-            $tables = $meta['tables'] ?? [];
-            foreach ($tables as $tableName) {
-                unset($userRecordsConfig['columns'][$tableName]);
+            if (!empty($meta['snapshots_enabled_by_demo'])) {
+                $settingsConfig = config_get('settings') ?? [];
+                if (!empty($settingsConfig['record_snapshots_enabled'])) {
+                    $settingsConfig['record_snapshots_enabled'] = false;
+                    config_save('settings', $settingsConfig, null, $cleanUserId);
+                }
             }
-            if (empty($userRecordsConfig['columns'])) {
-                config_delete('user_records', $cleanUserId);
-            } else {
-                config_save('user_records', $userRecordsConfig, null, $cleanUserId);
-            }
-        }
 
-        @unlink($metaPath);
-        log_user_action($conn, (int)($_SESSION['user_id'] ?? 0), 'DEMO_UNINSTALL', 'demo', null);
-        echo json_encode(['status' => 'success']);
-    } catch (ControlFlowException $signal) {
-        throw $signal;
-    } catch (Exception $exception) {
-        error_log('[demo_seed] uninstall failed: ' . $exception->getMessage());
-        echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+            $config = config_get('schema');
+            if (is_array($config)) {
+                $m2mJunctions = [];
+                foreach ($meta['tables'] ?? [] as $tableName) {
+                    foreach ($config['tables'][$tableName]['many_to_many'] ?? [] as $m2m) {
+                        $junctionTable = $m2m['junction_table'] ?? '';
+                        if ($junctionTable && !empty($config['tables'][$junctionTable]['hidden'])) {
+                            $m2mJunctions[] = $junctionTable;
+                        }
+                    }
+                    unset($config['tables'][$tableName]);
+                }
+
+                foreach ($m2mJunctions as $junctionTable) {
+                    if (isset($config['tables'][$junctionTable])) {
+                        $stillUsed = false;
+                        foreach ($config['tables'] as $tableConfig) {
+                            foreach ($tableConfig['many_to_many'] ?? [] as $m2mDefinition) {
+                                if (($m2mDefinition['junction_table'] ?? '') === $junctionTable) {
+                                    $stillUsed = true;
+                                    break 2;
+                                }
+                            }
+                        }
+                        if (!$stillUsed) {
+                            unset($config['tables'][$junctionTable]);
+                        }
+                    }
+                }
+                if (empty($config['tables'])) {
+                    config_delete('schema', $cleanUserId);
+                } else {
+                    config_save('schema', $config, null, $cleanUserId);
+                }
+            }
+
+            $dashConfig = config_get('dashboard');
+            if (is_array($dashConfig)) {
+                $ids = $meta['widget_ids'] ?? [];
+                $dashConfig['widgets'] = array_values(
+                    array_filter($dashConfig['widgets'] ?? [], fn($widget) => !in_array($widget['id'] ?? '', $ids, true))
+                );
+                if (empty($dashConfig['widgets'])) {
+                    config_delete('dashboard', $cleanUserId);
+                } else {
+                    config_save('dashboard', $dashConfig, null, $cleanUserId);
+                }
+            }
+
+            $calendarConfig = config_get('calendar');
+            if (is_array($calendarConfig)) {
+                $tables = $meta['tables'] ?? [];
+                $calendarConfig['sources'] = array_values(
+                    array_filter(
+                        $calendarConfig['sources'] ?? [],
+                        fn($calendarSource) => !in_array($calendarSource['table'] ?? '', $tables, true)
+                    )
+                );
+                if (empty($calendarConfig['sources'])) {
+                    config_delete('calendar', $cleanUserId);
+                } else {
+                    config_save('calendar', $calendarConfig, null, $cleanUserId);
+                }
+            }
+
+            $boardConfig = config_get('board');
+            if (is_array($boardConfig) && !empty($boardConfig['boards'])) {
+                $tables = $meta['tables'] ?? [];
+                $ids  = $meta['board_ids'] ?? [];
+                $boardConfig['boards'] = array_values(array_filter(
+                    $boardConfig['boards'],
+                    fn($board) => !in_array($board['id'] ?? '', $ids, true)
+                        && !in_array($board['table'] ?? '', $tables, true)
+                ));
+                if (empty($boardConfig['boards'])) {
+                    config_delete('board', $cleanUserId);
+                } else {
+                    config_save('board', $boardConfig, null, $cleanUserId);
+                }
+            }
+
+            $roadmapConfig = config_get('roadmap');
+            if (is_array($roadmapConfig) && !empty($roadmapConfig['roadmaps'])) {
+                $tables = $meta['tables'] ?? [];
+                $ids  = $meta['roadmap_ids'] ?? [];
+                $roadmapConfig['roadmaps'] = array_values(array_filter(
+                    $roadmapConfig['roadmaps'],
+                    fn($roadmap) => !in_array($roadmap['id'] ?? '', $ids, true)
+                        && !in_array($roadmap['table'] ?? '', $tables, true)
+                ));
+                if (empty($roadmapConfig['roadmaps'])) {
+                    config_delete('roadmap', $cleanUserId);
+                } else {
+                    config_save('roadmap', $roadmapConfig, null, $cleanUserId);
+                }
+            }
+
+            $anonymizationConfig = config_get('anonymization');
+            if (is_array($anonymizationConfig)) {
+                $tables = $meta['tables'] ?? [];
+                $anonymizationConfig['rules'] = array_values(
+                    array_filter(
+                        $anonymizationConfig['rules'] ?? [],
+                        fn($rule) => !in_array($rule['table'] ?? '', $tables, true)
+                    )
+                );
+                if (empty($anonymizationConfig['rules'])) {
+                    config_delete('anonymization', $cleanUserId);
+                } else {
+                    config_save('anonymization', $anonymizationConfig, null, $cleanUserId);
+                }
+            }
+
+            $workflowsConfig = config_get('workflows');
+            if (is_array($workflowsConfig)) {
+                $ids = $meta['workflow_ids'] ?? [];
+                $workflowsConfig['workflows'] = array_values(
+                    array_filter(
+                        $workflowsConfig['workflows'] ?? [],
+                        fn($existingWorkflow) => !in_array($existingWorkflow['id'] ?? '', $ids, true)
+                    )
+                );
+                if (empty($workflowsConfig['workflows'])) {
+                    config_delete('workflows', $cleanUserId);
+                } else {
+                    config_save('workflows', $workflowsConfig, null, $cleanUserId);
+                }
+            }
+
+            $viewsConfig = config_get('views');
+            if (is_array($viewsConfig)) {
+                foreach ($meta['view_keys'] ?? [] as $viewKey) {
+                    unset($viewsConfig['views'][$viewKey]);
+                }
+                if (empty($viewsConfig['views'])) {
+                    config_delete('views', $cleanUserId);
+                } else {
+                    config_save('views', $viewsConfig, null, $cleanUserId);
+                }
+            }
+
+            $menuConfig = config_get('menu');
+            if (is_array($menuConfig)) {
+                $keys = $meta['menu_keys'] ?? [];
+                if (!empty($keys) && isset($menuConfig['items']) && is_array($menuConfig['items'])) {
+                    $menuConfig['items'] = array_values(
+                        array_filter($menuConfig['items'], fn($menuItem) => !in_array($menuItem['key'] ?? '', $keys, true))
+                    );
+                }
+                if (empty($menuConfig['items'])) {
+                    config_delete('menu', $cleanUserId);
+                } else {
+                    config_save('menu', $menuConfig, null, $cleanUserId);
+                }
+            }
+
+            $rawAuto = config_get('automations');
+            if (is_array($rawAuto)) {
+                $rules = is_array($rawAuto['automations'] ?? null) ? $rawAuto['automations'] : [];
+                $ids   = $meta['automation_ids'] ?? [];
+                if (!empty($ids)) {
+                    $rules = array_values(array_filter($rules, fn($rule) => !in_array($rule['id'] ?? '', $ids, true)));
+                    if (empty($rules)) {
+                        config_delete('automations', $cleanUserId);
+                    } else {
+                        config_save('automations', ['automations' => $rules], null, $cleanUserId);
+                    }
+                }
+            }
+
+            require_once __DIR__ . '/../../../includes/config_store.php';
+            $printConfig = config_get('print');
+            if (is_array($printConfig)) {
+                $keys = $meta['print_keys'] ?? [];
+                foreach ($keys as $printKey) {
+                    unset($printConfig['prints'][$printKey]);
+                }
+                $cleanUserId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
+                if (empty($printConfig['prints'])) {
+                    config_delete('print', $cleanUserId);
+                } else {
+                    config_save('print', $printConfig, null, $cleanUserId);
+                }
+            }
+
+            $ragViewConfig = config_get('rag');
+            if (is_array($ragViewConfig) && !empty($ragViewConfig['aggregate_views'])) {
+                $tables = $meta['tables'] ?? [];
+                foreach ($tables as $tableName) {
+                    unset($ragViewConfig['aggregate_views'][$tableName]);
+                }
+                if (empty($ragViewConfig['aggregate_views'])) {
+                    unset($ragViewConfig['aggregate_views']);
+                }
+                config_save('rag', $ragViewConfig, null, $cleanUserId);
+            }
+
+            $userRecordsConfig = config_get('user_records');
+            if (is_array($userRecordsConfig)) {
+                $tables = $meta['tables'] ?? [];
+                foreach ($tables as $tableName) {
+                    unset($userRecordsConfig['columns'][$tableName]);
+                }
+                if (empty($userRecordsConfig['columns'])) {
+                    config_delete('user_records', $cleanUserId);
+                } else {
+                    config_save('user_records', $userRecordsConfig, null, $cleanUserId);
+                }
+            }
+
+            @unlink($metaPath);
+            log_user_action($conn, (int)($_SESSION['user_id'] ?? 0), 'DEMO_UNINSTALL', 'demo', null);
+            echo json_encode(['status' => 'success']);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Exception $exception) {
+            error_log('[demo_seed] uninstall failed: ' . $exception->getMessage());
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        }
+        throw ResponseException::sent();
     }
-    throw ResponseException::sent();
 }
 
 function demo_get_definition(string $type, $conn): array

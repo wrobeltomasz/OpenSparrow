@@ -251,3 +251,4 @@ if ($adminModule !== null) {
 }
 
 require_once __DIR__ . '/demo/seed.php';
+demo_seed_dispatch($adminApiContext);

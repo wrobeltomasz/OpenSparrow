@@ -61,7 +61,8 @@ $gridActions = [
         ],
     ],
 ];
-$gridActionAllowed = fn ($gridAction) => !$gridAction['role'] || ($userRole ?? '') === $gridAction['role'];
+$userRole = os_session_get('role', 'viewer');
+$gridActionAllowed = fn ($gridAction) => !$gridAction['role'] || $userRole === $gridAction['role'];
 $headerControls = <<<HTML
     <input id="globalSearch" data-cy="search" type="text" placeholder="{$searchPlaceholderLabel}" />
     <select id="columnFilter" data-cy="column-filter"><option value="">{$allColumnsLabel}</option></select>
@@ -115,13 +116,9 @@ $pageContent = ob_get_clean();
 ob_start();
 ?>
 <?php
-    require_once __DIR__ . '/../includes/config_store.php';
-    $decodedSchemaTemplate = config_get('schema');
-    $schemaTableNames = is_array($decodedSchemaTemplate['tables'] ?? null)
-        ? array_keys($decodedSchemaTemplate['tables'])
-        : [];
+    $schemaTableNames = os_schema_table_names();
     echo os_inline_globals([
-        'USER_ROLE'      => $userRole ?? 'viewer',
+        'USER_ROLE'      => $userRole,
         'SCHEMA_TABLES'  => $schemaTableNames,
     ], $cspNonce ?? '');
     ?>

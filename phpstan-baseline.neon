@@ -5,21 +5,3 @@ parameters:
 			identifier: empty.variable
 			count: 1
 			path: includes/automations.php
-
-		-
-			message: '#^Variable \$action might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: public/admin/demo/seed.php
-
-		-
-			message: '#^Variable \$isDemoMode might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: public/admin/demo/seed.php
-
-		-
-			message: '#^Variable \$userRole on left side of \?\? is never defined\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: templates/template.php
