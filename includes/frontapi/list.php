@@ -91,86 +91,30 @@ function frontapi_list(FrontApiContext $context): never
     $filterTo   = $_GET['filter_to'] ?? '';
     $whereSql = '';
     $parameters = [];
-    $rangeClauses = [];
-    if ($filterColumn !== '' && ($filterValue !== '' || $filterFrom !== '' || $filterTo !== '')) {
-        if (in_array($filterColumn, $allowedFilterColumns, true)) {
-            $filterColumnType = $filterColumn === $idColumn
-                ? 'number'
-                : (string) ($tableConfig['columns'][$filterColumn]['type'] ?? 'text');
-            if ($filterFrom !== '' && !column_type_matches_value($filterColumnType, $filterFrom)) {
-                throw new BadRequestException('Invalid filter value for column "' . $filterColumn . '".');
-            }
-            if ($filterTo !== '' && !column_type_matches_value($filterColumnType, $filterTo)) {
-                throw new BadRequestException('Invalid filter value for column "' . $filterColumn . '".');
-            }
-            if (
-                $filterValue !== '' && $filterFrom === '' && $filterTo === ''
-                && !column_type_matches_value($filterColumnType, $filterValue)
-            ) {
-                throw new BadRequestException('Invalid filter value for column "' . $filterColumn . '".');
-            }
-            if ($filterFrom !== '' || $filterTo !== '') {
-                if ($filterFrom !== '') {
-                    $rangeClauses[] = sprintf('%s >= $%d', pg_ident($filterColumn), count($parameters) + 1);
-                    $parameters[] = $filterFrom;
-                }
-                if ($filterTo !== '') {
-                    $rangeClauses[] = sprintf('%s < $%d', pg_ident($filterColumn), count($parameters) + 1);
-                    $parameters[] = $filterTo;
-                }
-            } else {
-                $rangeClauses[] = sprintf('%s = $%d', pg_ident($filterColumn), count($parameters) + 1);
-                $parameters[] = $filterValue;
-            }
-        }
-    }
+    $rangeClauses = build_legacy_filter_clauses(
+        $tableConfig,
+        $idColumn,
+        $allowedFilterColumns,
+        $filterColumn,
+        $filterValue,
+        $filterFrom,
+        $filterTo,
+        $parameters
+    );
 
     $columnFilters = $_GET['column_filters'] ?? '';
-    if (is_string($columnFilters) && $columnFilters !== '') {
-        $decodedFilters = json_decode($columnFilters, true);
-        if (is_array($decodedFilters)) {
-            foreach ($decodedFilters as $filterName => $filterPayload) {
-                $filterName = (string) $filterName;
-                if (!in_array($filterName, $allowedFilterColumns, true)) {
-                    throw new BadRequestException('Unknown filter column "' . $filterName . '".');
-                }
-                if (!is_array($filterPayload)) {
-                    continue;
-                }
-                $filterColumnType = $filterName === $idColumn
-                    ? 'number'
-                    : (string) ($tableConfig['columns'][$filterName]['type'] ?? 'text');
-                $filterSql = build_column_filter_sql($filterName, $filterColumnType, $filterPayload, $parameters);
-                if ($filterSql !== '') {
-                    $rangeClauses[] = $filterSql;
-                }
-            }
-        }
-    }
+    $rangeClauses = array_merge(
+        $rangeClauses,
+        build_column_filters_clauses($tableConfig, $idColumn, $allowedFilterColumns, $columnFilters, $parameters)
+    );
 
     if ($rangeClauses !== []) {
         $whereSql = ' WHERE ' . implode(' AND ', $rangeClauses);
     }
 
     $search = trim($_GET['search'] ?? '');
-    if ($search !== '') {
-        $searchColumn = trim($_GET['search_column'] ?? '');
-        $searchColumns = $selectColumns;
-        if ($maskedColumns !== []) {
-            $searchColumns = array_values(array_diff($selectColumns, $maskedColumns));
-        }
-        if ($searchColumn !== '' && in_array($searchColumn, $searchColumns, true)) {
-            $searchColumns = [$searchColumn];
-        }
-        $likeValue  = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
-        $parameterNumber = count($parameters) + 1;
-        $searchClauses = array_map(
-            fn($column) => sprintf('%s::text ILIKE $%d', pg_ident($column), $parameterNumber),
-            $searchColumns
-        );
-        $whereSql .= ($whereSql !== '' ? ' AND ' : ' WHERE ') . '(' . implode(' OR ', $searchClauses) . ')';
-        $parameters[]  = $likeValue;
-    }
+    $searchColumn = trim($_GET['search_column'] ?? '');
+    $whereSql = build_search_clause($search, $searchColumn, $selectColumns, $maskedColumns, $whereSql, $parameters);
 
     if (!empty($tableConfig['owner_restricted'])) {
         $ownerSql = owner_restriction_sql(
@@ -185,37 +129,14 @@ function frontapi_list(FrontApiContext $context): never
 
     $offset = max(0, (int)($_GET['offset'] ?? 0));
 
-    $orderClauses = [];
     $requestedOrder = $_GET['order'] ?? '';
-    if (is_string($requestedOrder) && $requestedOrder !== '') {
-        $orderRules = explode(',', $requestedOrder);
-        foreach (array_slice($orderRules, 0, 3) as $orderRule) {
-            [$orderColumn, $orderDir] = array_pad(explode(':', trim($orderRule), 2), 2, 'asc');
-            $orderDir = strtolower($orderDir) === 'desc' ? 'DESC' : 'ASC';
-            if (in_array($orderColumn, $allowedFilterColumns, true)) {
-                $orderClauses[] = pg_ident($orderColumn) . ' ' . $orderDir;
-            }
-        }
-    }
-
-    if ($orderClauses === []) {
-        $defaultSort  = $tableConfig['default_sort'] ?? [];
-        if (is_array($defaultSort)) {
-            foreach ($defaultSort as $rule) {
-                $columnName = $rule['column'] ?? '';
-                $directory = strtoupper($rule['dir'] ?? 'ASC') === 'DESC' ? 'DESC' : 'ASC';
-                if (
-                    $columnName !== '' && !in_array($columnName, $maskedColumns, true)
-                    && (isset($tableConfig['columns'][$columnName]) || $columnName === $idColumn)
-                ) {
-                    $orderClauses[] = pg_ident($columnName) . ' ' . $directory;
-                }
-            }
-        }
-    }
-    if (empty($orderClauses)) {
-        $orderClauses[] = pg_ident($idColumn) . ' DESC';
-    }
+    $orderClauses = build_order_clauses(
+        $tableConfig,
+        $idColumn,
+        $allowedFilterColumns,
+        $maskedColumns,
+        $requestedOrder
+    );
 
     $initialLimit = (int)($tableConfig['initial_limit'] ?? 0);
     $rowCap       = $initialLimit > 0 ? $initialLimit : MAX_LIST_ROWS;
@@ -274,6 +195,154 @@ function frontapi_list(FrontApiContext $context): never
         ],
     ]);
     throw ResponseException::sent();
+}
+
+function build_legacy_filter_clauses(
+    array $tableConfig,
+    string $idColumn,
+    array $allowedFilterColumns,
+    string $filterColumn,
+    string $filterValue,
+    string $filterFrom,
+    string $filterTo,
+    array &$parameters
+): array {
+    $rangeClauses = [];
+    if ($filterColumn !== '' && ($filterValue !== '' || $filterFrom !== '' || $filterTo !== '')) {
+        if (in_array($filterColumn, $allowedFilterColumns, true)) {
+            $filterColumnType = $filterColumn === $idColumn
+                ? 'number'
+                : (string) ($tableConfig['columns'][$filterColumn]['type'] ?? 'text');
+            if ($filterFrom !== '' && !column_type_matches_value($filterColumnType, $filterFrom)) {
+                throw new BadRequestException('Invalid filter value for column "' . $filterColumn . '".');
+            }
+            if ($filterTo !== '' && !column_type_matches_value($filterColumnType, $filterTo)) {
+                throw new BadRequestException('Invalid filter value for column "' . $filterColumn . '".');
+            }
+            if (
+                $filterValue !== '' && $filterFrom === '' && $filterTo === ''
+                && !column_type_matches_value($filterColumnType, $filterValue)
+            ) {
+                throw new BadRequestException('Invalid filter value for column "' . $filterColumn . '".');
+            }
+            if ($filterFrom !== '' || $filterTo !== '') {
+                if ($filterFrom !== '') {
+                    $rangeClauses[] = sprintf('%s >= $%d', pg_ident($filterColumn), count($parameters) + 1);
+                    $parameters[] = $filterFrom;
+                }
+                if ($filterTo !== '') {
+                    $rangeClauses[] = sprintf('%s < $%d', pg_ident($filterColumn), count($parameters) + 1);
+                    $parameters[] = $filterTo;
+                }
+            } else {
+                $rangeClauses[] = sprintf('%s = $%d', pg_ident($filterColumn), count($parameters) + 1);
+                $parameters[] = $filterValue;
+            }
+        }
+    }
+    return $rangeClauses;
+}
+
+function build_column_filters_clauses(
+    array $tableConfig,
+    string $idColumn,
+    array $allowedFilterColumns,
+    string $columnFilters,
+    array &$parameters
+): array {
+    $rangeClauses = [];
+    if (is_string($columnFilters) && $columnFilters !== '') {
+        $decodedFilters = json_decode($columnFilters, true);
+        if (is_array($decodedFilters)) {
+            foreach ($decodedFilters as $filterName => $filterPayload) {
+                $filterName = (string) $filterName;
+                if (!in_array($filterName, $allowedFilterColumns, true)) {
+                    throw new BadRequestException('Unknown filter column "' . $filterName . '".');
+                }
+                if (!is_array($filterPayload)) {
+                    continue;
+                }
+                $filterColumnType = $filterName === $idColumn
+                    ? 'number'
+                    : (string) ($tableConfig['columns'][$filterName]['type'] ?? 'text');
+                $filterSql = build_column_filter_sql($filterName, $filterColumnType, $filterPayload, $parameters);
+                if ($filterSql !== '') {
+                    $rangeClauses[] = $filterSql;
+                }
+            }
+        }
+    }
+    return $rangeClauses;
+}
+
+function build_search_clause(
+    string $search,
+    string $searchColumn,
+    array $selectColumns,
+    array $maskedColumns,
+    string $whereSql,
+    array &$parameters
+): string {
+    if ($search === '') {
+        return $whereSql;
+    }
+    $searchColumns = $selectColumns;
+    if ($maskedColumns !== []) {
+        $searchColumns = array_values(array_diff($selectColumns, $maskedColumns));
+    }
+    if ($searchColumn !== '' && in_array($searchColumn, $searchColumns, true)) {
+        $searchColumns = [$searchColumn];
+    }
+    $likeValue = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
+    $parameterNumber = count($parameters) + 1;
+    $searchClauses = array_map(
+        fn($column) => sprintf('%s::text ILIKE $%d', pg_ident($column), $parameterNumber),
+        $searchColumns
+    );
+    $whereSql .= ($whereSql !== '' ? ' AND ' : ' WHERE ') . '(' . implode(' OR ', $searchClauses) . ')';
+    $parameters[] = $likeValue;
+    return $whereSql;
+}
+
+function build_order_clauses(
+    array $tableConfig,
+    string $idColumn,
+    array $allowedFilterColumns,
+    array $maskedColumns,
+    mixed $requestedOrder
+): array {
+    $orderClauses = [];
+    if (is_string($requestedOrder) && $requestedOrder !== '') {
+        $orderRules = explode(',', $requestedOrder);
+        foreach (array_slice($orderRules, 0, 3) as $orderRule) {
+            [$orderColumn, $orderDir] = array_pad(explode(':', trim($orderRule), 2), 2, 'asc');
+            $orderDir = strtolower($orderDir) === 'desc' ? 'DESC' : 'ASC';
+            if (in_array($orderColumn, $allowedFilterColumns, true)) {
+                $orderClauses[] = pg_ident($orderColumn) . ' ' . $orderDir;
+            }
+        }
+    }
+
+    if ($orderClauses === []) {
+        $defaultSort = $tableConfig['default_sort'] ?? [];
+        if (is_array($defaultSort)) {
+            foreach ($defaultSort as $rule) {
+                $columnName = $rule['column'] ?? '';
+                $directory = strtoupper($rule['dir'] ?? 'ASC') === 'DESC' ? 'DESC' : 'ASC';
+                if (
+                    $columnName !== '' && !in_array($columnName, $maskedColumns, true)
+                    && (isset($tableConfig['columns'][$columnName]) || $columnName === $idColumn)
+                ) {
+                    $orderClauses[] = pg_ident($columnName) . ' ' . $directory;
+                }
+            }
+        }
+    }
+    if (empty($orderClauses)) {
+        $orderClauses[] = pg_ident($idColumn) . ' DESC';
+    }
+
+    return $orderClauses;
 }
 
 function build_column_filter_sql(string $columnName, string $columnType, array $payload, array &$parameters): string
