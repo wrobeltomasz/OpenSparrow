@@ -141,4 +141,81 @@ final class EtlEngineTest extends TestCase
         }
         $this->assertSame(1, $calls);
     }
+
+    public function testParseJobNormalizesOptionsAndBuildsColumnMap(): void
+    {
+        $parsed = etl_parse_job([
+            'id'                 => 'job_1',
+            'name'               => 'My Job',
+            'source_query'       => 'SELECT * FROM source',
+            'target_table'       => '  target  ',
+            'target_schema'      => '  app  ',
+            'load_mode'          => 'upsert',
+            'upsert_key'         => ['  id  ', '', '  '],
+            'incremental_column' => 'updated_at',
+            'batch_size'         => '120',
+            'column_map'         => [
+                ['source' => 'a', 'target' => 'col_a'],
+                ['source' => ' ', 'target' => 'col_b'],
+                'not-an-array',
+            ],
+        ]);
+
+        $this->assertSame('My Job', $parsed['name']);
+        $this->assertSame('target', $parsed['target']);
+        $this->assertSame('app', $parsed['schema']);
+        $this->assertSame('upsert', $parsed['load_mode']);
+        $this->assertSame(['id'], $parsed['upsert_key']);
+        $this->assertSame('updated_at', $parsed['incremental_column']);
+        $this->assertSame(120, $parsed['batch_size']);
+        $this->assertSame(['a' => 'col_a'], $parsed['column_map']);
+    }
+
+    public function testParseJobFallsBackToDefaults(): void
+    {
+        $parsed = etl_parse_job(['id' => 'job_2', 'target_schema' => 'public']);
+
+        $this->assertSame('job_2', $parsed['name']);
+        $this->assertSame('', $parsed['source_sql']);
+        $this->assertSame('full_refresh', $parsed['load_mode']);
+        $this->assertSame(500, $parsed['batch_size']);
+        $this->assertSame([], $parsed['upsert_key']);
+    }
+
+    public function testValidateTargetRejectsBadIdentifiersAndMode(): void
+    {
+        $this->assertSame('Invalid or missing target table.', etl_validate_target('', 'public', 'append'));
+        $this->assertSame('Invalid or missing target table.', etl_validate_target('1bad', 'public', 'append'));
+        $this->assertSame('Invalid or missing target schema.', etl_validate_target('target', '', 'append'));
+        $this->assertSame('Invalid load mode.', etl_validate_target('target', 'public', 'merge'));
+        $this->assertNull(etl_validate_target('target', 'public', 'full_refresh'));
+    }
+
+    public function testComputeNewWatermarkPicksTheGreatestValue(): void
+    {
+        $rows = [
+            ['updated_at' => '10'],
+            ['updated_at' => '2'],
+            ['updated_at' => null],
+        ];
+
+        $this->assertSame('10', etl_compute_new_watermark($rows, 'updated_at'));
+        $this->assertNull(etl_compute_new_watermark([], 'updated_at'));
+        $this->assertNull(etl_compute_new_watermark($rows, ''));
+    }
+
+    public function testResolveColumnPairsHonoursMapThenFallsBackToIntersection(): void
+    {
+        $rows = [['a' => 1, 'b' => 2, 'c' => 3]];
+
+        $this->assertSame(
+            ['a' => 'col_a', 'c' => 'col_c'],
+            etl_resolve_column_pairs($rows, ['a' => 'col_a', 'x' => 'col_x', 'c' => 'col_c'], ['col_a', 'col_c'])
+        );
+
+        $this->assertSame(
+            ['a' => 'a', 'c' => 'c'],
+            etl_resolve_column_pairs($rows, [], ['a', 'c'])
+        );
+    }
 }

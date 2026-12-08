@@ -366,25 +366,14 @@ function etl_pg_columns(\PgSql\Connection $conn, string $schema, string $table):
     return $columns;
 }
 
-function etl_run_job(
-    \PgSql\Connection $pgConn,
-    array $job,
-    array $connConfig,
-    bool $dryRun = false,
-    ?string $watermark = null
-): array {
-    $name       = (string)($job['name'] ?? ($job['id'] ?? 'job'));
-    $sourceSql  = (string)($job['source_query'] ?? '');
-    $target     = trim((string)($job['target_table'] ?? ''));
-    $schema     = trim((string)($job['target_schema'] ?? '')) ?: sys_schema();
-    $loadMode   = (string)($job['load_mode'] ?? 'full_refresh');
-    $upsertKey  = array_values(array_filter(array_map(
+function etl_parse_job(array $job): array
+{
+    $upsertKey = array_values(array_filter(array_map(
         static fn($upsertColumn) => trim((string)$upsertColumn),
         (array)($job['upsert_key'] ?? [])
     ), static fn($upsertColumn) => $upsertColumn !== ''));
-    $incrementalColumn     = trim((string)($job['incremental_column'] ?? ''));
-    $batchSize  = max(50, min(5000, (int)($job['batch_size'] ?? 500) ?: 500));
-    $columnMap     = [];
+
+    $columnMap = [];
     foreach ((array)($job['column_map'] ?? []) as $mapping) {
         if (!is_array($mapping)) {
             continue;
@@ -396,6 +385,83 @@ function etl_run_job(
         }
     }
 
+    return [
+        'name'               => (string)($job['name'] ?? ($job['id'] ?? 'job')),
+        'source_sql'         => (string)($job['source_query'] ?? ''),
+        'target'             => trim((string)($job['target_table'] ?? '')),
+        'schema'             => trim((string)($job['target_schema'] ?? '')) ?: sys_schema(),
+        'load_mode'          => (string)($job['load_mode'] ?? 'full_refresh'),
+        'upsert_key'         => $upsertKey,
+        'incremental_column' => trim((string)($job['incremental_column'] ?? '')),
+        'batch_size'         => max(50, min(5000, (int)($job['batch_size'] ?? 500) ?: 500)),
+        'column_map'         => $columnMap,
+    ];
+}
+
+function etl_validate_target(string $target, string $schema, string $loadMode): ?string
+{
+    if ($target === '' || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $target)) {
+        return 'Invalid or missing target table.';
+    }
+    if ($schema === '' || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $schema)) {
+        return 'Invalid or missing target schema.';
+    }
+    if (!in_array($loadMode, ['full_refresh', 'append', 'upsert'], true)) {
+        return 'Invalid load mode.';
+    }
+    return null;
+}
+
+function etl_compute_new_watermark(array $rows, string $incrementalColumn): ?string
+{
+    if ($incrementalColumn === '' || empty($rows)) {
+        return null;
+    }
+    $max = null;
+    foreach ($rows as $row) {
+        $incrementalValue = $row[$incrementalColumn] ?? null;
+        if ($incrementalValue !== null && ($max === null || etl_watermark_gt($incrementalValue, $max))) {
+            $max = $incrementalValue;
+        }
+    }
+    return $max === null ? null : (string)$max;
+}
+
+function etl_resolve_column_pairs(array $rows, array $columnMap, array $targetColumns): array
+{
+    $sourceColumns = empty($rows) ? [] : array_keys($rows[0]);
+    if (!empty($columnMap)) {
+        $pairs = [];
+        foreach ($columnMap as $source => $targetColumn) {
+            if (in_array($source, $sourceColumns, true) && in_array($targetColumn, $targetColumns, true)) {
+                $pairs[$source] = $targetColumn;
+            }
+        }
+    } else {
+        $matched = array_values(array_intersect($sourceColumns, $targetColumns));
+        $pairs   = array_combine($matched, $matched) ?: [];
+    }
+    return $pairs;
+}
+
+function etl_run_job(
+    \PgSql\Connection $pgConn,
+    array $job,
+    array $connConfig,
+    bool $dryRun = false,
+    ?string $watermark = null
+): array {
+    $options = etl_parse_job($job);
+    $name = $options['name'];
+    $sourceSql = $options['source_sql'];
+    $target = $options['target'];
+    $schema = $options['schema'];
+    $loadMode = $options['load_mode'];
+    $upsertKey = $options['upsert_key'];
+    $incrementalColumn = $options['incremental_column'];
+    $batchSize = $options['batch_size'];
+    $columnMap = $options['column_map'];
+
     $output = ['status' => 'error', 'rows_read' => 0, 'rows_written' => 0, 'error' => null, 'new_watermark' => null];
 
     $driver       = strtolower(trim((string)($connConfig['driver'] ?? 'mysql')));
@@ -405,16 +471,8 @@ function etl_run_job(
         $output['error'] = $error;
         return $output;
     }
-    if ($target === '' || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $target)) {
-        $output['error'] = 'Invalid or missing target table.';
-        return $output;
-    }
-    if ($schema === '' || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $schema)) {
-        $output['error'] = 'Invalid or missing target schema.';
-        return $output;
-    }
-    if (!in_array($loadMode, ['full_refresh', 'append', 'upsert'], true)) {
-        $output['error'] = 'Invalid load mode.';
+    if (($error = etl_validate_target($target, $schema, $loadMode)) !== null) {
+        $output['error'] = $error;
         return $output;
     }
 
@@ -461,17 +519,9 @@ function etl_run_job(
     }
     $output['rows_read'] = count($rows);
 
-    if ($incrementalColumn !== '' && !empty($rows)) {
-        $max = null;
-        foreach ($rows as $row) {
-            $incrementalValue = $row[$incrementalColumn] ?? null;
-            if ($incrementalValue !== null && ($max === null || etl_watermark_gt($incrementalValue, $max))) {
-                $max = $incrementalValue;
-            }
-        }
-        if ($max !== null) {
-            $output['new_watermark'] = (string)$max;
-        }
+    $newWatermark = etl_compute_new_watermark($rows, $incrementalColumn);
+    if ($newWatermark !== null) {
+        $output['new_watermark'] = $newWatermark;
     }
 
     $targetColumns = etl_pg_columns($pgConn, $schema, $target);
@@ -480,18 +530,7 @@ function etl_run_job(
         return $output;
     }
 
-    $sourceColumns = empty($rows) ? [] : array_keys($rows[0]);
-    if (!empty($columnMap)) {
-        $pairs = [];
-        foreach ($columnMap as $source => $targetColumn) {
-            if (in_array($source, $sourceColumns, true) && in_array($targetColumn, $targetColumns, true)) {
-                $pairs[$source] = $targetColumn;
-            }
-        }
-    } else {
-        $matched = array_values(array_intersect($sourceColumns, $targetColumns));
-        $pairs   = array_combine($matched, $matched) ?: [];
-    }
+    $pairs   = etl_resolve_column_pairs($rows, $columnMap, $targetColumns);
     $columns = array_keys($pairs);
     if (empty($columns) && !empty($rows)) {
         $output['error'] = 'No source columns map to the target table columns.';
