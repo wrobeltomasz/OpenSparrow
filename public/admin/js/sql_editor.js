@@ -7,7 +7,7 @@ import { apiFetch } from '../../assets/js/util/api.js';
 import { showStatusPill } from './app.js';
 import { createPageHeader, buildSectionCard, el, mkTable, mkThead, td } from './ui.js';
 
-const WRITE_VERBS = ['INSERT', 'UPDATE', 'DELETE', 'MERGE'];
+const WRITE_VERBS = ['INSERT', 'UPDATE', 'DELETE', 'MERGE', 'WITH'];
 const MAX_ROWS = 500;
 
 export async function renderSqlEditorPage(context) {
@@ -31,7 +31,8 @@ export async function renderSqlEditorPage(context) {
     wrap.appendChild(createPageHeader(
         'SQL Editor',
         'Run a single SQL statement against the database. Only SELECT, WITH, INSERT, UPDATE, DELETE, MERGE, '
-        + 'VALUES, TABLE, EXPLAIN and SHOW are allowed - no DDL (CREATE/ALTER/DROP). Disabled by default.'
+        + 'VALUES, TABLE, EXPLAIN and SHOW are allowed - no DDL (CREATE/ALTER/DROP). EXPLAIN ANALYZE is not allowed. '
+        + 'Disabled by default.'
     ));
 
     const { card: settingsCard, body: settingsBody } = buildSectionCard(
@@ -56,7 +57,7 @@ export async function renderSqlEditorPage(context) {
 
     const { card: editorCard, body: editorBody } = buildSectionCard(
         'Run Statement',
-        'Write one statement. Writes (INSERT/UPDATE/DELETE/MERGE) require the confirmation checkbox below.'
+        'Write one statement. Writes (INSERT/UPDATE/DELETE/MERGE/WITH) require the confirmation checkbox below.'
     );
     wrap.appendChild(editorCard);
 
@@ -75,7 +76,7 @@ export async function renderSqlEditorPage(context) {
     confirmWrite.style.cssText = 'width:16px; height:16px; cursor:pointer;';
 
     confirmRow.appendChild(confirmWrite);
-    confirmRow.appendChild(document.createTextNode('I understand this is a write (INSERT/UPDATE/DELETE/MERGE).'));
+    confirmRow.appendChild(document.createTextNode('I understand this is a write (INSERT/UPDATE/DELETE/MERGE/WITH).'));
     editorBody.appendChild(confirmRow);
 
     const actions = el('div');
@@ -102,6 +103,10 @@ export async function renderSqlEditorPage(context) {
             showStatusPill(runPill, 'Enter a SQL statement.', 'error');
             return;
         }
+        if (containsExplainAnalyze(sql)) {
+            showStatusPill(runPill, 'EXPLAIN ANALYZE is not allowed.', 'error');
+            return;
+        }
         if (WRITE_VERBS.includes(firstKeyword(sql)) && !confirmWrite.checked) {
             showStatusPill(runPill, 'Tick the write confirmation checkbox to run a write statement.', 'error');
             return;
@@ -112,7 +117,7 @@ export async function renderSqlEditorPage(context) {
         try {
             const response = await apiFetch('api.php?action=sql_run', {
                 method: 'POST',
-                body: JSON.stringify({ sql }),
+                body: JSON.stringify({ sql, confirm_write: confirmWrite.checked }),
             });
             const result = await response.json();
             if (!response.ok || result.status !== 'success') {
@@ -143,6 +148,18 @@ function firstKeyword(sql) {
         .replace(/^(?:--[^\n]*(?:\n|$)\s*|\/\*[\s\S]*?\*\/\s*)*/, '');
     const match = cleaned.match(/^[A-Za-z]+/);
     return match ? match[0].toUpperCase() : '';
+}
+
+function containsExplainAnalyze(sql) {
+    if (firstKeyword(sql) !== 'EXPLAIN') return false;
+
+    const cleaned = sql
+        .replace(/^\s+/, '')
+        .replace(/^(?:--[^\n]*(?:\n|$)\s*|\/\*[\s\S]*?\*\/\s*)*/, '');
+    const options = cleaned.match(/^EXPLAIN\s*\(([^)]*)\)/i);
+    if (options) return /\bANALYZE\b/i.test(options[1]);
+
+    return /^EXPLAIN\s+(?:(?:VERBOSE|ANALYZE)\s+)*ANALYZE\b/i.test(cleaned);
 }
 
 function renderResult(host, result) {
