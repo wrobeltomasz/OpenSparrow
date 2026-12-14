@@ -104,6 +104,9 @@ function frontapi_calendar(FrontApiContext $context): never
                         'subtitle' => $subtitleColumn !== ''
                             ? (string)($row[$subtitleColumn . '__display'] ?? $row[$subtitleColumn] ?? '')
                             : '',
+                        'subtitle_type' => $subtitleColumn !== ''
+                            ? ($tableConfig['columns'][$subtitleColumn]['type'] ?? '')
+                            : '',
                         'date' => substr($rawDate, 0, 10),
                         'time' => $hasTime ? substr($rawDate, 11, 5) : '',
                         'allDay' => !$hasTime,

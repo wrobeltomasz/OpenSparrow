@@ -5,12 +5,15 @@
 
 import { I18n } from './i18n.js';
 import { apiJson as apiFetch } from './util/api.js';
+import { formatDisplayValue } from './util/format-value.js';
 
 const containerElement = document.getElementById('printContainer');
 
-function substitute(text, row) {
+function substitute(text, row, columns = {}) {
     return String(text ?? '').replace(/\{([a-zA-Z_][a-zA-Z0-9_ ]*)\}/g, (match, key) =>
-        row && Object.prototype.hasOwnProperty.call(row, key) ? String(row[key] ?? '') : match);
+        row && Object.prototype.hasOwnProperty.call(row, key)
+            ? formatDisplayValue(row[key], columns[key])
+            : match);
 }
 
 function readParametersFromLocation() {
@@ -117,14 +120,14 @@ function renderBlock(block, rows, columns) {
         const level = Math.min(3, Math.max(1, parseInt(block.level, 10) || 1));
         const headingElement = document.createElement(`h${level}`);
         headingElement.className = 'pr-block-header';
-        headingElement.textContent = substitute(block.text, firstRow);
+        headingElement.textContent = substitute(block.text, firstRow, columns);
         return headingElement;
     }
 
     if (block.type === 'text') {
         const paragraph = document.createElement('p');
         paragraph.className = 'pr-block-text';
-        paragraph.textContent = substitute(block.text, firstRow);
+        paragraph.textContent = substitute(block.text, firstRow, columns);
         return paragraph;
     }
 
@@ -161,7 +164,7 @@ function renderBlock(block, rows, columns) {
             const tr = document.createElement('tr');
             cols.forEach(column => {
                 const td = document.createElement('td');
-                td.textContent = row[column.name] ?? '';
+                td.textContent = formatDisplayValue(row[column.name], columns[column.name]);
                 if (column.align && column.align !== 'left') td.style.textAlign = column.align;
                 tr.appendChild(td);
             });

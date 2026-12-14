@@ -3,6 +3,8 @@
 // Copyright (C) 2024-2026 OpenSparrow Contributors
 // Licensed under LGPL v3. See COPYING.LESSER file for details.
 
+import { formatDisplayValue } from './format-value.js';
+
 const TOOLTIP_ID = 'record-tooltip';
 const TOOLTIP_STYLE = 'position:absolute;display:none;background:var(--panel);border:1px solid var(--border);'
     + 'padding:12px;border-radius:6px;box-shadow:0 5px 15px rgba(0,0,0,0.2);font-size:13px;'
@@ -45,7 +47,7 @@ export function rowsFromRecord(rowData = {}, columns = {}) {
         const color = (columnConfig.type || '').toLowerCase() === 'enum'
             ? (columnConfig.enum_colors?.[String(value)] ?? null)
             : null;
-        rows.push({ label, value: String(value), color });
+        rows.push({ label, value: formatDisplayValue(value, columnConfig), color });
     }
     return rows;
 }

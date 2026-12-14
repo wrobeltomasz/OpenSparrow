@@ -7,6 +7,7 @@ import { apiFetch } from './util/api.js';
 import { showRecordTooltip, hideRecordTooltip, rowsFromRecord } from './util/record-tooltip.js';
 import { enablePointerDrag, registerDropTarget } from './util/touch-dnd.js';
 import { showToast } from './toast.js';
+import { formatDisplayValue } from './util/format-value.js';
 
 let _i18nBundle = {};
 async function fetchI18n() {
@@ -322,7 +323,7 @@ function buildCard(card, laneColor) {
             const dt = document.createElement('dt');
             dt.textContent = field.label;
             const dd = document.createElement('dd');
-            dd.textContent = field.value;
+            dd.textContent = formatDisplayValue(field.value, { type: field.type });
             fields.appendChild(dt);
             fields.appendChild(dd);
         });

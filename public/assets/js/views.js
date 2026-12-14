@@ -8,6 +8,7 @@ import { I18n } from './i18n.js';
 import { apiJson as apiFetch } from './util/api.js';
 import { escHtml } from './util/esc.js';
 import { buildXlsxBlob, downloadBlob } from './export_xlsx.js';
+import { formatDisplayValue } from './util/format-value.js';
 
 function applyColorRules(rawValue, rules) {
     if (!Array.isArray(rules) || rules.length === 0) return null;
@@ -652,15 +653,16 @@ function renderView(data) {
                 const columnConfig = columns[key];
                 const rules  = columnConfig?.color_rules ?? [];
                 const color  = applyColorRules(rawVal, rules);
+                const displayVal = formatDisplayValue(rawVal, columnConfig);
 
                 if (color) {
                     const chip = document.createElement('span');
                     chip.className        = 'vw-value-chip';
                     chip.style.background = color;
-                    chip.textContent      = rawVal ?? '';
+                    chip.textContent      = displayVal;
                     td.appendChild(chip);
                 } else {
-                    td.textContent = rawVal ?? '';
+                    td.textContent = displayVal;
                 }
                 tr.appendChild(td);
             });
@@ -704,7 +706,8 @@ function renderView(data) {
 
             const labelSpan = document.createElement('span');
             labelSpan.className   = 'vw-group-label';
-            labelSpan.textContent = `${columnDisplayName(viewGroupBy)}: ${groupKey === '' ? '—' : groupKey}`;
+            const groupLabel = groupKey === '' ? '—' : formatDisplayValue(groupKey, columns[viewGroupBy]);
+            labelSpan.textContent = `${columnDisplayName(viewGroupBy)}: ${groupLabel}`;
 
             const countSpan = document.createElement('span');
             countSpan.className   = 'vw-group-count';
@@ -851,17 +854,19 @@ function buildLevelTable(data) {
         keys.forEach(key => {
             const td     = document.createElement('td');
             const rawVal = row[key];
-            const rules  = columns[key]?.color_rules ?? [];
+            const columnConfig = columns[key];
+            const rules  = columnConfig?.color_rules ?? [];
             const color  = applyColorRules(rawVal, rules);
+            const displayVal = formatDisplayValue(rawVal, columnConfig);
 
             if (color) {
                 const chip = document.createElement('span');
                 chip.className        = 'vw-value-chip';
                 chip.style.background = color;
-                chip.textContent      = rawVal ?? '';
+                chip.textContent      = displayVal;
                 td.appendChild(chip);
             } else {
-                td.textContent = rawVal ?? '';
+                td.textContent = displayVal;
             }
             tr.appendChild(td);
         });

@@ -147,6 +147,21 @@ final class ViewsController
         $rows = pg_fetch_all($queryResult) ?: [];
         pg_free_result($queryResult);
 
+        $displayColumns = $config['columns'] ?? [];
+        $liveColumns    = $this->viewColumns($conn, $schemaName, (string) $viewName);
+        $columns        = [];
+        foreach ($liveColumns as $columnName => $columnInfo) {
+            $columns[$columnName] = is_array($displayColumns[$columnName] ?? null)
+                ? $displayColumns[$columnName]
+                : [];
+            $columns[$columnName]['data_type'] = $columnInfo['data_type'];
+        }
+        foreach ($displayColumns as $columnName => $columnEntry) {
+            if (!isset($columns[$columnName])) {
+                $columns[$columnName] = $columnEntry;
+            }
+        }
+
         echo json_encode([
             'status'       => 'ok',
             'view'         => $viewName,
@@ -156,7 +171,7 @@ final class ViewsController
             'group_by'     => $groupBy,
             'drill_enabled' => !empty($config['drill_down']['enabled']),
             'rows'         => $rows,
-            'columns'      => $config['columns'] ?? [],
+            'columns'      => $columns,
             'drill_down'   => $config['drill_down'] ?? ['enabled' => false, 'levels' => []],
             'group_rows'   => $config['group_rows'] ?? '',
             'icon'         => $config['icon'] ?? '',

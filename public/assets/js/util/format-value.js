@@ -5,18 +5,33 @@
 
 import { I18n } from '../i18n.js';
 
+export function isBooleanColumnType(columnType) {
+    return String(columnType ?? '').toLowerCase().includes('bool');
+}
+
+function isTruthyBool(value) {
+    return value === true || value === 1 || value === 't' || value === 'true';
+}
+
 export function formatBoolean(value) {
-    const boolValue = value === true || value === 't' || value === 'true';
-    return boolValue
+    if (value === null || value === undefined || value === '') return '';
+    return isTruthyBool(value)
         ? I18n.t('common.boolean.true', {}, null) || 'Yes'
         : I18n.t('common.boolean.false', {}, null) || 'No';
 }
 
 export function formatCellValue(value, columnType) {
-    if (columnType === 'boolean') {
+    if (isBooleanColumnType(columnType)) {
         return formatBoolean(value);
     }
     return String(value);
+}
+
+export function formatDisplayValue(value, columnConfig = {}) {
+    if (isBooleanColumnType(columnConfig.type ?? columnConfig.data_type)) {
+        return formatBoolean(value);
+    }
+    return String(value ?? '');
 }
 
 export function formatDateTime(iso) {

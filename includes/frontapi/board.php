@@ -165,7 +165,11 @@ function frontapi_board(FrontApiContext $context): never
             if ($value === null || $value === '') {
                 continue;
             }
-            $fields[] = ['label' => $label, 'value' => $value];
+            $fields[] = [
+                'label' => $label,
+                'value' => $value,
+                'type'  => $tableConfig['columns'][$column]['type'] ?? '',
+            ];
         }
         $cards[] = [
             'id'      => $row[$idColumn],

@@ -7,6 +7,7 @@ import { apiFetch } from './util/api.js';
 import { showRecordTooltip, hideRecordTooltip, rowsFromRecord } from './util/record-tooltip.js';
 import { enablePointerDrag, registerDropTarget } from './util/touch-dnd.js';
 import { showToast } from './toast.js';
+import { formatDisplayValue } from './util/format-value.js';
 
 let _i18nBundle = {};
 async function fetchI18n() {
@@ -341,7 +342,7 @@ function buildEventChip(event, options = {}) {
     if (!options.showTime && event.subtitle) {
         const subSpan = document.createElement('span');
         subSpan.className = 'calendar-event-sub';
-        subSpan.textContent = ' · ' + event.subtitle;
+        subSpan.textContent = ' · ' + formatDisplayValue(event.subtitle, { type: event.subtitle_type });
         chip.appendChild(subSpan);
     }
 

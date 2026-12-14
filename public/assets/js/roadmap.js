@@ -6,6 +6,7 @@
 import { apiFetch } from './util/api.js';
 import { I18n } from './i18n.js';
 import { showRecordTooltip, hideRecordTooltip, rowsFromRecord } from './util/record-tooltip.js';
+import { formatDisplayValue } from './util/format-value.js';
 
 const monthCount = 12;
 const rowHeight = 44;
@@ -204,7 +205,7 @@ function attachRecordTooltip(anchor, row) {
         const columns = appSchema?.tables?.[roadmapData.table]?.columns || {};
         const rows = row.rowData
             ? rowsFromRecord(row.rowData, columns)
-            : (Array.isArray(row.fields) ? row.fields.map(field => ({ label: field.label, value: field.value, color: null })) : []);
+            : (Array.isArray(row.fields) ? row.fields.map(field => ({ label: field.label, value: formatDisplayValue(field.value, { type: field.type }), color: null })) : []);
         showRecordTooltip(anchor, { title: row.title, rows });
     });
     anchor.addEventListener('mouseleave', hideRecordTooltip);

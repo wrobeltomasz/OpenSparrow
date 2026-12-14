@@ -179,7 +179,11 @@ function frontapi_roadmap(FrontApiContext $context): never
             if ($value === null || $value === '') {
                 continue;
             }
-            $fields[] = ['label' => $label, 'value' => (string)$value];
+            $fields[] = [
+                'label' => $label,
+                'value' => (string) $value,
+                'type'  => $tableConfig['columns'][$column]['type'] ?? '',
+            ];
         }
 
         $categoryValue = '';

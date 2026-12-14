@@ -93,7 +93,7 @@ final class RecordSnapshotService
             return '';
         }
         if (is_bool($value)) {
-            return $value ? 'true' : 'false';
+            return $value ? \t('common.boolean.true') : \t('common.boolean.false');
         }
         if (is_array($value)) {
             return (string) json_encode($value, JSON_UNESCAPED_UNICODE);

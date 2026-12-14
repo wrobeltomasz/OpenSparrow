@@ -293,6 +293,22 @@ final class PrintController
         throw ResponseException::encoded(['status' => 'ok', 'view' => $viewName, 'columns' => $columns]);
     }
 
+    private function viewColumnTypes(string $schemaName, string $viewName): array
+    {
+        $conn = $this->context->connection();
+        $sql  = 'SELECT column_name, data_type FROM information_schema.columns '
+            . 'WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position';
+        $queryResult = @pg_query_params($conn, $sql, [$schemaName, $viewName]);
+        $columns = [];
+        if ($queryResult) {
+            while ($columnRow = pg_fetch_assoc($queryResult)) {
+                $columns[$columnRow['column_name']] = $columnRow['data_type'];
+            }
+            pg_free_result($queryResult);
+        }
+        return $columns;
+    }
+
     private function printData(): void
     {
         $request   = $this->context->request();
@@ -314,6 +330,12 @@ final class PrintController
             $conn       = $this->context->connection();
             $schemaName = $views[$viewName]['schema'] ?? sys_schema();
             $viewColumns = $views[$viewName]['columns'] ?? [];
+            $columnTypes = $this->viewColumnTypes($schemaName, (string) $viewName);
+            foreach ($viewColumns as $columnName => $columnEntry) {
+                if (is_array($columnEntry)) {
+                    $viewColumns[$columnName]['data_type'] = $columnTypes[$columnName] ?? '';
+                }
+            }
 
             $where           = [];
             $sqlParameters     = [];

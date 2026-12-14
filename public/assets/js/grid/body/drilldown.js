@@ -6,6 +6,7 @@
 import { state } from '../state.js';
 import { I18n } from '../../i18n.js';
 import { showRecordTooltip, hideRecordTooltip, rowsFromRecord } from '../../util/record-tooltip.js';
+import { formatDisplayValue } from '../../util/format-value.js';
 
 export function buildExpandButton(row, schema, tr) {
     const tdExpand = document.createElement('td');
@@ -89,7 +90,10 @@ async function buildSubtableBlock(sub, row, schema) {
             data.rows.forEach(childRow => {
                 const li = document.createElement('li');
                 const textSpan = document.createElement('span');
-                const summary = columns.map(columnName => childRow[columnName + '__display'] ?? childRow[columnName] ?? '').join(' - ') || I18n.t('grid.drilldown_no_title');
+                const summary = columns.map(columnName => {
+                    const rawValue = childRow[columnName + '__display'] ?? childRow[columnName] ?? '';
+                    return formatDisplayValue(rawValue, subColumns[columnName] ?? {});
+                }).join(' - ') || I18n.t('grid.drilldown_no_title');
                 textSpan.textContent = summary;
                 const badge = document.createElement('span');
                 badge.className = 'badge';
