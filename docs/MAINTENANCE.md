@@ -2501,6 +2501,33 @@ below are binding.
   deliberately does not offer jsonb — add it only with a round of manual
   verification of its create-table DDL path.
 
+## RAG model providers: Ollama + LM Studio (2026-12)
+
+The RAG answer path talks to a model server through a single dispatcher,
+`includes/rag_provider.php`. A `provider` key in the `rag` config selects the
+wire protocol — `ollama` (default; `/api/generate`, `/api/tags`, `/api/version`)
+or `lmstudio` (OpenAI-compatible; `/v1/chat/completions`, `/v1/models`). Binding
+rules:
+
+- **The provider is a `rag` config setting, not an env var** — the four-place env
+  registration does not apply. `OLLAMA_URL`/`OLLAMA_MODEL` remain the default
+  endpoint/model for a fresh install; the stored `ollama_url`/`ollama_model`
+  keys are generic "endpoint/model" fields reused by every provider (additive,
+  defaulted — a config row saved before this change has no `provider` key and is
+  read as `ollama`).
+- **`provider` is whitelisted server-side** in `rag_settings_save`
+  (`'ollama'`/`'lmstudio'` only); the UI radio is UX only.
+- **The external wire contract never changes** — the browser still receives NDJSON
+  (`meta`/`delta`/`done`) from `RagStreamWriter`; `rag_generate[_stream]` parse the
+  provider's response (JSON or SSE) and feed the same `onDelta` callback.
+- **Leak rules apply to the LM Studio client as they do to Ollama** — provider
+  error text goes to `error_log`, the client gets a generic message; `total_ms`
+  for LM Studio is wall-clock (`hrtime`), since `/v1/chat/completions` has no
+  `total_duration`.
+- **Admin model listing** (`rag_ollama_check`) dispatches to
+  `rag_list_models(provider, url, ssl, key)` — the action name is unchanged, so
+  the hand-kept `$postActions`/`AdminApiGuardsTest` lists are untouched.
+
 ## Where binding rules live
 
 This document is the authoritative, version-controlled home for binding UI and

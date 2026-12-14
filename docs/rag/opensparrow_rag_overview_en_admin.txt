@@ -201,12 +201,14 @@ Centrum AI:
     to plain text before uploading
   - File list: name, size, tags, date; delete, retag, search by name or tag
   - Statistics: total files and tokens, per-file token counts, query history
-  - Configure Ollama (URL, model) and test retrieval-augmented queries directly.
-    URL is either a local instance (default http://localhost:11434) or Ollama
-    Cloud (https://api.ollama.com) for the hosted/paid tier
-  - Optional Ollama Cloud API key (password field) for the paid Ollama Cloud tier;
-    stored encrypted at rest, sent as a Bearer token — the settings screen never
-    shows the key back, only whether one is configured, with a button to clear it
+  - Configure the model provider (Ollama or LM Studio) plus URL/model, and test
+    retrieval-augmented queries directly. The URL is a local Ollama instance
+    (default http://localhost:11434), Ollama Cloud (https://api.ollama.com) for the
+    hosted/paid tier, or the LM Studio OpenAI-compatible base (http://localhost:1234/v1)
+  - Optional API key (password field) for the paid Ollama Cloud tier or an
+    authenticated endpoint; stored encrypted at rest, sent as a Bearer token — the
+    settings screen never shows the key back, only whether one is configured, with
+    a button to clear it
   - Retrieval uses PostgreSQL full-text search; tag filtering narrows the search
   - Answers are grounded: the model may use only the retrieved context (documents
     and, on frontend pages, the visible grid data) and is barred from its own
@@ -546,8 +548,8 @@ Read and written through includes/config_store.php — never as files.
                   have no menu entry and no grid — and are granted automatically
                   along with the table whose subtable they are, transitively. Admins
                   are never restricted.
-  rag           — Ollama URL, model, max context files, file size limit, timeout,
-                  encrypted Ollama Cloud API key (ollama_api_key_enc)
+  rag           — provider (ollama|lmstudio), endpoint URL, model, max context files,
+                  file size limit, timeout, encrypted API key (ollama_api_key_enc)
   etl           — external source connection and import job definitions
   etl_flows     — ordered chains ("flows") of existing ETL job ids, run
                   sequentially, stopping on the first step failure

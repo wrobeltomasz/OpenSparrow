@@ -95,3 +95,5 @@ All variables are optional and are read by `includes/config.php` on every reques
 | `RAG_RATE_LIMIT_PER_MIN` | `10` | RAG queries allowed per user per minute; `0` disables this limit. |
 | `RAG_MAX_CONCURRENT` | `2` | Maximum simultaneously running RAG answer generations. |
 | `RAG_PAGE_CONTEXT_MAX_CHARS` | `12000` | Maximum characters of current-page context sent with a RAG query; `0` disables page context. |
+
+The active model provider (Ollama or LM Studio) is a `rag` config setting, not an env var: set it in **AI → Centrum AI → Global Settings → Model Provider**. When **LM Studio** is selected, the endpoint URL points at the LM Studio OpenAI-compatible base (e.g. `http://localhost:1234/v1`) and the app calls `/v1/chat/completions` and `/v1/models`; `OLLAMA_URL`/`OLLAMA_MODEL` still supply the default endpoint/model for a fresh install, and the stored `ollama_url`/`ollama_model` keys are reused as the generic endpoint/model for whichever provider is active.

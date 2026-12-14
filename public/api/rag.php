@@ -16,6 +16,7 @@ require_once __DIR__ . '/../../includes/bootstrap.php';
 os_api_bootstrap(['connect' => false]);
 
 require_once __DIR__ . '/../../includes/rag_helpers.php';
+require_once __DIR__ . '/../../includes/rag_provider.php';
 require_once __DIR__ . '/../../includes/rag_throttle.php';
 
 $controller = new RagController(os_boot_app());

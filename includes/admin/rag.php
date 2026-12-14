@@ -259,6 +259,7 @@ function admin_rag(AdminApiContext $context): void
         require_not_demo();
         try {
             $body             = json_decode(file_get_contents('php://input'), true) ?? [];
+            $provider         = (string) ($body['provider'] ?? 'ollama') === 'lmstudio' ? 'lmstudio' : 'ollama';
             $ollamaUrl        = trim((string) ($body['ollama_url'] ?? ''));
             $model            = trim((string) ($body['ollama_model'] ?? ''));
             $maxContextFiles           = max(1, min(20, (int) ($body['max_context_files'] ?? 3)));
@@ -291,6 +292,7 @@ function admin_rag(AdminApiContext $context): void
             $existingConfig = config_get('rag') ?? [];
 
             $config = array_merge($existingConfig, [
+            'provider'             => $provider,
             'ollama_url'           => $ollamaUrl,
             'ollama_model'         => $model,
             'max_context_files'    => $maxContextFiles,
@@ -451,6 +453,7 @@ function admin_rag(AdminApiContext $context): void
         try {
             require_once __DIR__ . '/../../includes/db.php';
             require_once __DIR__ . '/../../includes/rag_helpers.php';
+            require_once __DIR__ . '/../../includes/rag_provider.php';
             $body     = json_decode(file_get_contents('php://input'), true) ?? [];
             $query    = trim((string) ($body['query'] ?? ''));
             $tags     = array_values(array_filter(
@@ -477,15 +480,7 @@ function admin_rag(AdminApiContext $context): void
                 'total_ms' => 0,
                 ];
             } else {
-                require_once __DIR__ . '/../crypto.php';
-                $ollamaResult = rag_call_ollama(
-                    (string) $config['ollama_url'],
-                    (string) $config['ollama_model'],
-                    $prompt,
-                    (int) ($config['ollama_timeout'] ?? 120),
-                    (bool) ($config['ollama_ssl_verify'] ?? true),
-                    secret_decrypt((string) ($config['ollama_api_key_enc'] ?? ''))
-                );
+                $ollamaResult = rag_generate($config, $prompt);
             }
 
             $sources = array_map(fn($file) => [
@@ -510,80 +505,26 @@ function admin_rag(AdminApiContext $context): void
     if ($action === 'rag_ollama_check') {
         try {
             require_once __DIR__ . '/../../includes/rag_helpers.php';
+            require_once __DIR__ . '/../../includes/rag_provider.php';
             require_once __DIR__ . '/../crypto.php';
             $body      = json_decode(file_get_contents('php://input'), true) ?? [];
             $config       = rag_config();
+            $provider = (string) ($body['provider'] ?? $config['provider'] ?? 'ollama') === 'lmstudio'
+                ? 'lmstudio'
+                : 'ollama';
             $ollamaUrl = trim((string) ($body['ollama_url'] ?? $config['ollama_url'] ?? 'http://localhost:11434'));
             $sslVerify = isset($body['ssl_verify'])
             ? (bool) $body['ssl_verify']
             : (bool) ($config['ollama_ssl_verify'] ?? true);
             $apiKey    = secret_decrypt((string) ($config['ollama_api_key_enc'] ?? ''));
-            $authenticationHeaders = ($apiKey !== null && $apiKey !== '') ? ['Authorization: Bearer ' . $apiKey] : [];
 
             if ($ollamaUrl === '') {
-                throw new AdminApiMessage('ollama_url is required.');
-            }
-            if (!function_exists('curl_init')) {
-                throw new AdminApiMessage('cURL extension required.');
+                throw new AdminApiMessage('Endpoint URL is required.');
             }
 
-            $tagsUrl = rtrim($ollamaUrl, '/') . '/api/tags';
-            $curlHandle      = curl_init($tagsUrl);
-            if ($curlHandle === false) {
-                throw new AdminApiMessage('Failed to initialize cURL.');
-            }
-            curl_setopt_array($curlHandle, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => HTTP_CLIENT_TIMEOUT,
-            CURLOPT_CONNECTTIMEOUT => HTTP_CLIENT_CONNECT_TIMEOUT,
-            CURLOPT_SSL_VERIFYPEER => $sslVerify,
-            CURLOPT_SSL_VERIFYHOST => $sslVerify ? 2 : 0,
-            CURLOPT_HTTPHEADER     => $authenticationHeaders,
-            ]);
-            $response = curl_exec($curlHandle);
-            $httpCode = (int) curl_getinfo($curlHandle, CURLINFO_HTTP_CODE);
-            $curlError  = curl_error($curlHandle);
+            $result = rag_list_models($provider, $ollamaUrl, $sslVerify, $apiKey);
 
-            if ($response === false || $response === '') {
-                throw new AdminApiMessage('Cannot reach Ollama: ' . ($curlError ?: 'no response'));
-            }
-            if ($httpCode !== 200) {
-                throw new AdminApiMessage('Ollama returned HTTP ' . $httpCode . '.');
-            }
-
-            $data = json_decode($response, true);
-            if (!is_array($data)) {
-                throw new AdminApiMessage('Unexpected response from Ollama.');
-            }
-
-            $models = [];
-            foreach ($data['models'] ?? [] as $model) {
-                $models[] = [
-                'name'     => (string) ($model['name'] ?? ''),
-                'size'     => (int)    ($model['size'] ?? 0),
-                'modified' => (string) ($model['modified_at'] ?? $model['modified'] ?? ''),
-                ];
-            }
-
-            $version = '';
-            $versionCurlHandle = curl_init(rtrim($ollamaUrl, '/') . '/api/version');
-            if ($versionCurlHandle !== false) {
-                curl_setopt_array($versionCurlHandle, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => HTTP_CLIENT_TIMEOUT,
-                CURLOPT_CONNECTTIMEOUT => HTTP_CLIENT_CONNECT_TIMEOUT,
-                CURLOPT_SSL_VERIFYPEER => $sslVerify,
-                CURLOPT_SSL_VERIFYHOST => $sslVerify ? 2 : 0,
-                CURLOPT_HTTPHEADER     => $authenticationHeaders,
-                ]);
-                $versionResponse = curl_exec($versionCurlHandle);
-                if ($versionResponse !== false) {
-                    $versionData = json_decode($versionResponse, true);
-                    $version = (string) ($versionData['version'] ?? '');
-                }
-            }
-
-            echo json_encode(['status' => 'success', 'models' => $models, 'version' => $version]);
+            echo json_encode(['status' => 'success', 'models' => $result['models'], 'version' => $result['version']]);
         } catch (ControlFlowException $signal) {
             throw $signal;
         } catch (Throwable $exception) {

@@ -686,14 +686,43 @@ function ragBuildSettingsTab(panel) {
     cmtBody.appendChild(cmtLimitWrap);
 
     const { card: connCard, body: connBody } = ragCard(
-        'Ollama Connection',
-        'Configure the local Ollama instance. Run "ollama serve" to start it.'
+        'Model Provider',
+        'Choose the model server: Ollama (local or cloud) or LM Studio (local OpenAI-compatible server).'
     );
     panel.appendChild(connCard);
 
+    const providerRow = document.createElement('div');
+    providerRow.style.cssText = 'display:flex;gap:20px;align-items:center;margin-bottom:16px;';
+
+    const providerOllamaLabel = document.createElement('label');
+    providerOllamaLabel.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;';
+    const providerOllamaRadio = document.createElement('input');
+    providerOllamaRadio.type = 'radio';
+    providerOllamaRadio.name = 'rag-provider';
+    providerOllamaRadio.value = 'ollama';
+    providerOllamaRadio.checked = true;
+    providerOllamaLabel.appendChild(providerOllamaRadio);
+    providerOllamaLabel.appendChild(document.createTextNode('Ollama'));
+    providerRow.appendChild(providerOllamaLabel);
+
+    const providerLmStudioLabel = document.createElement('label');
+    providerLmStudioLabel.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;';
+    const providerLmStudioRadio = document.createElement('input');
+    providerLmStudioRadio.type = 'radio';
+    providerLmStudioRadio.name = 'rag-provider';
+    providerLmStudioRadio.value = 'lmstudio';
+    providerLmStudioLabel.appendChild(providerLmStudioRadio);
+    providerLmStudioLabel.appendChild(document.createTextNode('LM Studio'));
+    providerRow.appendChild(providerLmStudioLabel);
+    connBody.appendChild(providerRow);
+
+    function currentProvider() {
+        return providerLmStudioRadio.checked ? 'lmstudio' : 'ollama';
+    }
+
     const urlLabel = document.createElement('label');
     urlLabel.htmlFor = 'rag-ollama-url';
-    urlLabel.textContent = 'Ollama URL';
+    urlLabel.textContent = 'Endpoint URL';
     urlLabel.className = 'adm-field-label';
 
     const urlRow = document.createElement('div');
@@ -702,8 +731,14 @@ function ragBuildSettingsTab(panel) {
     const urlInput = document.createElement('input');
     urlInput.type        = 'text';
     urlInput.id          = 'rag-ollama-url';
-    urlInput.placeholder = 'http://localhost:11434';
     urlInput.className = 'adm-input flex-1';
+
+    function updateUrlPlaceholder() {
+        urlInput.placeholder = currentProvider() === 'lmstudio' ? 'http://localhost:1234/v1' : 'http://localhost:11434';
+    }
+    providerOllamaRadio.addEventListener('change', updateUrlPlaceholder);
+    providerLmStudioRadio.addEventListener('change', updateUrlPlaceholder);
+    updateUrlPlaceholder();
 
     const checkButton = document.createElement('button');
     checkButton.type      = 'button';
@@ -797,7 +832,7 @@ function ragBuildSettingsTab(panel) {
 
     const apiKeyLabel = document.createElement('label');
     apiKeyLabel.htmlFor = 'rag-ollama-api-key';
-    apiKeyLabel.textContent = 'Ollama Cloud API key';
+    apiKeyLabel.textContent = 'API key (optional)';
     apiKeyLabel.className = 'adm-field-label';
 
     const apiKeyRow = document.createElement('div');
@@ -1021,7 +1056,7 @@ function ragBuildSettingsTab(panel) {
         try {
             const response  = await apiFetch('api.php?action=rag_ollama_check', {
                 method: 'POST',
-                body: JSON.stringify({ ollama_url: url, ssl_verify: sslCheckbox.checked }),
+                body: JSON.stringify({ ollama_url: url, ssl_verify: sslCheckbox.checked, provider: currentProvider() }),
             });
             const data = await response.json();
 
@@ -1057,7 +1092,9 @@ function ragBuildSettingsTab(panel) {
             const data = await response.json();
             if (data.status === 'success' && data.settings) {
                 const settings = data.settings;
+                if (settings.provider === 'lmstudio') { providerLmStudioRadio.checked = true; } else { providerOllamaRadio.checked = true; }
                 if (settings.ollama_url)        urlInput.value         = settings.ollama_url;
+                updateUrlPlaceholder();
                 if (settings.ollama_model)      modelManualInput.value = settings.ollama_model;
                 if (settings.max_context_files) ctxInput.value         = settings.max_context_files;
                 if (settings.max_file_size_mb)  sizeInput.value        = settings.max_file_size_mb;
@@ -1090,6 +1127,7 @@ function ragBuildSettingsTab(panel) {
             : (modelSelect.value.trim());
 
         const payload = {
+            provider:            currentProvider(),
             ollama_url:          urlInput.value.trim(),
             ollama_model:        modelValue,
             max_context_files:   parseInt(ctxInput.value, 10) || 3,

@@ -16,6 +16,7 @@ function rag_config(): array
         return $config;
     }
     $defaults = [
+        'provider'             => 'ollama',
         'ollama_url'           => get_env('OLLAMA_URL', 'http://localhost:11434'),
         'ollama_model'         => get_env('OLLAMA_MODEL', 'llama3'),
         'max_context_files'    => 3,

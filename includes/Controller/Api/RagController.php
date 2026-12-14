@@ -250,14 +250,7 @@ final class RagController
                 );
             }
 
-            $result = rag_call_ollama(
-                (string) $config['ollama_url'],
-                (string) $config['ollama_model'],
-                $prompt,
-                (int) ($config['ollama_timeout'] ?? 120),
-                (bool) ($config['ollama_ssl_verify'] ?? true),
-                secret_decrypt((string) ($config['ollama_api_key_enc'] ?? ''))
-            );
+            $result = rag_generate($config, $prompt);
 
             $seen    = [];
             $sources = [];
@@ -318,13 +311,9 @@ final class RagController
         $writer->emitMeta($files, $tagFallback);
 
         try {
-            $result = rag_call_ollama_stream(
-                (string) $config['ollama_url'],
-                (string) $config['ollama_model'],
+            $result = rag_generate_stream(
+                $config,
                 $prompt,
-                (int) ($config['ollama_timeout'] ?? 120),
-                (bool) ($config['ollama_ssl_verify'] ?? true),
-                secret_decrypt((string) ($config['ollama_api_key_enc'] ?? '')),
                 static function (string $delta) use ($writer): void {
                     $writer->emitDelta($delta);
                 }

@@ -680,10 +680,13 @@ Click **History** on any rule to see the last 100 execution logs. Each row shows
 Local knowledge base powered by Ollama. Upload .txt documents and query them with AI-generated answers grounded in your data.
 
 - **Upload Documents:** Navigate to **Admin → Centrum AI → Documents**. Upload .txt files, tag them by topic (e.g. *legal*, *faq*), and optionally assign a language. Documents are stored in `spw_rag_files` and indexed for full-text search. Uploads are validated server-side: UTF-8 encoding is required and files that look binary are rejected. When chunking is enabled (Settings), the text is split into overlapping chunks at upload; *Re-chunk* (one document) and *Re-chunk All* rebuild that index after you change the splitting rules, and *Preview* opens the stored content in a read-only modal.
-- **Configure Ollama:** Go to **Settings tab**. Choose your Ollama setup: 
+- **Configure the model provider:** Go to **Settings tab** and choose the server under **Model Provider**:
 
-  - **Local Ollama:** URL `http://localhost:11434` (default). Pull and run models on your machine.
-  - **Ollama Cloud:** URL `https://api.ollama.com`. Requires an API key from your Ollama Cloud account. Paste it in the API Key field. Select a model from the list. Click **Test & load models** to verify connection and display available models.
+  - **Ollama (local):** URL `http://localhost:11434` (default). Pull and run models on your machine.
+  - **Ollama (cloud):** URL `https://api.ollama.com`. Requires an API key from your Ollama Cloud account. Paste it in the API Key field.
+  - **LM Studio (local):** URL `http://localhost:1234/v1` — the OpenAI-compatible base of your locally running LM Studio server. Models are loaded in the LM Studio app, not pulled from a CLI.
+
+  After choosing a provider, select a model from the list and click **Test & load models** to verify the connection and display available models.
 - **Test Queries:** Use the **Test tab** to send questions against your knowledge base. Optionally filter by tag or select a response language. The result shows the generated answer and which documents were matched.
 - **Frontend Chat toggle:** In the **Settings tab**, the **Frontend Chat** switch enables or disables the Chatbot feature for users. When disabled, the "Chatbot" entry in the avatar menu and the floating chat bubble are hidden on every page and `api/rag.php?action=query` answers `403` — the document list and the admin Test/Statistics tabs keep working. Use it as a maintenance switch while Ollama is being set up.
 - **Statistics:** View query history, token counts, and response times in the **Statistics tab**. Track Ollama performance and document relevance over time.

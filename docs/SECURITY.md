@@ -52,8 +52,9 @@ audits are not repeated from scratch.
   hardening `php.ini`, disable `system`/`passthru`/`shell_exec`/`proc_open` but keep
   `exec`, or accept losing the manual-run buttons.
 - **SSRF surface is admin-gated** — all outbound `curl_exec` targets (Ollama in
-  `includes/rag_helpers.php`, workflow webhooks in `includes/automations.php`,
-  connection tests in `includes/admin/rag.php`) come from admin-controlled config.
+  `includes/rag_helpers.php`, LM Studio in `includes/rag_provider.php`, workflow
+  webhooks in `includes/automations.php`, connection tests in
+  `includes/admin/rag.php`) come from admin-controlled config.
   **Condition:** if webhook/URL fields ever become editor-editable, add URL
   validation (block loopback/private ranges) in the same PR.
 - **Log monitoring is an infrastructure task** — the app writes everything needed
