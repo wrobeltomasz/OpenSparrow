@@ -55,7 +55,7 @@
   overflow-y: auto;
   flex-grow: 1;
   min-height: 0;
-  max-height: calc(100vh - var(--header-h) - 50px);
+  max-height: calc(100vh - var(--header-h) - 64px);
 }
 
 .vw-table-wrap thead th {

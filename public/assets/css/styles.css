@@ -767,7 +767,7 @@ main {
   overflow-x: auto;
   overflow-y: auto;
   flex-grow: 1;
-  max-height: calc(100vh - var(--header-h) - 50px);
+  max-height: calc(100vh - var(--header-h) - 64px);
 }
 
 table {
@@ -4071,7 +4071,7 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
   overflow-x: auto;
   overflow-y: auto;
   flex-grow: 1;
-  max-height: calc(100vh - var(--header-h) - 50px);
+  max-height: calc(100vh - var(--header-h) - 128px);
 }
 #filesGrid th[data-sort] { cursor: pointer; }
 

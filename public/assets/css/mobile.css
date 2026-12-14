@@ -169,6 +169,14 @@
         max-height: calc(100dvh - var(--header-h) - 50px);
     }
 
+    #grid {
+        max-height: calc(100dvh - var(--header-h) - 180px);
+    }
+
+    #filesGrid {
+        max-height: calc(100dvh - var(--header-h) - 320px);
+    }
+
     #grid table,
     #filesGrid table {
         min-width: 600px;
