@@ -5,6 +5,7 @@
 
 import { apiFetch } from '../../assets/js/util/api.js';
 import { showStatusPill } from './app.js';
+import { buildSectionCard, el } from './ui.js';
 
 export async function renderAuditEditor(context) {
     const { workspaceEl: workspaceElement } = context;
@@ -193,4 +194,153 @@ export async function renderAuditEditor(context) {
         </div>
     `;
     wrap.appendChild(schemaSection);
+
+    renderRetentionSection(wrap);
+}
+
+const MAX_RETENTION_DAYS = 3650;
+
+async function renderRetentionSection(wrap) {
+    let retention;
+    try {
+        const response = await apiFetch('api.php?action=get_retention_setting');
+        retention = await response.json();
+    } catch (error) {
+        return;
+    }
+
+    const { card: settingsCard, body: settingsBody } = buildSectionCard(
+        'Audit & Snapshot Retention',
+        'Automatic expiry applied by the notifications cron. Set 0 to keep rows forever.'
+    );
+    wrap.appendChild(settingsCard);
+
+    const buildField = (inputId, labelText, value, noteText) => {
+        const row = el('div');
+        row.style.cssText = 'display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;';
+        const label = el('label', 'adm-field-label', labelText);
+        label.htmlFor = inputId;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.id = inputId;
+        input.min = '0';
+        input.max = String(MAX_RETENTION_DAYS);
+        input.className = 'adm-input w-80';
+        input.value = String(value ?? 0);
+        row.append(label, input, el('span', '', 'days'));
+        const note = el('p', 'admin-page-desc', noteText);
+        return { row, input, note };
+    };
+
+    const auditField = buildField(
+        'auditLogRetentionDays',
+        'Audit log (spw_users_log)',
+        retention.audit_log_retention_days,
+        'Deleting audit rows also removes the record snapshots linked to them (CASCADE).'
+    );
+    const snapshotField = buildField(
+        'recordSnapshotRetentionDays',
+        'Record snapshots (spw_record_snapshots)',
+        retention.record_snapshot_retention_days,
+        'Only matters when shorter than the audit retention — longer snapshots are removed with their audit row.'
+    );
+
+    settingsBody.appendChild(auditField.row);
+    settingsBody.appendChild(auditField.note);
+    settingsBody.appendChild(snapshotField.row);
+    settingsBody.appendChild(snapshotField.note);
+
+    const counts = el('p', 'admin-page-desc', '');
+    settingsBody.appendChild(counts);
+    const auditCount = Number.isInteger(retention.audit_log_count) ? retention.audit_log_count : null;
+    const snapshotCount = Number.isInteger(retention.record_snapshot_count) ? retention.record_snapshot_count : null;
+    counts.textContent = (auditCount === null ? '' : `Audit rows: ${auditCount}. `)
+        + (snapshotCount === null ? '' : `Snapshots: ${snapshotCount}.`);
+
+    const saveRow = el('div');
+    saveRow.style.cssText = 'display:flex; align-items:center; gap:10px; margin-top:14px;';
+    const saveButton = el('button', 'btn btn-primary', 'Save');
+    const savePill = el('span');
+    saveRow.append(saveButton, savePill);
+    settingsBody.appendChild(saveRow);
+
+    saveButton.addEventListener('click', async () => {
+        const auditLog = parseInt(auditField.input.value, 10);
+        const snapshots = parseInt(snapshotField.input.value, 10);
+        if (!Number.isFinite(auditLog) || auditLog < 0 || auditLog > MAX_RETENTION_DAYS
+            || !Number.isFinite(snapshots) || snapshots < 0 || snapshots > MAX_RETENTION_DAYS) {
+            showStatusPill(savePill, `Retention must be 0-${MAX_RETENTION_DAYS} days.`, 'error');
+            return;
+        }
+        saveButton.disabled = true;
+        try {
+            const response = await apiFetch('api.php?action=set_retention_setting', {
+                method: 'POST',
+                body: JSON.stringify({
+                    audit_log_retention_days: auditLog,
+                    record_snapshot_retention_days: snapshots,
+                }),
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+                showStatusPill(savePill, 'Retention saved.', 'success');
+            } else {
+                showStatusPill(savePill, result.error || 'Error saving retention.', 'error');
+            }
+        } catch (error) {
+            showStatusPill(savePill, 'Request failed', 'error');
+        }
+        saveButton.disabled = false;
+    });
+
+    const { card: purgeCard, body: purgeBody } = buildSectionCard(
+        'Clean Up Now',
+        'Delete rows older than the chosen number of days without waiting for the cron.'
+    );
+    wrap.appendChild(purgeCard);
+
+    const buildPurge = (inputId, labelText, action) => {
+        const row = el('div');
+        row.style.cssText = 'display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.id = inputId;
+        input.min = '1';
+        input.max = String(MAX_RETENTION_DAYS);
+        input.value = '30';
+        input.className = 'adm-input w-80';
+        const inputLabel = el('label', 'adm-field-label', 'older than');
+        inputLabel.htmlFor = inputId;
+        const button = el('button', 'btn btn-danger', labelText);
+        const pill = el('span');
+        row.append(button, inputLabel, input, el('span', '', 'days'), pill);
+        button.addEventListener('click', async () => {
+            const days = parseInt(input.value, 10);
+            if (!Number.isFinite(days) || days < 1 || days > MAX_RETENTION_DAYS) {
+                showStatusPill(pill, `Enter a valid number of days (1-${MAX_RETENTION_DAYS}).`, 'error');
+                return;
+            }
+            if (!confirm(`Delete ${labelText.toLowerCase()} older than ${days} day(s)? This cannot be undone.`)) return;
+            button.disabled = true;
+            try {
+                const response = await apiFetch(`api.php?action=${action}`, {
+                    method: 'POST',
+                    body: JSON.stringify({ days }),
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    showStatusPill(pill, `Deleted ${result.deleted ?? 0} row(s).`, 'success');
+                } else {
+                    showStatusPill(pill, result.error || 'Purge failed.', 'error');
+                }
+            } catch (error) {
+                showStatusPill(pill, 'Request failed', 'error');
+            }
+            button.disabled = false;
+        });
+        return row;
+    };
+
+    purgeBody.appendChild(buildPurge('auditPurgeDays', 'Purge audit log', 'audit_purge_log'));
+    purgeBody.appendChild(buildPurge('snapshotPurgeDays', 'Purge snapshots', 'snapshot_purge_log'));
 }

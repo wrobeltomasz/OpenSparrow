@@ -232,6 +232,7 @@ The **Users** tab (*System → Users*) manages all accounts across four inner ta
   - **Viewer** — read-only access to the frontend. Cannot access the admin panel.
 - **Change password:** Own account requires current password. Other accounts: admin override, no current password needed. The minimum length comes from the Global Settings tab and can never drop below the `PASSWORD_MIN_LENGTH` environment variable.
 - **Active status:** Toggle Active / Inactive to revoke or restore login access.
+- **Data export & erasure (DSAR):** Each row in *Manage Users* offers **Export** (downloads a JSON of the account, its grants, owned records, comments, notes, chat, files, queries and activity), **Anonymize** (replaces the username with `deleted_<id>`, clears contact details and custom fields, and deactivates the account) and **Erase** (permanently deletes the account, its private notes, comments and chat messages; files and ownership are de-linked via `ON DELETE SET NULL`). The audit log keeps its rows — `spw_users_log` has no foreign key, so history survives deletion. Erasing the last active admin or your own account is blocked.
 
 ### 7. Database Configuration
 
@@ -271,7 +272,8 @@ Manage the core PostgreSQL connection from **System → Settings → Database** 
 
 - **How it works:** Every INSERT and UPDATE saves a JSONB copy to `spw_record_snapshots`, linked to `spw_users_log` via `log_id`.
 - **Toggle:** Writes to `spw_config.settings`. Takes effect on the next request. Overridden by `RECORD_SNAPSHOTS_ENABLED` env var.
-- **Storage growth:** Monitor table size and implement a retention policy for high-volume installations.
+- **Retention:** The *Retention* section sets automatic expiry for `spw_users_log` and `spw_record_snapshots` (0 keeps rows forever), applied by the notifications cron; *Clean Up Now* deletes older rows on demand. Deleting an audit row also removes its linked snapshots (`ON DELETE CASCADE`), so a snapshot retention longer than the audit retention has no effect.
+- **Storage growth:** Monitor table size on high-volume installations; the retention window above bounds both tables.
 
 ### 9c. Database Migrations
 

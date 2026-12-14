@@ -89,6 +89,83 @@ function admin_settings(AdminApiContext $context): void
         admin_ok(['enabled' => $enabled]);
     }
 
+    if ($action === 'get_retention_setting') {
+        require_once __DIR__ . '/../audit_retention.php';
+        admin_try(static function (): void {
+            $conn = admin_conn();
+            $settings = audit_retention_settings();
+            $counts = ['users_log' => null, 'record_snapshots' => null];
+            foreach (array_keys($counts) as $name) {
+                $table = sys_table($name);
+                if (!@pg_query($conn, "SELECT 1 FROM {$table} LIMIT 0")) {
+                    continue;
+                }
+                $result = @pg_query($conn, "SELECT COUNT(*) FROM {$table}");
+                $counts[$name] = $result ? (int) pg_fetch_result($result, 0, 0) : null;
+            }
+            admin_ok([
+                'audit_log_retention_days' => $settings['audit_log_retention_days'],
+                'record_snapshot_retention_days' => $settings['record_snapshot_retention_days'],
+                'audit_log_count' => $counts['users_log'],
+                'record_snapshot_count' => $counts['record_snapshots'],
+            ]);
+        });
+    }
+
+    if ($action === 'set_retention_setting') {
+        require_not_demo();
+        require_once __DIR__ . '/../audit_retention.php';
+        admin_try(static function (): void {
+            $data = admin_input();
+            $settings = admin_read_settings();
+            $settings['audit_log_retention_days'] = audit_retention_days($data['audit_log_retention_days'] ?? null);
+            $settings['record_snapshot_retention_days'] = audit_retention_days(
+                $data['record_snapshot_retention_days'] ?? null
+            );
+            admin_save_settings($settings);
+            admin_ok([
+                'audit_log_retention_days' => $settings['audit_log_retention_days'],
+                'record_snapshot_retention_days' => $settings['record_snapshot_retention_days'],
+            ]);
+        });
+    }
+
+    if ($action === 'audit_purge_log') {
+        require_not_demo();
+        admin_try(static function (): void {
+            $conn  = admin_conn();
+            $table = sys_table('users_log');
+            admin_require_log_table($conn, $table);
+            $scope = admin_purge_scope(admin_input());
+            if (is_int($scope)) {
+                admin_purge_older_than($table, $scope, 'audit_purge_log', 'created_at');
+            }
+            $result = @pg_query($conn, "DELETE FROM {$table}");
+            if (!$result) {
+                admin_db_fail($conn, 'audit_purge_log:all');
+            }
+            admin_ok(['deleted' => pg_affected_rows($result)]);
+        });
+    }
+
+    if ($action === 'snapshot_purge_log') {
+        require_not_demo();
+        admin_try(static function (): void {
+            $conn  = admin_conn();
+            $table = sys_table('record_snapshots');
+            admin_require_log_table($conn, $table);
+            $scope = admin_purge_scope(admin_input());
+            if (is_int($scope)) {
+                admin_purge_older_than($table, $scope, 'snapshot_purge_log', 'created_at');
+            }
+            $result = @pg_query($conn, "DELETE FROM {$table}");
+            if (!$result) {
+                admin_db_fail($conn, 'snapshot_purge_log:all');
+            }
+            admin_ok(['deleted' => pg_affected_rows($result)]);
+        });
+    }
+
     if ($action === 'get_automation_email_setting') {
         $environmentValue = getenv('AUTOMATION_EMAIL_FROM');
         $lockedByEnvironment = ($environmentValue !== false && $environmentValue !== '');

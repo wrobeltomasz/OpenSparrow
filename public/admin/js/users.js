@@ -5,6 +5,7 @@
 
 import { apiFetch } from '../../assets/js/util/api.js';
 import { escHtml } from '../../assets/js/util/esc.js';
+import { downloadBlob } from '../../assets/js/export_xlsx.js';
 import { buildInnerTabs, buildModal, buildSectionCard, createPageHeader, el, mkTable, mkThead, td, tdEl } from './ui.js';
 import { showStatusPill } from './app.js';
 
@@ -712,6 +713,21 @@ async function renderManageUsers(panel, context) {
                 actionsCell.appendChild(contactButton);
             }
 
+            const exportButton = el('button', 'btn btn-xs btn-secondary btn-export-user', 'Export');
+            exportButton.dataset.id = user.id;
+            exportButton.dataset.username = user.username;
+            actionsCell.appendChild(exportButton);
+
+            const anonymizeButton = el('button', 'btn btn-xs btn-warning btn-anonymize-user', 'Anonymize');
+            anonymizeButton.dataset.id = user.id;
+            anonymizeButton.dataset.username = user.username;
+            actionsCell.appendChild(anonymizeButton);
+
+            const eraseButton = el('button', 'btn btn-xs btn-danger btn-erase-user', 'Erase');
+            eraseButton.dataset.id = user.id;
+            eraseButton.dataset.username = user.username;
+            actionsCell.appendChild(eraseButton);
+
             row.appendChild(actionsCell);
         });
 
@@ -1038,6 +1054,69 @@ async function renderManageUsers(panel, context) {
                         messageElement.textContent = 'Network error.';
                     }
                 });
+            });
+        });
+
+        content.querySelectorAll('.btn-export-user').forEach(button => {
+            button.addEventListener('click', async () => {
+                const id = parseInt(button.getAttribute('data-id'), 10);
+                try {
+                    const response = await apiFetch(`api.php?action=users_export&user_id=${encodeURIComponent(id)}`);
+                    const result = await response.json();
+                    if (result.status === 'success') {
+                        const blob = new Blob([JSON.stringify(result.export, null, 2)], { type: 'application/json' });
+                        downloadBlob(blob, `dsar-user-${id}.json`);
+                    } else {
+                        showStatusPill(button, result.error || 'Export failed.', 'error');
+                    }
+                } catch (error) {
+                    showStatusPill(button, 'Network error.', 'error');
+                }
+            });
+        });
+
+        content.querySelectorAll('.btn-anonymize-user').forEach(button => {
+            button.addEventListener('click', async () => {
+                const id = parseInt(button.getAttribute('data-id'), 10);
+                const username = button.getAttribute('data-username');
+                if (!confirm(`Anonymize and deactivate "${username}"? Contact details are cleared and the account can no longer log in.`)) return;
+                try {
+                    const response = await apiFetch('api.php?action=users_anonymize_deactivate', {
+                        method: 'POST',
+                        body: JSON.stringify({ id }),
+                    });
+                    const result = await response.json();
+                    if (result.status === 'success') {
+                        renderManageUsers(panel, context);
+                    } else {
+                        showStatusPill(button, result.error || 'Anonymize failed.', 'error');
+                    }
+                } catch (error) {
+                    showStatusPill(button, 'Network error.', 'error');
+                }
+            });
+        });
+
+        content.querySelectorAll('.btn-erase-user').forEach(button => {
+            button.addEventListener('click', async () => {
+                const id = parseInt(button.getAttribute('data-id'), 10);
+                const username = button.getAttribute('data-username');
+                if (!confirm(`Permanently erase "${username}" and their personal data? This cannot be undone.`)) return;
+                if (!confirm('Are you sure? The account, private notes, comments and chat messages are deleted.')) return;
+                try {
+                    const response = await apiFetch('api.php?action=users_erase', {
+                        method: 'POST',
+                        body: JSON.stringify({ id }),
+                    });
+                    const result = await response.json();
+                    if (result.status === 'success') {
+                        renderManageUsers(panel, context);
+                    } else {
+                        showStatusPill(button, result.error || 'Erase failed.', 'error');
+                    }
+                } catch (error) {
+                    showStatusPill(button, 'Network error.', 'error');
+                }
             });
         });
 

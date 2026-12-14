@@ -269,7 +269,8 @@ ${_ul([
             <li><strong>Viewer</strong> — ${strings.s6_viewer}</li>
         </ul>`,
     `<strong>${strings.s6_pwd_label}:</strong> ${strings.s6_pwd}`,
-    `<strong>${strings.s6_status_label}:</strong> ${strings.s6_status}`
+    `<strong>${strings.s6_status_label}:</strong> ${strings.s6_status}`,
+    `<strong>${strings.s6_erasure_label}:</strong> ${strings.s6_erasure}`
 ])}
 
 ${_h3('doc-7', strings.s7_head)}
@@ -310,6 +311,7 @@ ${paragraphHtml(strings.s9b_desc)}
 ${_ul([
     `<strong>${strings.s9b_how_label}:</strong> ${strings.s9b_how}`,
     `<strong>${strings.s9b_toggle_label}:</strong> ${strings.s9b_toggle}`,
+    `<strong>${strings.s9b_retention_label}:</strong> ${strings.s9b_retention}`,
     `<strong>${strings.s9b_storage_label}:</strong> ${strings.s9b_storage}`
 ])}
 

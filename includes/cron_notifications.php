@@ -37,6 +37,23 @@ function cron_notifications_run(array $argv): int
         error_log('[cron_notifications] clickstats retention failed: ' . $exception->getMessage());
     }
 
+    try {
+        require_once __DIR__ . '/audit_retention.php';
+        $retentionConnection = db_connect();
+        $auditPurged = audit_log_purge_expired($retentionConnection);
+        if ($auditPurged !== null) {
+            print_log("Audit log retention: removed {$auditPurged} expired row(s).");
+        }
+        $snapshotPurged = record_snapshot_purge_expired($retentionConnection);
+        if ($snapshotPurged !== null) {
+            print_log("Record snapshot retention: removed {$snapshotPurged} expired row(s).");
+        }
+    } catch (ControlFlowException $signal) {
+        throw $signal;
+    } catch (Throwable $exception) {
+        error_log('[cron_notifications] audit/snapshot retention failed: ' . $exception->getMessage());
+    }
+
     $config = config_get('calendar');
     if ($config === null) {
         print_log("Missing calendar configuration");

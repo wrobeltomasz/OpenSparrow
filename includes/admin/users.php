@@ -127,6 +127,304 @@ function admin_clean_permissions(mixed $submitted, array $assignableTables, arra
     return $output;
 }
 
+function user_system_table_exists(\PgSql\Connection $conn, string $systemTable): bool
+{
+    $result = @pg_query_params($conn, 'SELECT to_regclass($1)', [sys_table($systemTable)]);
+    return $result !== false && pg_fetch_result($result, 0, 0) !== null;
+}
+
+function user_export_account(\PgSql\Connection $conn, int $userId): ?array
+{
+    $hasContact = admin_user_contact_columns($conn);
+    $hasCustom = user_custom_column_present($conn);
+    $columns = 'id, username, role, is_active, avatar_id';
+    if ($hasContact) {
+        $columns .= ', first_name, last_name, email, phone';
+    }
+    if ($hasCustom) {
+        $columns .= ', custom_fields';
+    }
+    $result = @pg_query_params(
+        $conn,
+        'SELECT ' . $columns . ' FROM ' . sys_table('users') . ' WHERE id = $1',
+        [$userId]
+    );
+    if (!$result) {
+        return null;
+    }
+    $row = pg_fetch_assoc($result);
+    if ($row === false) {
+        return null;
+    }
+    if ($hasCustom) {
+        $row['custom_fields'] = user_custom_fields_decode($row['custom_fields'] ?? null);
+    }
+    return $row;
+}
+
+function user_export_query_rows(
+    \PgSql\Connection $conn,
+    string $systemTable,
+    string $sql,
+    array $parameters
+): ?array {
+    if (!user_system_table_exists($conn, $systemTable)) {
+        return null;
+    }
+    $result = @pg_query_params($conn, $sql, $parameters);
+    if (!$result) {
+        return null;
+    }
+    $rows = [];
+    while ($row = pg_fetch_assoc($result)) {
+        $rows[] = $row;
+    }
+    return $rows;
+}
+
+function user_export_table_rows(
+    \PgSql\Connection $conn,
+    string $systemTable,
+    string $whereColumn,
+    int $userId
+): ?array {
+    $table = sys_table($systemTable);
+    return user_export_query_rows(
+        $conn,
+        $systemTable,
+        "SELECT * FROM {$table} WHERE " . pg_ident($whereColumn) . ' = $1 ORDER BY id DESC',
+        [$userId]
+    );
+}
+
+function user_export_chat_rows(\PgSql\Connection $conn, int $userId): ?array
+{
+    $table = sys_table('chat_messages');
+    return user_export_query_rows(
+        $conn,
+        'chat_messages',
+        "SELECT * FROM {$table} WHERE sender_id = \$1 OR recipient_id = \$1 ORDER BY id DESC",
+        [$userId]
+    );
+}
+
+function user_export_owned_records(\PgSql\Connection $conn, int $userId): ?array
+{
+    $table = sys_table('record_owners');
+    $rows = user_export_query_rows(
+        $conn,
+        'record_owners',
+        "SELECT table_name, record_id, changed_at FROM {$table} "
+        . "WHERE owner_id = \$1 AND is_current = true ORDER BY changed_at DESC",
+        [$userId]
+    );
+    if ($rows === null) {
+        return null;
+    }
+    $schema = config_get('schema') ?? [];
+    $schemaTables = is_array($schema['tables'] ?? null) ? $schema['tables'] : [];
+    $records = [];
+    foreach ($rows as $row) {
+        $tableName = (string) $row['table_name'];
+        $recordId = (int) $row['record_id'];
+        $record = null;
+        if (isset($schemaTables[$tableName]) && is_array($schemaTables[$tableName])) {
+            $schemaName = (string) ($schemaTables[$tableName]['schema'] ?? 'public');
+            $recordJson = fetch_record_json($conn, $schemaName, $tableName, $recordId);
+            $decoded = $recordJson === null ? null : json_decode($recordJson, true);
+            $record = is_array($decoded) ? $decoded : null;
+        }
+        $records[] = [
+            'table_name' => $tableName,
+            'record_id' => $recordId,
+            'changed_at' => $row['changed_at'],
+            'record' => $record,
+        ];
+    }
+    return $records;
+}
+
+function user_export_record_snapshots(\PgSql\Connection $conn, int $userId): ?array
+{
+    $snapshots = sys_table('record_snapshots');
+    $usersLog = sys_table('users_log');
+    return user_export_query_rows(
+        $conn,
+        'record_snapshots',
+        "SELECT s.* FROM {$snapshots} s JOIN {$usersLog} l ON l.id = s.log_id "
+        . 'WHERE l.user_id = $1 ORDER BY s.id DESC',
+        [$userId]
+    );
+}
+
+function user_export_payload(\PgSql\Connection $conn, int $userId): array
+{
+    $account = user_export_account($conn, $userId);
+    if ($account === null) {
+        throw new AdminApiMessage('User not found.');
+    }
+    $recordOwners = sys_table('record_owners');
+    $config = sys_table('config');
+    $configLog = sys_table('config_log');
+    $payload = [
+        'generated_at' => gmdate('c'),
+        'user_id' => $userId,
+        'unavailable' => [],
+        'sections' => [
+            'account' => $account,
+            'access_grants' => admin_user_access_entry($userId),
+            'owned_records' => user_export_owned_records($conn, $userId),
+            'ownership_history' => user_export_query_rows(
+                $conn,
+                'record_owners',
+                "SELECT * FROM {$recordOwners} WHERE owner_id = \$1 OR changed_by = \$1 ORDER BY id DESC",
+                [$userId]
+            ),
+            'authored_comments' => user_export_table_rows($conn, 'comments', 'user_id', $userId),
+            'notes' => user_export_table_rows($conn, 'notes', 'user_id', $userId),
+            'chat_messages' => user_export_chat_rows($conn, $userId),
+            'uploaded_files' => user_export_table_rows($conn, 'files', 'uploaded_by', $userId),
+            'rag_files' => user_export_table_rows($conn, 'rag_files', 'uploaded_by', $userId),
+            'rag_queries' => user_export_table_rows($conn, 'rag_queries', 'user_id', $userId),
+            'notifications' => user_export_table_rows($conn, 'users_notifications', 'user_id', $userId),
+            'imports' => user_export_table_rows($conn, 'imports', 'user_id', $userId),
+            'automation_emails' => user_export_table_rows($conn, 'automation_emails', 'created_by', $userId),
+            'release_migrations' => user_export_table_rows($conn, 'release_migrations', 'applied_by', $userId),
+            'configuration_updates' => user_export_query_rows(
+                $conn,
+                'config',
+                "SELECT * FROM {$config} WHERE updated_by = \$1",
+                [$userId]
+            ),
+            'configuration_history' => user_export_query_rows(
+                $conn,
+                'config_log',
+                "SELECT * FROM {$configLog} WHERE changed_by = \$1 ORDER BY id DESC",
+                [$userId]
+            ),
+            'activity' => user_export_table_rows($conn, 'users_log', 'user_id', $userId),
+            'record_snapshots' => user_export_record_snapshots($conn, $userId),
+            'clickstats' => user_export_table_rows($conn, 'clickstats', 'user_id', $userId),
+        ],
+    ];
+    foreach ($payload['sections'] as $name => $rows) {
+        if ($rows === null && $name !== 'account' && $name !== 'access_grants') {
+            $payload['unavailable'][] = $name;
+        }
+    }
+    return $payload;
+}
+
+function user_erase_guards(\PgSql\Connection $conn, int $userId, string $role): void
+{
+    $actorId = admin_user_id() ?? 0;
+    if ($userId === $actorId) {
+        throw new AdminApiMessage('You cannot erase your own account.');
+    }
+    if ($role === 'admin') {
+        $result = @pg_query(
+            $conn,
+            "SELECT COUNT(*) FROM " . sys_table('users') . " WHERE role = 'admin' AND is_active = true"
+        );
+        $activeAdmins = $result ? (int) pg_fetch_result($result, 0, 0) : 0;
+        if ($activeAdmins <= 1) {
+            throw new AdminApiMessage('You cannot erase the last active admin account.');
+        }
+    }
+}
+
+function user_erase_personal_data(\PgSql\Connection $conn, int $userId): void
+{
+    if (user_system_table_exists($conn, 'comments')) {
+        $result = @pg_query_params($conn, 'DELETE FROM ' . sys_table('comments') . ' WHERE user_id = $1', [$userId]);
+        if (!$result) {
+            admin_db_fail($conn, 'users_erase:comments');
+        }
+    }
+    $chatTable = sys_table('chat_messages');
+    if (user_system_table_exists($conn, 'chat_messages')) {
+        $result = @pg_query_params(
+            $conn,
+            "DELETE FROM {$chatTable} WHERE sender_id = \$1 OR recipient_id = \$1",
+            [$userId]
+        );
+        if (!$result) {
+            admin_db_fail($conn, 'users_erase:chat');
+        }
+    }
+    $notificationsTable = sys_table('users_notifications');
+    if (user_system_table_exists($conn, 'users_notifications')) {
+        $result = @pg_query_params($conn, "DELETE FROM {$notificationsTable} WHERE user_id = \$1", [$userId]);
+        if (!$result) {
+            admin_db_fail($conn, 'users_erase:notifications');
+        }
+    }
+    if (user_system_table_exists($conn, 'automation_emails')) {
+        $result = @pg_query_params(
+            $conn,
+            'UPDATE ' . sys_table('automation_emails') . ' SET created_by = 0 WHERE created_by = $1',
+            [$userId]
+        );
+        if (!$result) {
+            admin_db_fail($conn, 'users_erase:automation_emails');
+        }
+    }
+}
+
+function user_erase_account(\PgSql\Connection $conn, int $actorId, int $userId): void
+{
+    if (!pg_query($conn, 'BEGIN')) {
+        admin_db_fail($conn, 'users_erase:begin');
+    }
+    try {
+        user_erase_personal_data($conn, $userId);
+        if (log_user_action($conn, $actorId, 'USER_ERASED', 'users', $userId) === null) {
+            throw new AdminApiMessage('Could not record the erasure in the audit log.');
+        }
+        $result = @pg_query_params($conn, 'DELETE FROM ' . sys_table('users') . ' WHERE id = $1', [$userId]);
+        if (!$result) {
+            admin_db_fail($conn, 'users_erase');
+        }
+        if (pg_affected_rows($result) !== 1) {
+            throw new AdminApiMessage('User not found or already erased.');
+        }
+        if (!pg_query($conn, 'COMMIT')) {
+            admin_db_fail($conn, 'users_erase:commit');
+        }
+    } catch (ControlFlowException $signal) {
+        pg_query($conn, 'ROLLBACK');
+        throw $signal;
+    } catch (Throwable $exception) {
+        pg_query($conn, 'ROLLBACK');
+        throw $exception;
+    }
+}
+
+function user_anonymize_account(\PgSql\Connection $conn, int $userId): void
+{
+    $assignments = ['username = $1', 'is_active = false'];
+    if (admin_user_contact_columns($conn)) {
+        $assignments[] = 'first_name = NULL';
+        $assignments[] = 'last_name = NULL';
+        $assignments[] = 'email = NULL';
+        $assignments[] = 'phone = NULL';
+    }
+    if (user_custom_column_present($conn)) {
+        $assignments[] = "custom_fields = '{}'::jsonb";
+    }
+    $result = @pg_query_params(
+        $conn,
+        'UPDATE ' . sys_table('users') . ' SET ' . implode(', ', $assignments) . ' WHERE id = $2',
+        ['deleted_' . $userId, $userId]
+    );
+    if (!$result) {
+        admin_db_fail($conn, 'users_anonymize_deactivate');
+    }
+    if (pg_affected_rows($result) !== 1) {
+        throw new AdminApiMessage('User not found.');
+    }
+}
+
 function admin_users(AdminApiContext $context): void
 {
     $action = $context->action;
@@ -756,6 +1054,76 @@ function admin_users(AdminApiContext $context): void
         require_once __DIR__ . '/../../includes/api_helpers.php';
         log_user_action(db_connect(), $adminActorId, 'UPDATE_USER_FIELDS', 'users', 0);
         echo json_encode(['status' => 'success', 'fields' => $fields]);
+        throw ResponseException::sent();
+    }
+
+    if ($action === 'users_export') {
+        $userId = (int) (os_request()->queryAll()['user_id'] ?? 0);
+        if ($userId <= 0) {
+            admin_err('Invalid user ID.');
+        }
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            $conn = db_connect();
+            echo json_encode(['status' => 'success', 'export' => user_export_payload($conn, $userId)]);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        }
+        throw ResponseException::sent();
+    }
+
+    if ($action === 'users_erase') {
+        require_not_demo();
+        $data = json_decode(file_get_contents('php://input'), true);
+        $userId = (int)($data['id'] ?? 0);
+        if ($userId <= 0) {
+            admin_err('Invalid user ID.');
+        }
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            require_once __DIR__ . '/../../includes/api_helpers.php';
+            $conn = db_connect();
+            $target = user_export_account($conn, $userId);
+            if ($target === null) {
+                admin_err('User not found.');
+            }
+            user_erase_guards($conn, $userId, (string)($target['role'] ?? ''));
+            user_erase_account($conn, $adminActorId, $userId);
+            echo json_encode(['status' => 'success']);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        }
+        throw ResponseException::sent();
+    }
+
+    if ($action === 'users_anonymize_deactivate') {
+        require_not_demo();
+        $data = json_decode(file_get_contents('php://input'), true);
+        $userId = (int)($data['id'] ?? 0);
+        if ($userId <= 0) {
+            admin_err('Invalid user ID.');
+        }
+        try {
+            require_once __DIR__ . '/../../includes/db.php';
+            require_once __DIR__ . '/../../includes/api_helpers.php';
+            $conn = db_connect();
+            $target = user_export_account($conn, $userId);
+            if ($target === null) {
+                admin_err('User not found.');
+            }
+            user_erase_guards($conn, $userId, (string)($target['role'] ?? ''));
+            user_anonymize_account($conn, $userId);
+            log_user_action($conn, $adminActorId, 'USER_ANONYMIZED', 'users', $userId);
+            echo json_encode(['status' => 'success']);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        }
         throw ResponseException::sent();
     }
 }
