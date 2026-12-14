@@ -187,6 +187,7 @@
         "no_false": "Nem / Hamis"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Fájl feltöltése",
         "download": "Letöltés",
         "delete_confirm": "Törli ezt a fájlt?",

@@ -4075,16 +4075,6 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 }
 #filesGrid th[data-sort] { cursor: pointer; }
 
-.f-upload-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 0.85rem 1.25rem;
-  border-top: 1px solid var(--border-light);
-  background: var(--bg);
-}
-.f-upload-label { font-weight: 700; color: var(--muted); white-space: nowrap; }
 .f-input { padding: 0.42rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); color: var(--f-text-main); outline: none; transition: all var(--transition); background: var(--panel); box-sizing: border-box; }
 .f-input:focus { border-color: var(--f-accent); box-shadow: var(--focus-ring); }
 .f-input:disabled { background: var(--border-light); cursor: not-allowed; color: var(--muted); }

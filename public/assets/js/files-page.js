@@ -27,19 +27,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const selectedUuids = new Set();
     let bulkBar  = null;
     let tagPanel = null;
+    let uploadPanel = null;
+    let fileInput     = null;
+    let fileNameInput = null;
+    let fileTagsInput = null;
+    let tableSelect   = null;
+    let recordSelect  = null;
 
-    const fileInput       = document.getElementById('fileInput');
-    const fileNameInput   = document.getElementById('fileNameInput');
-    const fileTagsInput   = document.getElementById('fileTagsInput');
-    const tableSelect     = document.getElementById('fileRelatedTable');
-    const recordSelect    = document.getElementById('fileRelatedId');
-    const buttonUpload       = document.getElementById('btnUpload');
-    const uploadStatus    = document.getElementById('uploadStatus');
     const tbody           = document.getElementById('fileTableBody');
     const searchInput     = document.getElementById('fileSearch');
     const typeFilter      = document.getElementById('fileTypeFilter');
     const buttonClearFilters = document.getElementById('clearFilters');
     const buttonRefresh      = document.getElementById('btnRefreshFiles');
+    const buttonAddFile   = document.getElementById('btnAddFile');
     const sortHeaders     = document.querySelectorAll('#filesGrid th[data-sort]');
     const selectAllCallback     = document.querySelector('#filesGrid .select-all-cb');
 
@@ -54,14 +54,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const relationCache = {};
 
-    loadConfiguredTables();
     updateSortIndicators();
     loadFiles();
 
-    buttonUpload.addEventListener('click', uploadFile);
     buttonRefresh.addEventListener('click', () => loadFiles());
+    if (buttonAddFile) buttonAddFile.addEventListener('click', () => getUploadPanel().open());
     typeFilter.addEventListener('change', (labelError) => { currentType = labelError.target.value; currentPage = 1; loadFiles(); });
-    tableSelect.addEventListener('change', loadRelatedRecords);
 
     sortHeaders.forEach(th => {
         th.addEventListener('click', () => {
@@ -415,6 +413,75 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function getUploadPanel() {
+        if (uploadPanel) return uploadPanel;
+        uploadPanel = new BulkPanel({ id: 'fileUploadPanel', title: TEXT.upload, applyLabel: TEXT.upload });
+        buildUploadPanelBody(uploadPanel);
+        uploadPanel.onApply(() => uploadFile());
+        uploadPanel.setApplyDisabled(false);
+        uploadPanel.clearStatus();
+        loadConfiguredTables();
+        return uploadPanel;
+    }
+
+    function buildUploadPanelBody(panel) {
+        const body = panel.bodyElement;
+        body.innerHTML = '';
+
+        fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.id = 'fileInput';
+        fileInput.className = 'f-input f-input-file';
+        body.appendChild(buildField('fileInput', TEXT.choose_file, fileInput));
+
+        fileNameInput = document.createElement('input');
+        fileNameInput.type = 'text';
+        fileNameInput.id = 'fileNameInput';
+        fileNameInput.className = 'f-input';
+        fileNameInput.placeholder = TEXT.ph_display_name;
+        body.appendChild(buildField('fileNameInput', TEXT.ph_display_name, fileNameInput));
+
+        fileTagsInput = document.createElement('input');
+        fileTagsInput.type = 'text';
+        fileTagsInput.id = 'fileTagsInput';
+        fileTagsInput.className = 'f-input';
+        fileTagsInput.placeholder = TEXT.ph_tags_example;
+        body.appendChild(buildField('fileTagsInput', TEXT.ph_tags, fileTagsInput));
+
+        tableSelect = document.createElement('select');
+        tableSelect.id = 'fileRelatedTable';
+        tableSelect.className = 'f-input';
+        tableSelect.appendChild(buildOption('', TEXT.opt_target_table));
+        body.appendChild(buildField('fileRelatedTable', TEXT.opt_target_table, tableSelect));
+
+        recordSelect = document.createElement('select');
+        recordSelect.id = 'fileRelatedId';
+        recordSelect.className = 'f-input';
+        recordSelect.disabled = true;
+        recordSelect.appendChild(buildOption('', TEXT.opt_select_table_first));
+        body.appendChild(buildField('fileRelatedId', TEXT.opt_select_table_first, recordSelect));
+
+        tableSelect.addEventListener('change', loadRelatedRecords);
+    }
+
+    function buildField(forId, labelText, control) {
+        const field = document.createElement('div');
+        field.className = 'bp-field';
+        const label = document.createElement('label');
+        label.htmlFor = forId;
+        label.textContent = labelText;
+        field.appendChild(label);
+        field.appendChild(control);
+        return field;
+    }
+
+    function buildOption(value, text) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = text;
+        return option;
+    }
+
     async function loadConfiguredTables() {
         try {
             const result = await fetch(API_URL + '?action=get_relations_config');
@@ -640,7 +707,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function uploadFile() {
         if (!fileInput.files.length) {
-            setUploadStatus('Please select a file.', 'error');
+            uploadPanel.setStatus('Please select a file.', true);
             return;
         }
         const formData = new FormData();
@@ -652,32 +719,31 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!tableSelect.disabled && tableSelect.value.trim()) formData.append('related_table', tableSelect.value.trim());
         if (!recordSelect.disabled && recordSelect.value.trim()) formData.append('related_id', recordSelect.value.trim());
 
-        setUploadStatus('Uploading...', 'neutral');
+        uploadPanel.setStatus('Uploading...');
+        uploadPanel.setApplyDisabled(true);
 
         try {
             const result = await fetch(API_URL, { method: 'POST', body: formData });
             const data = await result.json();
             if (data.success) {
-                setUploadStatus('File uploaded successfully!', 'success');
+                uploadPanel.setStatus('File uploaded successfully!');
                 fileInput.value = '';
                 fileNameInput.value = '';
                 fileTagsInput.value = '';
                 tableSelect.value = '';
-                recordSelect.innerHTML = '<option value="">-- Select table first --</option>';
+                recordSelect.innerHTML = '';
+                recordSelect.appendChild(buildOption('', TEXT.opt_select_table_first));
                 recordSelect.disabled = true;
                 loadFiles();
-                setTimeout(() => { uploadStatus.textContent = ''; uploadStatus.className = 'f-upload-status'; }, 4000);
+                setTimeout(() => uploadPanel.clearStatus(), 4000);
             } else {
-                setUploadStatus('Error: ' + (data.error || 'Failed'), 'error');
+                uploadPanel.setStatus('Error: ' + (data.error || 'Failed'), true);
             }
         } catch (error) {
-            setUploadStatus('Network error during upload.', 'error');
+            uploadPanel.setStatus('Network error during upload.', true);
+        } finally {
+            uploadPanel.setApplyDisabled(false);
         }
-    }
-
-    function setUploadStatus(message, state) {
-        uploadStatus.textContent = message;
-        uploadStatus.className = `f-upload-status f-status-${state}`;
     }
 
     function formatBytes(bytes) {

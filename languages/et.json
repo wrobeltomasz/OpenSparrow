@@ -187,6 +187,7 @@
         "no_false": "Ei / Väär"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Laadi fail üles",
         "download": "Laadi alla",
         "delete_confirm": "Kustutada see fail?",

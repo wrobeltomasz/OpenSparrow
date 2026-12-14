@@ -187,6 +187,7 @@
         "no_false": "Ne / Netočno"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Učitaj datoteku",
         "download": "Preuzmi",
         "delete_confirm": "Obrisati ovu datoteku?",

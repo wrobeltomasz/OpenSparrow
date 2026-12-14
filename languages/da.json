@@ -187,6 +187,7 @@
         "no_false": "Nej / Falsk"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Upload fil",
         "download": "Download",
         "delete_confirm": "Slette denne fil?",

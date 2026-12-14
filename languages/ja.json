@@ -187,6 +187,7 @@
         "no_false": "いいえ／偽"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "ファイルをアップロード",
         "download": "ダウンロード",
         "delete_confirm": "このファイルを削除しますか？",

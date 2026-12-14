@@ -50,6 +50,7 @@ $filesLabels = [
     'phTags'              => t('files.ph_tags'),
     'optTargetTable'      => t('files.opt_target_table'),
     'optSelectTableFirst' => t('files.opt_select_table_first'),
+    'addFile'             => t('files.add_file'),
     'upload'              => t('form.upload_file'),
 ];
 
@@ -93,6 +94,11 @@ ob_start();
         'page_of'        => t('pagination.page_of'),
         'loading'        => t('files.loading'),
         'no_files_match' => t('files.no_files_match'),
+        'upload'         => t('form.upload_file'),
+        'choose_file'    => t('files.choose_file'),
+        'ph_display_name' => t('files.ph_display_name'),
+        'opt_target_table' => t('files.opt_target_table'),
+        'opt_select_table_first' => t('files.opt_select_table_first'),
     ],
 ], $cspNonce); ?>
 

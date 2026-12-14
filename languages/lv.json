@@ -187,6 +187,7 @@
         "no_false": "Nē / Nepatiess"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Augšupielādēt failu",
         "download": "Lejupielādēt",
         "delete_confirm": "Dzēst šo failu?",

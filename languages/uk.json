@@ -187,6 +187,7 @@
         "no_false": "Ні / Хибність"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Завантажити файл",
         "download": "Завантажити",
         "delete_confirm": "Видалити цей файл?",

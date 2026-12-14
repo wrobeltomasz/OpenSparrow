@@ -187,6 +187,7 @@
         "no_false": "Ei / epätosi"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Lataa tiedosto",
         "download": "Lataa",
         "delete_confirm": "Poista tämä tiedosto?",

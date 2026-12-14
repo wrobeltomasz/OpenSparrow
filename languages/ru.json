@@ -187,6 +187,7 @@
         "no_false": "Нет / Ложь"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Загрузить файл",
         "download": "Скачать",
         "delete_confirm": "Удалить этот файл?",

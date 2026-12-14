@@ -187,6 +187,7 @@
         "no_false": "Nu / Fals"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Încarcă fișier",
         "download": "Descarcă",
         "delete_confirm": "Ștergi acest fișier?",

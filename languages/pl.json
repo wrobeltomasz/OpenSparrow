@@ -187,6 +187,7 @@
         "no_false": "Nie / Fałsz"
     },
     "files": {
+        "add_file": "Dodaj plik",
         "upload": "Prześlij plik",
         "download": "Pobierz",
         "delete_confirm": "Usunąć ten plik?",

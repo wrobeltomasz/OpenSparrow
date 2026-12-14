@@ -56,30 +56,13 @@ $fileTypeFilters ??= [];
                 <button type="button" id="btnRefreshFiles"><?=
                     htmlspecialchars($filesLabels['refresh'], ENT_QUOTES, 'UTF-8')
                 ?></button>
+                <?php if ($canEdit) : ?>
+                    <button type="button" id="btnAddFile" class="success"><?=
+                        htmlspecialchars($filesLabels['addFile'], ENT_QUOTES, 'UTF-8')
+                    ?></button>
+                <?php endif; ?>
             </div>
             <div id="filePagination" class="pagination"></div>
-        </div>
-
-        <div id="fileUploadBar" class="f-upload-bar">
-            <span class="f-upload-label"><?= htmlspecialchars($filesLabels['uploadNew'], ENT_QUOTES, 'UTF-8') ?></span>
-            <input type="file" id="fileInput" class="f-input f-input-file"
-                   aria-label="<?= htmlspecialchars($filesLabels['chooseFile'], ENT_QUOTES, 'UTF-8') ?>">
-            <input type="text" id="fileNameInput" class="f-input f-input-w160"
-                   placeholder="<?= htmlspecialchars($filesLabels['phDisplayName'], ENT_QUOTES, 'UTF-8') ?>">
-            <input type="text" id="fileTagsInput" class="f-input f-input-w160"
-                   placeholder="<?= htmlspecialchars($filesLabels['phTags'], ENT_QUOTES, 'UTF-8') ?>">
-            <select id="fileRelatedTable" class="f-input f-input-w160">
-                <option value=""><?= htmlspecialchars($filesLabels['optTargetTable'], ENT_QUOTES, 'UTF-8') ?></option>
-            </select>
-            <select id="fileRelatedId" class="f-input f-input-w220" disabled>
-                <option value=""><?=
-                    htmlspecialchars($filesLabels['optSelectTableFirst'], ENT_QUOTES, 'UTF-8')
-                ?></option>
-            </select>
-            <button type="button" id="btnUpload" class="success"><?=
-                htmlspecialchars($filesLabels['upload'], ENT_QUOTES, 'UTF-8')
-            ?></button>
-            <span id="uploadStatus" class="f-upload-status"></span>
         </div>
 
     </section>

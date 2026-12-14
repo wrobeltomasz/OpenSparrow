@@ -187,6 +187,7 @@
         "no_false": "Nei / ósatt"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Hlaða upp skrá",
         "download": "Sækja",
         "delete_confirm": "Eyða þessari skrá?",

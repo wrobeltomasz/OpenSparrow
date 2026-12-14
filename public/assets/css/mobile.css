@@ -196,16 +196,6 @@
         gap: 8px;
     }
 
-    .f-upload-bar {
-        padding: 10px 12px;
-    }
-
-    .f-upload-bar .f-input,
-    .f-upload-bar #btnUpload {
-        width: 100%;
-        max-width: none;
-    }
-
     #mobileActions {
         display: none;
     }

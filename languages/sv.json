@@ -187,6 +187,7 @@
         "no_false": "Nej / Falskt"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Ladda upp fil",
         "download": "Ladda ned",
         "delete_confirm": "Ta bort den här filen?",

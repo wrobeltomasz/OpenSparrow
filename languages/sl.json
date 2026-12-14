@@ -187,6 +187,7 @@
         "no_false": "Ne / Ni res"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Naloži datoteko",
         "download": "Prenesi",
         "delete_confirm": "Izbrisati to datoteko?",

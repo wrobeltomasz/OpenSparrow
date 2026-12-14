@@ -187,6 +187,7 @@
         "no_false": "Nee / Onwaar"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Bestand uploaden",
         "download": "Downloaden",
         "delete_confirm": "Dit bestand verwijderen?",

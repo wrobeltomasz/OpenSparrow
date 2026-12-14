@@ -187,6 +187,7 @@
         "no_false": "Nie / Nepravda"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Nahrať súbor",
         "download": "Stiahnuť",
         "delete_confirm": "Zmazať tento súbor?",

@@ -187,6 +187,7 @@
         "no_false": "否 / 假"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "上传文件",
         "download": "下载",
         "delete_confirm": "删除此文件？",

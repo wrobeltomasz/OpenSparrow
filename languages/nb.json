@@ -187,6 +187,7 @@
         "no_false": "Nei / Usant"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Last opp fil",
         "download": "Last ned",
         "delete_confirm": "Slette denne filen?",

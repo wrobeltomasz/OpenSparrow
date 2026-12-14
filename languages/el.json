@@ -187,6 +187,7 @@
         "no_false": "Όχι / Ψευδές"
     },
     "files": {
+        "add_file": "Add file",
         "upload": "Μεταφόρτωση αρχείου",
         "download": "Λήψη",
         "delete_confirm": "Διαγραφή αυτού του αρχείου;",
