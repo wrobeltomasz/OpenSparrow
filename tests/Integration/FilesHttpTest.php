@@ -87,10 +87,8 @@ final class FilesHttpTest extends TestCase
                 CURLOPT_HTTPHEADER => ['User-Agent: ' . self::USER_AGENT],
             ]);
             if (@curl_exec($handle) !== false && curl_getinfo($handle, CURLINFO_RESPONSE_CODE) === 200) {
-                curl_close($handle);
                 return;
             }
-            curl_close($handle);
             usleep(200000);
         }
     }
@@ -124,7 +122,6 @@ final class FilesHttpTest extends TestCase
         $response = (string) curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $headerSize = (int) curl_getinfo($handle, CURLINFO_HEADER_SIZE);
-        curl_close($handle);
 
         return [
             'status'  => $status,

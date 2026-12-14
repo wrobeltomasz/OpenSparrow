@@ -171,9 +171,4 @@ function serveThumbnail(string $path, string $mime): void
         'image/gif'  => imagegif($thumb),
         'image/webp' => imagewebp($thumb, null, 80),
     };
-
-    imagedestroy($thumb);
-    if ($thumb !== $source) {
-        imagedestroy($source);
-    }
 }

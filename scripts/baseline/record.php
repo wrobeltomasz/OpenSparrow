@@ -56,13 +56,11 @@ function baseline_request(
     $response = curl_exec($handle);
     if ($response === false) {
         $error = curl_error($handle);
-        curl_close($handle);
         return ['status' => 0, 'headers' => '', 'body' => 'CURL ERROR: ' . $error];
     }
 
     $status     = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
     $headerSize = (int) curl_getinfo($handle, CURLINFO_HEADER_SIZE);
-    curl_close($handle);
 
     return [
         'status'  => $status,

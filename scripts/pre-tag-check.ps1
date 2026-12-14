@@ -104,9 +104,13 @@ $token = $env:GITHUB_TOKEN
 if (-not $token) { $token = $env:GH_TOKEN }
 
 $requiredCheckLines = @(
-    "phpunit", "phpcs", "UTF-8 encoding check", "Version files in sync",
+    "phpunit (8.4)", "phpunit (8.5)",
+    "phpcs (8.4)", "phpcs (8.5)",
+    "phpstan (8.4)", "phpstan (8.5)",
+    "UTF-8 encoding check", "Version files in sync",
     "Licence files unchanged", "Docker Compose path",
-    "Standalone image (Render / Railway path)", "Release ZIP file set (FTP path)"
+    "Standalone image (Render / Railway path)",
+    "Release ZIP file set (FTP path) (8.4)", "Release ZIP file set (FTP path) (8.5)"
 )
 
 if (-not $token) {

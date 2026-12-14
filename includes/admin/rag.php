@@ -543,7 +543,6 @@ function admin_rag(AdminApiContext $context): void
             $response = curl_exec($curlHandle);
             $httpCode = (int) curl_getinfo($curlHandle, CURLINFO_HTTP_CODE);
             $curlError  = curl_error($curlHandle);
-            curl_close($curlHandle);
 
             if ($response === false || $response === '') {
                 throw new AdminApiMessage('Cannot reach Ollama: ' . ($curlError ?: 'no response'));
@@ -578,7 +577,6 @@ function admin_rag(AdminApiContext $context): void
                 CURLOPT_HTTPHEADER     => $authenticationHeaders,
                 ]);
                 $versionResponse = curl_exec($versionCurlHandle);
-                curl_close($versionCurlHandle);
                 if ($versionResponse !== false) {
                     $versionData = json_decode($versionResponse, true);
                     $version = (string) ($versionData['version'] ?? '');

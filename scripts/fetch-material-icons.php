@@ -116,7 +116,6 @@ function material_http_get(string $url, int $timeout, string $caBundle): array
     $body = curl_exec($handle);
     $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
     $error = curl_error($handle);
-    curl_close($handle);
 
     return ['status' => $status, 'body' => is_string($body) ? $body : '', 'error' => $error];
 }
@@ -204,7 +203,6 @@ function material_download_batch(array $urlsByName, int $parallel, string $caBun
             ];
             unset($active[$identifier]);
             curl_multi_remove_handle($multiHandle, $handle);
-            curl_close($handle);
 
             if (count($results) % 200 === 0) {
                 fwrite(STDERR, '  ' . count($results) . '/' . $total . PHP_EOL);

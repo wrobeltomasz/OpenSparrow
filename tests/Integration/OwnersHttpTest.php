@@ -105,10 +105,8 @@ final class OwnersHttpTest extends TestCase
                 CURLOPT_HTTPHEADER => ['User-Agent: ' . self::USER_AGENT],
             ]);
             if (@curl_exec($handle) !== false && curl_getinfo($handle, CURLINFO_RESPONSE_CODE) === 200) {
-                curl_close($handle);
                 return;
             }
-            curl_close($handle);
             usleep(200000);
         }
     }
@@ -139,7 +137,6 @@ final class OwnersHttpTest extends TestCase
         }
         $response = (string) curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        curl_close($handle);
 
         return ['status' => $status, 'body' => $response];
     }

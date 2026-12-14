@@ -65,6 +65,30 @@ function etl_ftp_connect(array $conn, string $logTag = 'etl'): ?\FTP\Connection
     return $ftpConnection;
 }
 
+function etl_parse_csv_stream($handle, string $delimiter = ',', bool $hasHeader = true, ?int $limit = null): array
+{
+    $rows   = [];
+    $header = null;
+    while (($data = fgetcsv($handle, 0, $delimiter, '"', '\\')) !== false) {
+        if ($header === null) {
+            if ($hasHeader) {
+                $header = array_map(static fn($headerCell) => trim((string)$headerCell), $data);
+                continue;
+            }
+            $header = array_map('strval', array_keys($data));
+        }
+        $row = [];
+        foreach ($header as $columnIndex => $columnName) {
+            $row[$columnName] = $data[$columnIndex] ?? null;
+        }
+        $rows[] = $row;
+        if ($limit !== null && count($rows) >= $limit) {
+            break;
+        }
+    }
+    return $rows;
+}
+
 function etl_fetch_csv_rows(array $conn, string $logTag = 'etl', ?int $limit = null): ?array
 {
     $fileName = trim((string)($conn['file_name'] ?? ''));
@@ -96,25 +120,7 @@ function etl_fetch_csv_rows(array $conn, string $logTag = 'etl', ?int $limit = n
         @unlink($temporaryFile);
         return null;
     }
-    $rows   = [];
-    $header = null;
-    while (($data = fgetcsv($handle, 0, $delimiter)) !== false) {
-        if ($header === null) {
-            if ($hasHeader) {
-                $header = array_map(static fn($headerCell) => trim((string)$headerCell), $data);
-                continue;
-            }
-            $header = array_map('strval', array_keys($data));
-        }
-        $row = [];
-        foreach ($header as $columnIndex => $columnName) {
-            $row[$columnName] = $data[$columnIndex] ?? null;
-        }
-        $rows[] = $row;
-        if ($limit !== null && count($rows) >= $limit) {
-            break;
-        }
-    }
+    $rows = etl_parse_csv_stream($handle, $delimiter, $hasHeader, $limit);
     fclose($handle);
     @unlink($temporaryFile);
     return $rows;

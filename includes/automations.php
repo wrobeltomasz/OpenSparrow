@@ -467,7 +467,6 @@ function auto_action_webhook(
         curl_exec($curlHandle);
         $curlError  = curl_error($curlHandle);
         $httpCode = (int) curl_getinfo($curlHandle, CURLINFO_RESPONSE_CODE);
-        curl_close($curlHandle);
 
         if ($curlError === '' && $httpCode > 0 && $httpCode < 300) {
             break;

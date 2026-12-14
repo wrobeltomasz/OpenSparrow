@@ -771,7 +771,6 @@ function rag_call_ollama(
 
     $response = curl_exec($curlHandle);
     $curlError  = curl_error($curlHandle);
-    curl_close($curlHandle);
 
     if ($response === false) {
         throw new RuntimeException('Ollama unreachable: ' . $curlError);
@@ -857,7 +856,6 @@ function rag_call_ollama_stream(
 
     $response = curl_exec($curlHandle);
     $curlError = curl_error($curlHandle);
-    curl_close($curlHandle);
 
     if ($response === false) {
         throw new RuntimeException('Ollama unreachable: ' . $curlError);

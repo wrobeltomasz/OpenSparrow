@@ -218,4 +218,63 @@ final class EtlEngineTest extends TestCase
             etl_resolve_column_pairs($rows, [], ['a', 'c'])
         );
     }
+
+    public function testParseCsvStreamReadsHeaderAndQuotedRows(): void
+    {
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, "name,note\nAlice,\"hello, world\"\nBob,\"line\nbreak\"\n");
+        rewind($stream);
+
+        $rows = etl_parse_csv_stream($stream);
+
+        $this->assertSame([
+            ['name' => 'Alice', 'note' => 'hello, world'],
+            ['name' => 'Bob', 'note' => "line\nbreak"],
+        ], $rows);
+        fclose($stream);
+    }
+
+    public function testParseCsvStreamPreservesBackslashesInsideQuotedFields(): void
+    {
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, "name,note\nAlice,\"escaped \\\"quote\\\"\"\n");
+        rewind($stream);
+
+        $rows = etl_parse_csv_stream($stream);
+
+        $this->assertSame([
+            ['name' => 'Alice', 'note' => 'escaped \"quote\"'],
+        ], $rows);
+        fclose($stream);
+    }
+
+    public function testParseCsvStreamHonoursLimit(): void
+    {
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, "a,b\n1,2\n3,4\n5,6\n");
+        rewind($stream);
+
+        $rows = etl_parse_csv_stream($stream, ',', true, 2);
+
+        $this->assertSame([
+            ['a' => '1', 'b' => '2'],
+            ['a' => '3', 'b' => '4'],
+        ], $rows);
+        fclose($stream);
+    }
+
+    public function testParseCsvStreamWithoutHeaderIndexesColumnsNumerically(): void
+    {
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, "Alice,one\nBob,two\n");
+        rewind($stream);
+
+        $rows = etl_parse_csv_stream($stream, ',', false);
+
+        $this->assertSame([
+            [0 => 'Alice', 1 => 'one'],
+            [0 => 'Bob', 1 => 'two'],
+        ], $rows);
+        fclose($stream);
+    }
 }

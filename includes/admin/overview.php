@@ -243,7 +243,7 @@ function admin_overview(AdminApiContext $context): void
             'db_size_bytes'     => $dbSizeBytes,
             'pg_version'        => $pgVersion,
             'php_version'       => PHP_VERSION,
-            'php_ok'            => version_compare(PHP_VERSION, '8.1.0', '>='),
+            'php_ok'            => version_compare(PHP_VERSION, '8.4.0', '>='),
             'display_errors_ok' => ($displayErrors === '' || $displayErrors == '0'
                 || strtolower((string) $displayErrors) === 'off'),
             'pending_migrations' => $pendingMigrations,

@@ -125,6 +125,12 @@ jobs:
   zip:
     name: Release ZIP file set (FTP path)
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.4', '8.5']
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -151,10 +157,10 @@ jobs:
             sleep 2
           done
 
-      - name: Set up PHP 8.4 (lowest supported)
+      - name: Set up PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: ${{ matrix.php-version }}
           extensions: pgsql, pdo_pgsql
           coverage: none
 

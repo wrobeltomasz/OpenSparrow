@@ -79,10 +79,8 @@ final class CronHttpTest extends TestCase
                 CURLOPT_TIMEOUT => 2,
             ]);
             if (@curl_exec($handle) !== false && curl_getinfo($handle, CURLINFO_RESPONSE_CODE) === 403) {
-                curl_close($handle);
                 return;
             }
-            curl_close($handle);
             usleep(200000);
         }
     }
@@ -96,7 +94,6 @@ final class CronHttpTest extends TestCase
         ]);
         $body = (string) curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        curl_close($handle);
 
         return ['status' => $status, 'body' => $body];
     }

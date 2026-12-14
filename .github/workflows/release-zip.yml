@@ -82,7 +82,8 @@ jobs:
           Licence files unchanged
           Docker Compose path
           Standalone image (Render / Railway path)
-          Release ZIP file set (FTP path)
+          Release ZIP file set (FTP path) (8.4)
+          Release ZIP file set (FTP path) (8.5)
           REQUIRED
 
           if [ "$MISSING" -ne 0 ]; then
