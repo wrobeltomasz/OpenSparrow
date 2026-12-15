@@ -250,15 +250,14 @@ the same nitpicks are not re-litigated.
 - **Class naming is consistent**: the convention is kebab-case with short module
   prefixes (`dash-`, `kg-`, `f-`) — these are not "camelCase" violations.
   camelCase appears only in IDs serving as JS hooks (`#sidebarToggle`,
-  `#dateFiltersContainer`, ~14 selectors) — a deliberate ID-vs-class split;
-  renaming would touch many JS files for zero gain.
+  ~14 selectors) — a deliberate ID-vs-class split; renaming would touch many JS
+  files for zero gain.
 - **No global margin reset** (`h1, p, ul { margin: 0 }`) — the ~3.3k-line
   stylesheet zeroes margins point-wise (~30 places, e.g. `.dash-title`); adding
   a global reset late risks visual regressions with no benefit.
-- **The 12 `!important` uses** are mostly deliberate state overrides
-  (`cell-error`/`cell-success`, `tr:hover td`); only the pair in
-  `#dateFiltersContainer` (ID selector already wins) is removable cleanup when
-  that block is next touched.
+- **Most `!important` uses are deliberate state overrides**
+  (`cell-error`/`cell-success`, `tr:hover td`); do not remove them without
+  tracing the competing rules.
 
 ## 3.1 refactors (2026-07/08)
 
@@ -2527,6 +2526,50 @@ rules:
 - **Admin model listing** (`rag_ollama_check`) dispatches to
   `rag_list_models(provider, url, ssl, key)` — the action name is unchanged, so
   the hand-kept `$postActions`/`AdminApiGuardsTest` lists are untouched.
+
+## CSS architecture and regression checklist (2026-12-15)
+
+The 2026-12 CSS cleanup established these binding conventions:
+
+- **Share exact component bases, keep variants local.** `.btn`, `.btn-action` and
+  `.btn-add` share their base in `buttons.css`; `.btn-save` and `.btn-delete`
+  share theirs in `styles.css`. Views and Print selector cards share both their
+  base and hover state in `styles.css`, which loads before their module sheets.
+  A variant declares only its actual differences.
+- **Do not use `transition: all`.** List the properties changed by the
+  component's states. Layout properties such as `padding`, `width`, `left` or
+  `right` belong on that list only for a deliberate layout animation.
+- **Global button states have real specificity.** A variant such as
+  `button.btn-cancel:hover` or `button.pr-print-btn:hover` must not accidentally
+  lose to `button:hover:not(:disabled)`. Check the whole selector, not only its
+  position in the file.
+- **Surfaces and inputs use `var(--panel)`, not hard-coded white.** White text or
+  icons on coloured backgrounds remain valid. The `@media print` white page is a
+  deliberate exception.
+- **Breakpoints are component decisions.** Keep the existing 480/600/700/768 px
+  frontend and 720/800 px admin thresholds unless a UX change explicitly alters
+  them. Use the consistent `@media (max-width: …)` spelling; do not centralise
+  module rules in `mobile.css` at the cost of changing cascade order.
+- **Provide the fallback before the modern value.** `100vh` precedes `100dvh`;
+  `-webkit-appearance` precedes unprefixed `appearance`. Infinite animations and
+  Setup transitions honour `prefers-reduced-motion` without a universal selector.
+- **Do not remove `!important` by count.** Grid states, row/column hover,
+  drilldown, tooltips, drag-and-drop and print visibility contain deliberate
+  overrides. Remove one only after identifying the competing declarations.
+
+Manual visual regression after shared CSS changes covers:
+
+1. Frontend Grid, Files, Views, Print, Board, Calendar, Dashboard and record
+   forms; admin navigation, settings cards and representative tables.
+2. Widths 320, 375, 480, 600, 700, 720, 768, 800, 1024 and 1440 px, especially
+   the exact breakpoint boundaries, horizontal overflow and fixed/sticky panels.
+3. Light and dark frontend themes; the admin panel remains light.
+4. Normal, hover, active, focus-visible and disabled states for shared buttons,
+   inputs, cards, menu entries and drawer controls.
+5. Mobile search/menu, Grid and Files height, drawer open/close/expand states,
+   keyboard-help modal and reduced-motion mode.
+6. Print selector, an opened printout and `@media print`; Setup styles require a
+   fresh, not-yet-configured instance rather than bypassing its lock.
 
 ## Where binding rules live
 

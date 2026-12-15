@@ -5,7 +5,9 @@
   * Licensed under LGPL v3. See COPYING.LESSER file for details.
 */
 
-.btn {
+.btn,
+.btn-action,
+.btn-add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -115,24 +117,9 @@
 }
 
 .btn-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-color: transparent;
   background: var(--accent);
   color: #fff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.2;
-  cursor: pointer;
-  white-space: nowrap;
-  text-decoration: none;
-  box-shadow: var(--shadow-sm);
-  transition: background var(--transition), border-color var(--transition), color var(--transition);
 }
 .btn-action:hover:not(:disabled) {
   background: var(--accent-dark);
@@ -147,22 +134,9 @@
 }
 
 .btn-add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   background: var(--ok);
   color: #fff;
-  border: 1px solid var(--ok);
-  padding: 8px 14px;
-  border-radius: var(--radius);
-  cursor: pointer;
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 1.2;
-  white-space: nowrap;
-  text-decoration: none;
-  box-shadow: var(--shadow-sm);
+  border-color: var(--ok);
   transition: background var(--transition), border-color var(--transition);
 }
 .btn-add:hover:not(:disabled) {

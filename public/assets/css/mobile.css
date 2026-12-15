@@ -5,7 +5,7 @@
   * Licensed under LGPL v3. See COPYING.LESSER file for details.
 */
 
-@media only screen and (max-width: 768px) {
+@media (max-width: 768px) {
     header {
         flex-wrap: wrap;
         padding: 0 0.75rem;
@@ -108,7 +108,7 @@
         font-size: 14px;
     }
 
-    nav#menu.menu {
+    nav#menu {
         position: fixed;
         top: var(--header-h);
         left: -240px;
@@ -123,7 +123,7 @@
         overflow-x: hidden;
     }
 
-    nav#menu.menu.mob-open {
+    nav#menu.mob-open {
         left: 0;
         box-shadow: 6px 0 24px rgba(31, 42, 55, 0.22);
     }
@@ -165,15 +165,15 @@
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         box-shadow: inset -10px 0 14px -6px rgba(31, 42, 55, 0.09);
-
-        max-height: calc(100dvh - var(--header-h) - 50px);
     }
 
     #grid {
+        max-height: calc(100vh - var(--header-h) - 180px);
         max-height: calc(100dvh - var(--header-h) - 180px);
     }
 
     #filesGrid {
+        max-height: calc(100vh - var(--header-h) - 320px);
         max-height: calc(100dvh - var(--header-h) - 320px);
     }
 
@@ -182,8 +182,8 @@
         min-width: 600px;
     }
 
-    #actions.actions,
-    #filesActions.actions {
+    #actions,
+    #filesActions {
         flex-direction: column;
         align-items: stretch;
         gap: 8px;
@@ -194,10 +194,6 @@
     #filesActions .left {
         flex-direction: column;
         gap: 8px;
-    }
-
-    #mobileActions {
-        display: none;
     }
 
     #exportCsv,

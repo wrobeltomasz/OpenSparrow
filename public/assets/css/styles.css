@@ -121,7 +121,7 @@ html, body {
 ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
 .hamburger, #mobileActions {
-  display: none !important;
+  display: none;
 }
 
 header {
@@ -193,6 +193,7 @@ header select {
   background: rgba(255,255,255,.12);
   color: #fff;
   font-size: 13px;
+  -webkit-appearance: none;
   appearance: none;
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960' fill='%23ffffff'%3E%3Cpath d='M480-360 280-560h400L480-360Z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -204,17 +205,6 @@ header select {
 header select:focus { outline: none; border-color: rgba(255,255,255,.8); }
 header select option { background: var(--header-bg); color: #fff; }
 
-#dateFiltersContainer {
-  display: flex;
-  align-items: center;
-  gap: 8px !important;
-}
-
-#dateFiltersContainer span {
-  color: #ffffff !important;
-  white-space: nowrap;
-}
-
 header input.date-filter {
   flex: 0 0 auto;
   width: 125px;
@@ -225,7 +215,7 @@ header input.date-filter {
   color: #fff;
   font-size: 13px;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: background var(--transition), border-color var(--transition);
 }
 
 header input.date-filter::-webkit-calendar-picker-indicator {
@@ -685,7 +675,7 @@ nav li a, .custom-nav-link {
   font-size: 13.5px;
   font-weight: 500;
   text-transform: none;
-  transition: all var(--transition);
+  transition: background var(--transition), border-color var(--transition), color var(--transition), padding var(--transition);
   white-space: nowrap;
 }
 
@@ -839,7 +829,7 @@ thead th:last-child  { padding-right: 0.6rem; }
 
 .m2m-popup {
   z-index: 10001;
-  background: #fff;
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 5px 15px rgba(31, 42, 55, 0.2);
@@ -879,7 +869,7 @@ thead th:last-child  { padding-right: 0.6rem; }
   width: 280px;
   max-height: 380px;
   overflow-y: auto;
-  background: #fff;
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 5px 15px rgba(31, 42, 55, 0.2);
@@ -1010,7 +1000,7 @@ thead th:last-child  { padding-right: 0.6rem; }
   position: fixed;
   pointer-events: auto;
   z-index: 10001;
-  background: #fff;
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 5px 15px rgba(31, 42, 55, 0.2);
@@ -1283,7 +1273,7 @@ td input[list] {
   border-radius: 4px;
   background-color: transparent;
   color: inherit;
-  transition: all var(--transition);
+  transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition);
   box-shadow: none;
   cursor: pointer;
 }
@@ -1298,7 +1288,7 @@ td input[type="date"]:focus,
 td input[type="datetime-local"]:focus,
 td input[list]:focus {
   border-color: var(--accent);
-  background-color: #fff;
+  background-color: var(--panel);
   outline: none;
   box-shadow: 0 0 0 2px var(--accent-mid);
 }
@@ -1360,7 +1350,7 @@ button {
   line-height: 1.2;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: all var(--transition);
+  transition: background var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition), transform var(--transition), filter var(--transition), opacity var(--transition);
 }
 button:hover:not(:disabled) {
   border-color: var(--accent);
@@ -2161,7 +2151,7 @@ header .dash-filter-label {
   position: relative;
   min-height: 44px;
   padding: 3px;
-  background: #fff;
+  background: var(--panel);
   border-left: 1px solid var(--border-light);
 }
 .cal-week-allday-cell.today {
@@ -2196,7 +2186,7 @@ header .dash-filter-label {
 }
 .cal-week-col {
   position: relative;
-  background: #fff;
+  background: var(--panel);
   border-left: 1px solid var(--border-light);
 }
 .cal-week-col.today {
@@ -3667,7 +3657,7 @@ thead th.drag-over {
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: all var(--transition);
+  transition: background var(--transition), color var(--transition), padding var(--transition), transform var(--transition);
 }
 
 .menu-collapse-toggle .menu-collapse-icon-left { margin-left: auto; }
@@ -3862,7 +3852,8 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
   border-top: 1px solid var(--border-light);
 }
 
-.btn-save {
+.btn-save,
+.btn-delete {
   display: inline-flex;
   align-items: center;
   padding: 8px 14px;
@@ -3904,29 +3895,16 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: background var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
 }
 
-.btn-cancel:hover {
+button.btn-cancel:hover {
   background: var(--bg);
   color: var(--text);
 }
 
 .btn-delete {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 14px;
   background: var(--error);
-  color: #fff;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.2;
-  cursor: pointer;
-  transition: background var(--transition), box-shadow var(--transition);
-  box-shadow: var(--shadow-sm);
 }
 
 .btn-delete:hover {
@@ -4075,7 +4053,7 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 }
 #filesGrid th[data-sort] { cursor: pointer; }
 
-.f-input { padding: 0.42rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); color: var(--f-text-main); outline: none; transition: all var(--transition); background: var(--panel); box-sizing: border-box; }
+.f-input { padding: 0.42rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); color: var(--f-text-main); outline: none; transition: background var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition); background: var(--panel); box-sizing: border-box; }
 .f-input:focus { border-color: var(--f-accent); box-shadow: var(--focus-ring); }
 .f-input:disabled { background: var(--border-light); cursor: not-allowed; color: var(--muted); }
 .f-input-file { background: transparent; border: none; box-shadow: none; padding: 0; max-width: 220px; }
@@ -4143,7 +4121,7 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
   font-family: var(--font-sans);
 }
 .admin-403-card {
-  background: #fff;
+  background: var(--panel);
   padding: 40px 30px;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(31, 42, 55, 0.1);
@@ -4222,10 +4200,6 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 }
 .drawer-toggle:hover { background: var(--border-light); color: var(--text); }
 .drawer-toggle img { display: block; width: 18px; height: 18px; }
-
-@media (max-width: 768px) {
-    .drawer-toggle { display: none; }
-}
 
 .dc-body, .bp-body {
     flex: 1;
@@ -4322,6 +4296,7 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 .dc-apply-btn:disabled, .bp-apply-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
 
 @media (max-width: 768px) {
+    .drawer-toggle { display: none; }
     .dc-panel, .bp-panel { width: 100%; right: -100%; }
     .dc-panel.active, .bp-panel.active { right: 0; }
 
@@ -4480,7 +4455,7 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
     min-height: 0;
     max-height: 240px;
     overflow-y: auto;
-    background: #fff;
+    background: var(--panel);
 }
 .me-preview-area:empty { display: none; }
 .me-new-val { color: var(--ok); font-weight: 700; }
@@ -4593,12 +4568,12 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 }
 .kg-help-table tr + tr td { border-top: 1px solid var(--border-light); }
 .kg-help-table td { padding: 5px 4px; vertical-align: middle; color: var(--text); }
-.kg-help-key {
+.kg-help-table .kg-help-key {
     font-family: var(--font-mono);
     background: var(--bg);
     border: 1px solid var(--border-light);
     border-radius: 4px;
-    padding: 3px 7px !important;
+    padding: 3px 7px;
     white-space: nowrap;
     color: var(--muted);
     min-width: 140px;
@@ -4761,6 +4736,13 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
     50%       { opacity: 0.4; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .spinner,
+    .ag-msg-thinking {
+        animation: none;
+    }
+}
+
 .ag-msg-sources {
     display: flex;
     flex-wrap: wrap;
@@ -4868,6 +4850,26 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 @media (max-width: 768px) {
     .ag-panel { width: 100%; right: -100%; }
     .ag-panel.active { right: 0; }
+}
+
+.vw-selector-card,
+.pr-selector-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+}
+
+.vw-selector-card:hover,
+.pr-selector-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border);
 }
 
 .form-page { padding: 20px; max-width: 1060px; margin: 0 auto; --radius: 8px; --radius-lg: 12px; }
@@ -5101,7 +5103,7 @@ nav.collapsed .menu-collapse-icon-right { display: block; }
 .roadmap-empty { grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--muted); font-size: 13px; }
 .roadmap-loading { padding: 40px; text-align: center; color: var(--muted); }
 
-@media only screen and (max-width: 768px) {
+@media (max-width: 768px) {
     .roadmap-grid { grid-template-columns: 140px repeat(12, 72px); }
 }
 .share-body { background: var(--bg); color: var(--text); }

@@ -102,7 +102,7 @@
 }
 .admin-info strong { display: block; color: var(--accent-dark); margin-bottom: 4px; }
 .admin-info code {
-  background: #fff;
+  background: var(--panel);
   padding: 2px 6px;
   border-radius: 3px;
   font-family: var(--font-mono);
@@ -164,7 +164,7 @@
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: background var(--transition), opacity var(--transition);
   font-family: inherit;
 }
 .setup-card button.primary { background: var(--accent); color: #fff; flex: 1; }
@@ -196,6 +196,13 @@
 
 .setup-container a { color: var(--accent); text-decoration: none; }
 .setup-container a:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-step.active,
+  .spinner {
+    animation: none;
+  }
+}
 
 @media (max-width: 600px) {
   .setup-card { padding: 30px 20px; }

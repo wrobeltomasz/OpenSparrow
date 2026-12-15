@@ -30,24 +30,6 @@
   padding: 24px;
 }
 
-.pr-selector-card {
-  display: flex;
-  flex-direction: column;
-  padding: 24px;
-  background: var(--panel);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition: all var(--transition);
-}
-
-.pr-selector-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
-  border-color: var(--border);
-}
-
 .pr-card-header {
   display: flex;
   align-items: center;
@@ -135,12 +117,13 @@
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: background var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
 }
 
-.pr-print-btn:hover {
+button.pr-print-btn:hover {
   background: var(--accent-dark);
   border-color: var(--accent-dark);
+  color: #fff;
 }
 
 .pr-sheet {
