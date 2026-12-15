@@ -18,6 +18,7 @@ function demo_install_run(
 ): array {
     try {
         require_once __DIR__ . '/../../../includes/db.php';
+        require_once __DIR__ . '/../../../includes/user_custom_fields.php';
         $conn     = db_connect();
         $demoData = demo_get_definition($type, $conn);
 
@@ -71,6 +72,18 @@ function demo_install_run(
                 admin_db_fail($conn, "demo_install:demo_users:{$type}");
             }
             $demoUserIds[$userIndex] = (int) pg_fetch_result($result, 0, 'id');
+
+            $customValues = $demoUser['custom_fields'] ?? null;
+            if ($customValues !== null && is_array($customValues) && user_custom_column_present($conn)) {
+                $result = pg_query_params(
+                    $conn,
+                    "UPDATE $usersTable SET custom_fields = \$1::jsonb WHERE id = \$2",
+                    [json_encode($customValues), $demoUserIds[$userIndex]]
+                );
+                if ($result === false) {
+                    admin_db_fail($conn, "demo_install:demo_user_custom_fields:{$type}");
+                }
+            }
         }
 
         $demoAccessUserIds = [];
@@ -188,6 +201,35 @@ function demo_install_run(
             ]);
             if ($result === false) {
                 admin_db_fail($conn, "demo_install:demo_notifications:{$type}");
+            }
+        }
+
+        $clickstatsIds = [];
+        if ($withUsers && !empty($demoData['demo_clickstats']) && is_array($demoData['demo_clickstats'])) {
+            $clickstatsTable = sys_table('clickstats');
+            if (@pg_query($conn, "SELECT 1 FROM $clickstatsTable LIMIT 0")) {
+                foreach ($demoData['demo_clickstats'] as $statEntry) {
+                    $userIndex = $statEntry['user_index'] ?? null;
+                    if (!is_int($userIndex) || !isset($demoUserIds[$userIndex])) {
+                        continue;
+                    }
+                    $createdAt = date('Y-m-d H:i:s', strtotime('-' . (int) ($statEntry['days_ago'] ?? 0) . ' days'));
+                    $element   = (string) ($statEntry['element'] ?? 'index.php');
+                    $result = pg_query_params($conn, "
+                        INSERT INTO $clickstatsTable (user_id, element, page, table_name, record_id, created_at)
+                        VALUES (\$1, \$2, \$3, \$4, \$5, \$6) RETURNING id
+                    ", [
+                        $demoUserIds[$userIndex],
+                        $element,
+                        $statEntry['page'] ?? null,
+                        $statEntry['table'] ?? null,
+                        $statEntry['record_id'] ?? null,
+                        $createdAt,
+                    ]);
+                    if ($result !== false) {
+                        $clickstatsIds[] = (int) pg_fetch_result($result, 0, 'id');
+                    }
+                }
             }
         }
 
@@ -647,6 +689,113 @@ function demo_install_run(
             config_save('user_records', $userRecordsConfig, null, $seedUserId);
         }
 
+        $customFieldKeys = [];
+        if (!empty($demoData['user_custom_fields']['fields']) && is_array($demoData['user_custom_fields']['fields'])) {
+            require_once __DIR__ . '/../../../includes/config_store.php';
+            $customFieldsConfig = config_get('user_custom_fields') ?? [];
+            $fields = is_array($customFieldsConfig['fields'] ?? null) ? $customFieldsConfig['fields'] : [];
+            foreach ($demoData['user_custom_fields']['fields'] as $demoField) {
+                $fieldKey = $demoField['key'] ?? '';
+                if ($fieldKey === '') {
+                    continue;
+                }
+                $customFieldKeys[] = $fieldKey;
+                $fields = array_values(array_filter($fields, fn($field) => ($field['key'] ?? '') !== $fieldKey));
+                $fields[] = $demoField;
+            }
+            config_save('user_custom_fields', ['fields' => $fields], null, $seedUserId);
+        }
+
+        $externalApiIds = [];
+        if (!empty($demoData['external_api']) && is_array($demoData['external_api'])) {
+            require_once __DIR__ . '/../../../includes/config_store.php';
+            require_once __DIR__ . '/../../../includes/crypto.php';
+            $externalApiConfig = config_get('external_api') ?? [];
+            $apis = is_array($externalApiConfig['apis'] ?? null) ? $externalApiConfig['apis'] : [];
+            foreach ($demoData['external_api'] as $api) {
+                $apiId = $api['id'] ?? '';
+                if ($apiId === '') {
+                    continue;
+                }
+                $externalApiIds[] = $apiId;
+                $plainKey = (string) ($api['key'] ?? '');
+                $apis = array_values(array_filter($apis, fn($entry) => ($entry['id'] ?? '') !== $apiId));
+                $apis[] = [
+                    'id'       => $apiId,
+                    'name'     => $api['name'] ?? $apiId,
+                    'enabled'  => true,
+                    'key_enc'  => secret_encrypt($plainKey),
+                    'key_hash' => secret_hash($plainKey),
+                    'type'     => $api['type'] ?? 'table',
+                    'table'    => $api['table'] ?? '',
+                    'columns'  => $api['columns'] ?? [],
+                    'filters'  => $api['filters'] ?? [],
+                    'limit'    => (int) ($api['limit'] ?? 100),
+                ];
+            }
+            config_save('external_api', ['apis' => $apis], null, $seedUserId);
+        }
+
+        $etlSourceIds = [];
+        $etlJobIds    = [];
+        if (!empty($demoData['etl']) && is_array($demoData['etl'])) {
+            require_once __DIR__ . '/../../../includes/config_store.php';
+            $etlConfig = config_get('etl') ?? [];
+            $sources = is_array($etlConfig['sources'] ?? null) ? $etlConfig['sources'] : [];
+            foreach ($demoData['etl']['sources'] ?? [] as $source) {
+                $sourceId = $source['id'] ?? '';
+                if ($sourceId === '') {
+                    continue;
+                }
+                $etlSourceIds[] = $sourceId;
+                $sources = array_values(array_filter($sources, fn($entry) => ($entry['id'] ?? '') !== $sourceId));
+                $sources[] = $source;
+            }
+            $jobs = is_array($etlConfig['jobs'] ?? null) ? $etlConfig['jobs'] : [];
+            foreach ($demoData['etl']['jobs'] ?? [] as $job) {
+                $jobId = $job['id'] ?? '';
+                if ($jobId === '') {
+                    continue;
+                }
+                $etlJobIds[] = $jobId;
+                $jobs = array_values(array_filter($jobs, fn($entry) => ($entry['id'] ?? '') !== $jobId));
+                $jobs[] = $job;
+            }
+            $etlConfig['sources'] = $sources;
+            $etlConfig['jobs']    = $jobs;
+            if (!isset($etlConfig['enabled'])) {
+                $etlConfig['enabled'] = $demoData['etl']['enabled'] ?? false;
+            }
+            if (!isset($etlConfig['frequency'])) {
+                $etlConfig['frequency'] = $demoData['etl']['frequency'] ?? 'manual';
+            }
+            config_save('etl', $etlConfig, null, $seedUserId);
+        }
+
+        $etlFlowIds = [];
+        if (!empty($demoData['etl_flows']['flows']) && is_array($demoData['etl_flows']['flows'])) {
+            require_once __DIR__ . '/../../../includes/config_store.php';
+            $etlFlowConfig = config_get('etl_flows') ?? [];
+            $flows = is_array($etlFlowConfig['flows'] ?? null) ? $etlFlowConfig['flows'] : [];
+            foreach ($demoData['etl_flows']['flows'] as $flow) {
+                $flowId = $flow['id'] ?? '';
+                if ($flowId === '') {
+                    continue;
+                }
+                $etlFlowIds[] = $flowId;
+                $flows = array_values(array_filter($flows, fn($entry) => ($entry['id'] ?? '') !== $flowId));
+                $flows[] = $flow;
+            }
+            $etlFlowConfig['flows'] = $flows;
+            if (!isset($etlFlowConfig['enabled'])) {
+                $etlFlowConfig['enabled'] = $demoData['etl_flows']['enabled'] ?? false;
+            }
+            if (!isset($etlFlowConfig['frequency'])) {
+                $etlFlowConfig['frequency'] = $demoData['etl_flows']['frequency'] ?? 'manual';
+            }
+            config_save('etl_flows', $etlFlowConfig, null, $seedUserId);
+        }
+
         $snapshotsEnabledByDemo = false;
         $snapshotEnvironment = getenv('RECORD_SNAPSHOTS_ENABLED');
         if ($withAudit && $withUsers && ($snapshotEnvironment === false || $snapshotEnvironment === '')) {
@@ -684,6 +833,12 @@ function demo_install_run(
             'demo_image_ids' => $demoImageIds,
             'demo_image_paths' => $demoImagePaths,
             'rag_file_ids'   => $ragFileIds,
+            'clickstats_ids' => $clickstatsIds,
+            'custom_field_keys' => $customFieldKeys,
+            'external_api_ids'  => $externalApiIds,
+            'etl_source_ids'    => $etlSourceIds,
+            'etl_job_ids'       => $etlJobIds,
+            'etl_flow_ids'      => $etlFlowIds,
         ];
         file_put_contents(
             $configDirectory . '/demo_meta.json',
@@ -1024,6 +1179,83 @@ function demo_uninstall_run(array $meta, string $metaPath): void
                 config_delete('user_records', $cleanUserId);
             } else {
                 config_save('user_records', $userRecordsConfig, null, $cleanUserId);
+            }
+        }
+
+        $clickstatsIds = $meta['clickstats_ids'] ?? [];
+        if (!empty($clickstatsIds)) {
+            $idList = '{' . implode(',', array_map('intval', $clickstatsIds)) . '}';
+            @pg_query_params($conn, 'DELETE FROM ' . sys_table('clickstats') . ' WHERE id = ANY($1::int[])', [$idList]);
+        }
+
+        $customFieldKeys = $meta['custom_field_keys'] ?? [];
+        if (!empty($customFieldKeys)) {
+            $customFieldsConfig = config_get('user_custom_fields');
+            if (is_array($customFieldsConfig)) {
+                $fields = is_array($customFieldsConfig['fields'] ?? null) ? $customFieldsConfig['fields'] : [];
+                $fields = array_values(array_filter(
+                    $fields,
+                    fn($field) => !in_array($field['key'] ?? '', $customFieldKeys, true)
+                ));
+                if (empty($fields)) {
+                    config_delete('user_custom_fields', $cleanUserId);
+                } else {
+                    config_save('user_custom_fields', ['fields' => $fields], null, $cleanUserId);
+                }
+            }
+        }
+
+        $externalApiIds = $meta['external_api_ids'] ?? [];
+        if (!empty($externalApiIds)) {
+            $externalApiConfig = config_get('external_api');
+            if (is_array($externalApiConfig)) {
+                $apis = is_array($externalApiConfig['apis'] ?? null) ? $externalApiConfig['apis'] : [];
+                $apis = array_values(array_filter(
+                    $apis,
+                    fn($api) => !in_array($api['id'] ?? '', $externalApiIds, true)
+                ));
+                if (empty($apis)) {
+                    config_delete('external_api', $cleanUserId);
+                } else {
+                    config_save('external_api', ['apis' => $apis], null, $cleanUserId);
+                }
+            }
+        }
+
+        $etlSourceIds = $meta['etl_source_ids'] ?? [];
+        $etlJobIds    = $meta['etl_job_ids'] ?? [];
+        if (!empty($etlSourceIds) || !empty($etlJobIds)) {
+            $etlConfig = config_get('etl');
+            if (is_array($etlConfig)) {
+                $etlConfig['sources'] = array_values(array_filter(
+                    $etlConfig['sources'] ?? [],
+                    fn($source) => !in_array($source['id'] ?? '', $etlSourceIds, true)
+                ));
+                $etlConfig['jobs'] = array_values(array_filter(
+                    $etlConfig['jobs'] ?? [],
+                    fn($job) => !in_array($job['id'] ?? '', $etlJobIds, true)
+                ));
+                if (empty($etlConfig['sources']) && empty($etlConfig['jobs'])) {
+                    config_delete('etl', $cleanUserId);
+                } else {
+                    config_save('etl', $etlConfig, null, $cleanUserId);
+                }
+            }
+        }
+
+        $etlFlowIds = $meta['etl_flow_ids'] ?? [];
+        if (!empty($etlFlowIds)) {
+            $etlFlowConfig = config_get('etl_flows');
+            if (is_array($etlFlowConfig)) {
+                $etlFlowConfig['flows'] = array_values(array_filter(
+                    $etlFlowConfig['flows'] ?? [],
+                    fn($flow) => !in_array($flow['id'] ?? '', $etlFlowIds, true)
+                ));
+                if (empty($etlFlowConfig['flows'])) {
+                    config_delete('etl_flows', $cleanUserId);
+                } else {
+                    config_save('etl_flows', $etlFlowConfig, null, $cleanUserId);
+                }
             }
         }
 

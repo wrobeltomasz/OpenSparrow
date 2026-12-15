@@ -559,6 +559,17 @@ function demo_def_crm($conn): array
                     'card_columns'  => ['company_id', 'value', 'expected_close'],
                     'color'         => '#005A9E',
                 ],
+                [
+                    'id'             => 'demo_crm_leads_board',
+                    'menu_name'     => 'Leads Board',
+                    'menu_icon'     => 'assets/icons/material/person_text.svg',
+                    'hidden'        => false,
+                    'table'         => 'leads',
+                    'status_column' => 'status',
+                    'title_column'  => 'company_name',
+                    'card_columns'  => ['source', 'email', 'phone'],
+                    'color'         => '#7C3AED',
+                ],
             ],
         ],
         'roadmap' => [
@@ -581,20 +592,20 @@ function demo_def_crm($conn): array
         ],
         'workflows' => [
             ['id' => 'wf_demo_crm_001', 'title' => 'New CRM Deal', 'icon' => 'assets/icons/material/apartment.svg', 'description' => 'CRM: add company → contact → deal → activity.', 'steps' => [
-                ['title' => 'Add Company',  'table' => 'companies',  'foreign_key' => '',           'link_to_step' => 0, 'allow_multiple' => false],
-                ['title' => 'Add Contact',  'table' => 'contacts',   'foreign_key' => 'company_id', 'link_to_step' => 0, 'allow_multiple' => true],
-                ['title' => 'Create Deal',  'table' => 'deals',      'foreign_key' => 'company_id', 'link_to_step' => 0, 'allow_multiple' => false],
-                ['title' => 'Log Activity', 'table' => 'activities', 'foreign_key' => 'deal_id',    'link_to_step' => 2, 'allow_multiple' => true],
+                ['title' => 'Add Company',  'table' => 'companies',  'foreign_key' => '',           'link_to_step' => 0, 'allow_multiple' => false, 'description' => 'Register the customer company you are about to work with. Name and industry are enough to start, the rest can be filled in later.'],
+                ['title' => 'Add Contact',  'table' => 'contacts',   'foreign_key' => 'company_id', 'link_to_step' => 0, 'allow_multiple' => true,  'description' => 'Record the people working at the company, starting with the main decision maker. You can add several contacts without leaving this step.'],
+                ['title' => 'Create Deal',  'table' => 'deals',      'foreign_key' => 'company_id', 'link_to_step' => 0, 'allow_multiple' => false, 'description' => 'Open the sales opportunity that ties the company and its contact together. Set the value and the expected close date so the pipeline stays accurate.'],
+                ['title' => 'Log Activity', 'table' => 'activities', 'foreign_key' => 'deal_id',    'link_to_step' => 2, 'allow_multiple' => true,  'description' => 'Capture the calls, meetings and follow-up tasks for this deal. Each activity lands on the calendar and keeps the deal history complete.'],
             ]],
             ['id' => 'wf_demo_crm_002', 'title' => 'Convert Lead', 'icon' => 'assets/icons/material/person_text.svg', 'description' => 'CRM: lead → company → contact → deal.', 'steps' => [
-                ['title' => 'Capture Lead',  'table' => 'leads',     'foreign_key' => '',           'link_to_step' => 0, 'allow_multiple' => false],
-                ['title' => 'Add Company',   'table' => 'companies', 'foreign_key' => '',           'link_to_step' => 0, 'allow_multiple' => false],
-                ['title' => 'Add Contact',   'table' => 'contacts',  'foreign_key' => 'company_id', 'link_to_step' => 1, 'allow_multiple' => false],
-                ['title' => 'Create Deal',   'table' => 'deals',     'foreign_key' => 'company_id', 'link_to_step' => 1, 'allow_multiple' => false],
+                ['title' => 'Capture Lead',  'table' => 'leads',     'foreign_key' => '',           'link_to_step' => 0, 'allow_multiple' => false, 'description' => 'Record an inbound prospect together with its source and contact details. The lead stays in the funnel until it is qualified.'],
+                ['title' => 'Add Company',   'table' => 'companies', 'foreign_key' => '',           'link_to_step' => 0, 'allow_multiple' => false, 'description' => 'Create the company that the qualified lead belongs to. It becomes the anchor record for the contact and the deal.'],
+                ['title' => 'Add Contact',   'table' => 'contacts',  'foreign_key' => 'company_id', 'link_to_step' => 1, 'allow_multiple' => false, 'description' => 'Turn the lead into a contact linked to the new company. This is the person you will follow up with.'],
+                ['title' => 'Create Deal',   'table' => 'deals',     'foreign_key' => 'company_id', 'link_to_step' => 1, 'allow_multiple' => false, 'description' => 'Open the first opportunity for the converted lead. Value and close date feed straight into the pipeline report.'],
             ]],
 
             ['id' => 'wf_demo_crm_003', 'title' => 'Add Contact', 'icon' => 'assets/icons/material/person_text.svg', 'description' => 'CRM: add a single contact, validated by a PostgreSQL procedure.', 'steps' => [
-                ['title' => 'Add Contact', 'table' => 'contacts', 'foreign_key' => '', 'link_to_step' => 0, 'allow_multiple' => false, 'procedure' => [
+                ['title' => 'Add Contact', 'table' => 'contacts', 'foreign_key' => '', 'link_to_step' => 0, 'allow_multiple' => false, 'description' => 'Store a single contact, for example from an event or a referral. The PostgreSQL procedure validate_contact checks the e-mail and phone before the record is saved and shows a clear message when validation fails.', 'procedure' => [
                     'enabled' => true,
                     'schema'  => 'spw_crm',
                     'name'    => 'validate_contact',
@@ -631,7 +642,10 @@ function demo_def_crm($conn): array
                 'activity_done'  => ['display_name' => 'Done',           'aggregate' => 'sum'],
                 'activity_open'  => ['display_name' => 'Open',           'aggregate' => 'sum'],
                 'avg_activities_per_deal' => ['display_name' => 'Avg Activities / Deal', 'aggregate' => 'avg'],
-            ], 'drill_down' => ['enabled' => true, 'levels' => []]],
+            ], 'drill_down' => ['enabled' => true, 'levels' => [
+                ['group_by' => 'stage',        'label' => 'Stage'],
+                ['group_by' => 'company_name', 'label' => 'Company'],
+            ]]],
             'v_demo_crm_leads_funnel' => ['schema' => 'spw_crm', 'source' => 'postgres', 'display_name' => 'CRM Leads Funnel', 'menu_name' => 'Leads Funnel', 'icon' => 'assets/icons/material/account_tree.svg', 'hidden' => true, 'description' => 'Lead count by qualification status.', 'columns' => [
                 'status'     => ['display_name' => 'Status'],
                 'lead_count' => ['display_name' => 'Leads', 'summary' => 'sum'],
@@ -722,10 +736,18 @@ function demo_def_crm($conn): array
             ],
         ],
 
+        'user_custom_fields' => [
+            'fields' => [
+                ['key' => 'department',      'label' => 'Department',      'type' => 'text'],
+                ['key' => 'region',          'label' => 'Region',          'type' => 'text'],
+                ['key' => 'onboarding_date', 'label' => 'Onboarding date', 'type' => 'date'],
+            ],
+        ],
+
         'demo_users' => [
-            ['username' => 'demo.anna',  'role' => 'editor', 'avatar_id' => 3,  'first_name' => 'Anna',  'last_name' => 'Kowalska',   'email' => 'anna.kowalska@demo.opensparrow.org',   'phone' => '+48 600 100 100'],
-            ['username' => 'demo.marek', 'role' => 'editor', 'avatar_id' => 9,  'first_name' => 'Marek', 'last_name' => 'Nowak',      'email' => 'marek.nowak@demo.opensparrow.org',     'phone' => '+48 600 200 200'],
-            ['username' => 'demo.julia', 'role' => 'viewer', 'avatar_id' => 15, 'first_name' => 'Julia', 'last_name' => 'Wiśniewska', 'email' => 'julia.wisniewska@demo.opensparrow.org', 'phone' => '+48 600 300 300'],
+            ['username' => 'demo.anna',  'role' => 'editor', 'avatar_id' => 3,  'first_name' => 'Anna',  'last_name' => 'Kowalska',   'email' => 'anna.kowalska@demo.opensparrow.org',   'phone' => '+48 600 100 100', 'custom_fields' => ['department' => 'Sales',      'region' => 'EU North',  'onboarding_date' => '2024-03-11']],
+            ['username' => 'demo.marek', 'role' => 'editor', 'avatar_id' => 9,  'first_name' => 'Marek', 'last_name' => 'Nowak',      'email' => 'marek.nowak@demo.opensparrow.org',     'phone' => '+48 600 200 200', 'custom_fields' => ['department' => 'Delivery',   'region' => 'EU Central', 'onboarding_date' => '2023-11-02']],
+            ['username' => 'demo.julia', 'role' => 'viewer', 'avatar_id' => 15, 'first_name' => 'Julia', 'last_name' => 'Wiśniewska', 'email' => 'julia.wisniewska@demo.opensparrow.org', 'phone' => '+48 600 300 300', 'custom_fields' => ['department' => 'Support',    'region' => 'EU South',  'onboarding_date' => '2025-01-20']],
         ],
 
         'demo_comments' => [
@@ -780,16 +802,16 @@ function demo_def_crm($conn): array
         ],
 
         'demo_chat' => [
-            ['sender' => 1, 'recipient' => 0, 'hours_ago' => 96, 'body' => 'Hey Anna, did you get the updated numbers for the Acme renewal?'],
-            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 94, 'body' => 'Just got them this morning. Value went up to 45k — they added the onboarding package.'],
+            ['sender' => 1, 'recipient' => 0, 'hours_ago' => 96, 'body' => 'Hey Anna, did you get the updated numbers for the [Record: companies:1] renewal?'],
+            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 94, 'body' => 'Just got them this morning. Value went up to *45k* — they added the onboarding package. See [Record: deals:1].'],
             ['sender' => 1, 'recipient' => 0, 'hours_ago' => 91, 'body' => 'Nice. Can you send me the final scope before I flag it to the client?'],
-            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 90, 'body' => 'Sent. Also added the renewal clause they asked for.'],
+            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 90, 'body' => 'Sent. Also added the renewal clause they asked for. **Please review before the sync.**'],
             ['sender' => 1, 'recipient' => 0, 'hours_ago' => 50, 'body' => 'Perfect. I will schedule the kickoff once legal signs off.'],
-            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 48, 'body' => 'Great, I will hold the proposal until then.'],
-            ['sender' => 0, 'recipient' => 2, 'hours_ago' => 26, 'body' => 'Julia, please tag all Acme support tickets as high priority this week.'],
+            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 48, 'body' => 'Great, I will hold the proposal until then. [Icon: point_of_sale]'],
+            ['sender' => 0, 'recipient' => 2, 'hours_ago' => 26, 'body' => 'Julia, please tag all [Record: companies:1] support tickets as high priority this week.'],
             ['sender' => 0, 'recipient' => 2, 'hours_ago' => 25, 'body' => 'Also keep an eye on the DataStream account — they reorganized their procurement team.'],
             ['sender' => 1, 'recipient' => 0, 'hours_ago' => 5, 'body' => 'Quick heads-up: Global Solutions is up for renewal in Q4. Want to start the account review early?'],
-            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 4, 'body' => 'Agreed. Let us put it on the agenda for the Monday sync.'],
+            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 4, 'body' => 'Agreed. Let us put it on the agenda for the Monday sync. *No blockers so far.*'],
         ],
 
         'demo_files' => [
@@ -1001,6 +1023,120 @@ function demo_def_crm($conn): array
 
         'rag_aggregate_views' => [
             'deals' => 'spw_crm.v_demo_crm_deals_aggregate',
+        ],
+
+        'demo_clickstats' => [
+            ['user_index' => 0, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 1, 'days_ago' => 0],
+            ['user_index' => 0, 'element' => 'edit.php',         'page' => 'edit.php',         'table' => 'deals',    'record_id' => 1, 'days_ago' => 0],
+            ['user_index' => 0, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'companies', 'record_id' => 1, 'days_ago' => 1],
+            ['user_index' => 1, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 2, 'days_ago' => 1],
+            ['user_index' => 1, 'element' => 'edit.php',         'page' => 'edit.php',         'table' => 'deals',    'record_id' => 2, 'days_ago' => 1],
+            ['user_index' => 1, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'contacts', 'record_id' => 1, 'days_ago' => 2],
+            ['user_index' => 2, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 7, 'days_ago' => 2],
+            ['user_index' => 2, 'element' => 'views.php',        'page' => 'views.php',        'table' => null,       'record_id' => null, 'days_ago' => 3],
+            ['user_index' => 0, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 3, 'days_ago' => 3],
+            ['user_index' => 0, 'element' => 'edit.php',         'page' => 'edit.php',         'table' => 'deals',    'record_id' => 3, 'days_ago' => 4],
+            ['user_index' => 1, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 4, 'days_ago' => 4],
+            ['user_index' => 1, 'element' => 'edit.php',         'page' => 'edit.php',         'table' => 'companies', 'record_id' => 1, 'days_ago' => 5],
+            ['user_index' => 2, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 8, 'days_ago' => 5],
+            ['user_index' => 2, 'element' => 'views.php',        'page' => 'views.php',        'table' => null,       'record_id' => null, 'days_ago' => 6],
+            ['user_index' => 0, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 14, 'days_ago' => 6],
+            ['user_index' => 0, 'element' => 'edit.php',         'page' => 'edit.php',         'table' => 'deals',    'record_id' => 14, 'days_ago' => 7],
+            ['user_index' => 1, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 20, 'days_ago' => 7],
+            ['user_index' => 1, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'companies', 'record_id' => 7, 'days_ago' => 8],
+            ['user_index' => 2, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 26, 'days_ago' => 8],
+            ['user_index' => 2, 'element' => 'views.php',        'page' => 'views.php',        'table' => null,       'record_id' => null, 'days_ago' => 9],
+            ['user_index' => 0, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 1, 'days_ago' => 10],
+            ['user_index' => 0, 'element' => 'edit.php',         'page' => 'edit.php',         'table' => 'contacts', 'record_id' => 4, 'days_ago' => 10],
+            ['user_index' => 1, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 2, 'days_ago' => 12],
+            ['user_index' => 1, 'element' => 'views.php',        'page' => 'views.php',        'table' => null,       'record_id' => null, 'days_ago' => 14],
+            ['user_index' => 2, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 3, 'days_ago' => 16],
+            ['user_index' => 2, 'element' => 'edit.php',         'page' => 'edit.php',         'table' => 'deals',    'record_id' => 3, 'days_ago' => 18],
+            ['user_index' => 0, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 4, 'days_ago' => 20],
+            ['user_index' => 1, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 7, 'days_ago' => 22],
+            ['user_index' => 1, 'element' => 'edit.php',         'page' => 'edit.php',         'table' => 'deals',    'record_id' => 7, 'days_ago' => 24],
+            ['user_index' => 2, 'element' => 'index.php',        'page' => 'index.php',        'table' => 'deals',    'record_id' => 8, 'days_ago' => 26],
+        ],
+
+        'external_api' => [
+            [
+                'id'      => 'api_demo_crm_companies',
+                'name'    => 'CRM Companies',
+                'key'     => 'demo-crm-companies-key',
+                'type'    => 'table',
+                'table'   => 'companies',
+                'columns' => ['name', 'industry', 'website', 'email'],
+                'filters' => [],
+                'limit'   => 50,
+            ],
+            [
+                'id'      => 'api_demo_crm_pipeline',
+                'name'    => 'CRM Pipeline Summary',
+                'key'     => 'demo-crm-pipeline-key',
+                'type'    => 'view',
+                'table'   => 'v_demo_crm_company_pipeline',
+                'columns' => ['company_name', 'stage', 'deal_count', 'total_value'],
+                'filters' => [],
+                'limit'   => 50,
+            ],
+        ],
+
+        'etl' => [
+            'enabled'   => false,
+            'frequency' => 'manual',
+            'sources'   => [
+                [
+                    'id'             => 'src_demo_crm',
+                    'name'           => 'OpenSparrow demo database',
+                    'driver'         => 'pgsql',
+                    'host'           => 'localhost',
+                    'port'           => 5432,
+                    'database'       => 'postgres',
+                    'user'           => 'postgres',
+                    'password'       => '',
+                    'protocol'       => 'ftp',
+                    'remote_dir'     => '',
+                    'file_name'      => '',
+                    'csv_delimiter'  => ',',
+                    'csv_has_header' => true,
+                    'passive_mode'   => true,
+                ],
+            ],
+            'jobs' => [
+                [
+                    'id'                        => 'job_demo_crm_leads_to_contacts',
+                    'name'                      => 'Leads → Contacts',
+                    'source_id'                 => 'src_demo_crm',
+                    'source_query'              => 'SELECT first_name, last_name, email, phone FROM spw_crm.leads',
+                    'target_schema'             => 'spw_crm',
+                    'target_table'              => 'contacts',
+                    'load_mode'                 => 'upsert',
+                    'upsert_key'                => ['email'],
+                    'enabled'                   => false,
+                    'batch_size'                => 500,
+                    'incremental_column'        => '',
+                    'incremental_initial_value' => '',
+                    'column_map'                => [
+                        ['source' => 'first_name', 'target' => 'first_name'],
+                        ['source' => 'last_name',  'target' => 'last_name'],
+                        ['source' => 'email',      'target' => 'email'],
+                        ['source' => 'phone',      'target' => 'phone'],
+                    ],
+                ],
+            ],
+        ],
+
+        'etl_flows' => [
+            'enabled'   => false,
+            'frequency' => 'manual',
+            'flows'     => [
+                [
+                    'id'      => 'flow_demo_crm_leads',
+                    'name'    => 'Sync new leads',
+                    'enabled' => false,
+                    'steps'   => ['job_demo_crm_leads_to_contacts'],
+                ],
+            ],
         ],
     ];
 }
