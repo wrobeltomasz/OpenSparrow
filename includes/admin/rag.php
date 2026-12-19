@@ -474,7 +474,7 @@ function admin_rag(AdminApiContext $context): void
 
             if (DEMO_MODE) {
                 $ollamaResult = [
-                'response' => '[Demo mode] Ollama disabled. Matched ' . count($files) . ' document(s).',
+                'response' => '[Demo mode] Model server disabled. Matched ' . count($files) . ' document(s).',
                 'prompt_tokens' => 0,
                 'completion_tokens' => 0,
                 'total_ms' => 0,

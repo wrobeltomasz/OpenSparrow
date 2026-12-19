@@ -161,7 +161,7 @@ function renderInstallForm(workspaceElement, { snapshotsLockedByEnv: snapshotsLo
         label: 'RAG knowledge base',
         help:  'Loads nine sample documents describing this demo into Centrum AI, so the Chatbot '
             + 'panel can answer questions about the CRM data. Installing them is pure SQL and needs '
-            + 'no network; only answering a question later requires Ollama. Leave it off if you do '
+            + 'no network; only answering a question later requires a model server (Ollama or LM Studio). Leave it off if you do '
             + 'not plan to use Chatbot — the Chatbot panel will then return nothing.',
     });
 

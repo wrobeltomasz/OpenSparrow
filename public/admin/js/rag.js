@@ -597,7 +597,7 @@ function ragBuildSettingsTab(panel) {
 
     const chatDescription = document.createElement('div');
     chatDescription.style.cssText = 'margin-top:2px;';
-    chatDescription.textContent = 'When unchecked, the Chatbot panel and the chat bubble are hidden for all users and the API rejects questions. The document list remains visible. Useful when Ollama is not yet set up or during maintenance.';
+    chatDescription.textContent = 'When unchecked, the Chatbot panel and the chat bubble are hidden for all users and the API rejects questions. The document list remains visible. Useful when the model server is not yet set up or during maintenance.';
 
     chatTextWrap.appendChild(chatTitle);
     chatTextWrap.appendChild(chatDescription);
@@ -720,6 +720,10 @@ function ragBuildSettingsTab(panel) {
         return providerLmStudioRadio.checked ? 'lmstudio' : 'ollama';
     }
 
+    function providerName() {
+        return currentProvider() === 'lmstudio' ? 'LM Studio' : 'Ollama';
+    }
+
     const urlLabel = document.createElement('label');
     urlLabel.htmlFor = 'rag-ollama-url';
     urlLabel.textContent = 'Endpoint URL';
@@ -736,8 +740,8 @@ function ragBuildSettingsTab(panel) {
     function updateUrlPlaceholder() {
         urlInput.placeholder = currentProvider() === 'lmstudio' ? 'http://localhost:1234/v1' : 'http://localhost:11434';
     }
-    providerOllamaRadio.addEventListener('change', updateUrlPlaceholder);
-    providerLmStudioRadio.addEventListener('change', updateUrlPlaceholder);
+    providerOllamaRadio.addEventListener('change', () => { updateUrlPlaceholder(); updatePullHint(); });
+    providerLmStudioRadio.addEventListener('change', () => { updateUrlPlaceholder(); updatePullHint(); });
     updateUrlPlaceholder();
 
     const checkButton = document.createElement('button');
@@ -897,8 +901,8 @@ function ragBuildSettingsTab(panel) {
     ctxInput.title = 'Maximum number of documents retrieved and included in the prompt (1-20). Higher values add more context but increase token usage and latency.';
     const { group: sizeGroup,    inp: sizeInput }    = ragField('Max file size (MB)', 'rag-max-size', '10');
     sizeInput.title = 'Maximum size of an uploaded .txt document (1-100 MB). Larger files are rejected at upload.';
-    const { group: timeoutGroup, inp: timeoutInput } = ragField('Ollama timeout (s)', 'rag-timeout', '120');
-    timeoutInput.title = 'Maximum time to wait for an Ollama response (10-600 s). Increase for large models or slow hardware.';
+    const { group: timeoutGroup, inp: timeoutInput } = ragField('Model timeout (s)', 'rag-timeout', '120');
+    timeoutInput.title = 'Maximum time to wait for a response from the model server — Ollama or LM Studio (10-600 s). Increase for large models or slow hardware.';
     const { group: memGroup,     inp: memInput }     = ragField('Conversation memory (turns)', 'rag-conv-turns', '0');
     memInput.title = '0 = disabled; max 10. Each turn = one user question + one assistant reply.';
     const { group: aggGroup, inp: aggInput } = ragField('Aggregate view rows', 'rag-agg-limit', '100');
@@ -947,8 +951,14 @@ function ragBuildSettingsTab(panel) {
 
     const pullHint = document.createElement('p');
     pullHint.style.cssText = 'margin:14px 0 0;';
-    pullHint.innerHTML = 'Pull a model: <code>ollama pull llama3</code> &nbsp;|&nbsp; '
-        + 'Popular: <code>llama3</code>, <code>mistral</code>, <code>gemma3</code>, <code>phi3</code>, <code>qwen2.5</code>';
+
+    function updatePullHint() {
+        const popular = 'Popular: <code>llama3</code>, <code>mistral</code>, <code>gemma3</code>, <code>phi3</code>, <code>qwen2.5</code>';
+        pullHint.innerHTML = currentProvider() === 'lmstudio'
+            ? 'Load a model in LM Studio and start its local server. ' + popular
+            : 'Pull a model: <code>ollama pull llama3</code> &nbsp;|&nbsp; ' + popular;
+    }
+    updatePullHint();
     connBody.appendChild(pullHint);
 
     function populateModelSelect(models, currentModel) {
@@ -982,13 +992,15 @@ function ragBuildSettingsTab(panel) {
 
         const headerElement = document.createElement('div');
         headerElement.style.cssText = 'font-weight:var(--font-weight-bold);margin-bottom:8px;';
-        headerElement.textContent = 'Available local models' + (version ? ' · Ollama ' + version : '');
+        headerElement.textContent = 'Available local models · ' + providerName() + (version ? ' ' + version : '');
         modelsTable.appendChild(headerElement);
 
         if (models.length === 0) {
             const none = document.createElement('div');
             none.style.cssText = 'font-style:italic;padding:8px 0;';
-            none.textContent = 'No models found. Pull one with: ollama pull llama3';
+            none.textContent = currentProvider() === 'lmstudio'
+                ? 'No models found. Load a model in LM Studio and start the local server.'
+                : 'No models found. Pull one with: ollama pull llama3';
             modelsTable.appendChild(none);
             return;
         }
@@ -1064,7 +1076,7 @@ function ragBuildSettingsTab(panel) {
                 const modelCount = (data.models ?? []).length;
                 statusLine.style.cssText = 'display:block;margin-bottom:16px;padding:10px 14px;border-radius:6px;font-weight:var(--font-weight-bold);background:var(--ok-light);color:var(--ok);border:1px solid var(--ok);';
                 statusLine.textContent   = '✓ Connected · ' + modelCount + ' model' + (modelCount !== 1 ? 's' : '') + ' available'
-                    + (data.version ? ' · Ollama ' + data.version : '');
+                    + (data.version ? ' · ' + providerName() + ' ' + data.version : '');
 
                 const currentModel = manualMode ? modelManualInput.value.trim() : (modelSelect.value || '');
                 populateModelSelect(data.models ?? [], currentModel);
@@ -1095,6 +1107,7 @@ function ragBuildSettingsTab(panel) {
                 if (settings.provider === 'lmstudio') { providerLmStudioRadio.checked = true; } else { providerOllamaRadio.checked = true; }
                 if (settings.ollama_url)        urlInput.value         = settings.ollama_url;
                 updateUrlPlaceholder();
+                updatePullHint();
                 if (settings.ollama_model)      modelManualInput.value = settings.ollama_model;
                 if (settings.max_context_files) ctxInput.value         = settings.max_context_files;
                 if (settings.max_file_size_mb)  sizeInput.value        = settings.max_file_size_mb;
@@ -1359,7 +1372,7 @@ function ragBuildAggregateViewsCard(panel) {
 function ragBuildTestTab(panel) {
     const { card: testCard, body: testBody } = ragCard(
         'Test Query',
-        'Send a question to verify retrieval and Ollama response. Optionally filter by tag.'
+        'Send a question to verify retrieval and the model response. Optionally filter by tag.'
     );
     panel.appendChild(testCard);
 
@@ -1480,7 +1493,7 @@ function ragBuildTestTab(panel) {
 
     const { card: promptCard, body: promptBody } = ragCard(
         'Prompt Preview',
-        'Shows the exact prompt sent to Ollama for the last query — useful for debugging context quality.'
+        'Shows the exact prompt sent to the model server for the last query — useful for debugging context quality.'
     );
     panel.appendChild(promptCard);
 
@@ -1570,7 +1583,7 @@ function ragBuildTestTab(panel) {
 function ragBuildStatisticsTab(panel) {
     const { card: summaryCard, body: summaryBody } = ragCard(
         'Query Statistics',
-        'Aggregated metrics from all RAG queries processed by Ollama.'
+        'Aggregated metrics from all RAG queries processed by the model server.'
     );
     panel.appendChild(summaryCard);
 
@@ -1600,7 +1613,7 @@ function ragBuildStatisticsTab(panel) {
 
     const { card: recentCard, body: recentBody } = ragCard(
         'Recent Queries',
-        'Last 50 queries, newest first. Click a row to see which chunks were used and the full prompt sent to Ollama.'
+        'Last 50 queries, newest first. Click a row to see which chunks were used and the full prompt sent to the model server.'
     );
     panel.appendChild(recentCard);
 
@@ -1768,7 +1781,7 @@ function ragBuildStatisticsTab(panel) {
                         promptToggle.style.cssText = 'display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-bottom:6px;user-select:none;';
                         const promptLabel = document.createElement('span');
                         promptLabel.style.cssText = 'font-weight:var(--font-weight-bold);';
-                        promptLabel.textContent = 'Full prompt sent to Ollama';
+                        promptLabel.textContent = 'Full prompt sent to the model server';
                         const promptArrow = document.createElement('span');
                         promptArrow.textContent = '▾';
                         promptArrow.style.cssText = 'transition:transform .15s;display:inline-block;';
@@ -1825,7 +1838,7 @@ export async function renderRagPage(context) {
     heading.className = 'admin-page-title';
 
     const intro = document.createElement('p');
-    intro.textContent = 'Upload .txt documents, configure Ollama, and test retrieval-augmented queries.';
+    intro.textContent = 'Upload .txt documents, configure the model server (Ollama or LM Studio), and test retrieval-augmented queries.';
     intro.className = 'admin-page-desc';
 
     wrap.appendChild(heading);

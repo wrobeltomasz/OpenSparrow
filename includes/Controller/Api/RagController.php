@@ -162,7 +162,7 @@ final class RagController
 
             if (DEMO_MODE) {
                 throw ResponseException::encoded([
-                    'answer'  => '[Demo mode] Ollama integration is disabled. This is a placeholder answer.',
+                    'answer'  => '[Demo mode] Model server integration is disabled. This is a placeholder answer.',
                     'sources' => [],
                 ]);
             }
