@@ -12,16 +12,16 @@ MENU (what the demo puts in the sidebar):
 - Projects Roadmap
 - Files
 - Workflows
-- Pipeline Summary (view)
-- Pipeline Report and Activity Agenda (printouts)
+- Pipeline Summary, Sales Forecast and Account Overview (views)
+- Pipeline Report, Activity Agenda, Sales Forecast and Account Overview (printouts)
 
 TABLES IN THE MENU:
-- companies: Client organizations. Fields: name, industry, website, phone, email.
+- companies: Client organizations. Fields: name, industry, rating, website, phone, email.
 - contacts: People at companies. Fields: first_name, last_name, email, phone, position,
-  company_id.
-- deals: Sales opportunities. Fields: title, value, stage, expected_close, company_id,
-  contact_id. Deals also have an image gallery (up to 5 "Attachments" per record) and
-  value-based row highlighting in the grid.
+  lifecycle_stage, company_id.
+- deals: Sales opportunities. Fields: title, value, probability, stage, deal_type,
+  expected_close, company_id, contact_id. Deals also have an image gallery (up to 5
+  "Attachments" per record) and value-based row highlighting in the grid.
 - activities: Actions on deals (calls, meetings, emails). Fields: type, notes,
   scheduled_at, done, deal_id, contact_id.
 - projects: Initiatives tracked on the Projects Roadmap. Fields: name, category,
@@ -60,11 +60,15 @@ See the CRM Workflows doc.
 
 VIEWS:
 - Pipeline Summary (in the menu): deal and activity measures per company and stage
+- Sales Forecast (in the menu): open pipeline by expected close month, stage and deal
+  type, with weighted value
+- Account Overview (in the menu): one row per account with open pipeline, grouped by
+  account rating
 One more view is installed but hidden from the menu: Leads Funnel. Two further views
 (Pipeline Report Source, Activity Agenda Source) exist only to feed the print templates
-and are not meant to be browsed. A fifth database view, v_demo_crm_deals_aggregate, holds
-deal totals per company and stage and is attached to the deals table in AI → Centrum AI →
-Aggregate Views; it is not registered in the Views module at all.
+and are not meant to be browsed. A seventh database view, v_demo_crm_deals_aggregate,
+holds deal totals per company and stage and is attached to the deals table in AI →
+Centrum AI → Aggregate Views; it is not registered in the Views module at all.
 
 DEMO USERS:
 Three extra users are created: demo.anna (editor), demo.marek (editor) and demo.julia

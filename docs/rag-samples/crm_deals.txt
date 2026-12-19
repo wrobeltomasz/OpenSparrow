@@ -5,7 +5,11 @@ A Deal represents a sales opportunity with a specific company and contact.
 FIELDS:
 - title: Name of the deal (e.g. "Enterprise License Q2"), required
 - value: Estimated revenue in currency units
+- probability: Estimated chance of winning, a whole number from 0 to 100 (validated on
+  every save)
 - stage: Current pipeline position (color-coded enum)
+- deal_type: Nature of the opportunity (color-coded enum): New Business, Renewal or
+  Expansion
 - expected_close: Target closing date
 - company_id: Linked company (dropdown showing the company name)
 - contact_id: Primary contact person (dropdown showing first and last name)
@@ -18,6 +22,18 @@ DEAL STAGES (in order, with their grid colors):
 4. Negotiation — Terms being finalized (yellow)
 5. Won — Deal closed successfully (green)
 6. Lost — Deal did not proceed (red)
+
+PROBABILITY AND WEIGHTED PIPELINE:
+Each deal carries a probability from 0 to 100 percent. It starts at 50 for new records,
+and the seed data follows the stage: Won deals sit at 100, Negotiation at 75-90,
+Proposal at 55-70, Qualified at 30-45 and Lead at 10-25. The Pipeline Summary view
+multiplies value by probability to show a weighted value per company and stage, which is
+the forecast contribution rather than the gross pipeline.
+
+DEAL TYPES:
+New Business, Renewal and Expansion. The seed data classifies support and retainer
+contracts as Renewal and follow-up phases or extensions as Expansion; everything else is
+New Business.
 
 ROW HIGHLIGHTING IN THE GRID:
 On top of the per-stage cell colors, whole rows of the Deals grid are colored by value:
@@ -58,12 +74,20 @@ RELATED RECORDS (subtables on a deal's edit page):
 
 PIPELINE SUMMARY VIEW:
 Menu → Pipeline Summary gives deal and activity measures per company and stage: contact
-count, deal count, total/average/max/min deal value, deal value standard deviation, first
-and last expected close date, overdue deals (expected close in the past while the deal is
-neither Won nor Lost) and activity totals (all / done / open, average per deal). Rows are
-grouped by stage with per-group aggregates, and drill-down is enabled. Color rules
-highlight more than 3 contacts (red), total value over 300,000 (green) and more than one
+count, deal count, total/average/max/min deal value, weighted value (sum of value times
+probability), deal value standard deviation, first and last expected close date, overdue
+deals (expected close in the past while the deal is neither Won nor Lost) and activity
+totals (all / done / open, average per deal). Rows are grouped by stage with per-group
+aggregates, and drill-down is enabled. Color rules highlight more than 3 contacts (red),
+total value over 300,000 (green), weighted value over 200,000 (green) and more than one
 overdue deal (red).
+
+SALES FORECAST VIEW:
+Menu → Sales Forecast shows the open pipeline (Won and Lost excluded) grouped by expected
+close month, stage and deal type. Columns: open deals, total value, weighted value
+(total value times probability), weighted percentage, and the first and last expected
+close date in each group. Rows are grouped by month; total value over 300,000 and weighted
+value over 200,000 are highlighted green. See the CRM Reports and Printouts doc.
 
 DASHBOARD:
 - "Deals by Stage" bar chart
@@ -75,8 +99,11 @@ Deals appear on the calendar by expected_close date (yellow, 3 days advance warn
 Clicking one opens edit.php?table=deals&id={id}
 
 PRINT:
-Menu → Pipeline Report renders open and closed deals with company, contact, value and
-expected close date, filterable by stage or company. See the CRM Reports and Printouts doc.
+Menu → Pipeline Report renders open and closed deals with company, contact, deal type,
+value, weighted value (value times probability) and expected close date, filterable by
+stage, company or deal type. Menu → Sales Forecast prints the open pipeline by expected
+close month, stage and deal type, with total and weighted value. See the CRM Reports and
+Printouts doc.
 
 FILES:
 Deals are a file-relation target — documents can be attached and browsed from Menu → Files.

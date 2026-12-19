@@ -10,6 +10,7 @@ A Company is a client organization.
 Fields:
 - name: Official company name (required)
 - industry: Sector the company operates in (e.g. Technology, Consulting, Cybersecurity)
+- rating: Account priority rating — Hot, Warm or Cold (color-coded enum)
 - website: Company website URL
 - phone: Main company phone number
 - email: Company email address
@@ -31,9 +32,11 @@ A Contact is a person working at a Company.
 Fields:
 - company_id: Company this contact belongs to (dropdown showing the company name)
 - first_name, last_name: Contact name (both required)
-- email: Contact email address
-- phone: Contact phone number
+- email: Contact email address, validated against an e-mail pattern on every save
+- phone: Contact phone number, masked for Viewer accounts
 - position: Job title (e.g. Sales Director, IT Director, Head of Sales)
+- lifecycle_stage: Buying stage of the contact (color-coded enum): Subscriber, Lead,
+  MQL, SQL, Opportunity, Customer or Evangelist
 - created_at: Set automatically, read-only
 
 Contacts have no image gallery — the record gallery in this demo is enabled on Deals
@@ -51,6 +54,14 @@ CREATING RECORDS:
 - Through the "New CRM Deal" workflow, which chains company → contact → deal → activity
 - Through the "Add Contact" workflow, which validates the email and phone with a
   PostgreSQL stored procedure before saving
+
+ACCOUNT OVERVIEW (view and printout):
+Menu → Account Overview shows one row per account that has at least one open deal,
+grouped by rating (Hot, Warm, Cold) and sorted by weighted value. Columns: industry,
+contacts, open deals, open value, weighted value (open value times probability) and next
+close. Accounts with three or more open deals are highlighted yellow, weighted value over
+200,000 turns green. The Account Overview print template renders the same rows with an
+optional Rating filter.
 
 DASHBOARD:
 - "Companies" stat card counts all company records

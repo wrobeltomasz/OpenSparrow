@@ -12,12 +12,12 @@ function demo_def_crm($conn): array
     return [
         'pg_schema'  => 'spw_crm',
 
-        'view_names' => ['v_demo_crm_company_pipeline', 'v_demo_crm_leads_funnel', 'v_demo_crm_pipeline_report', 'v_demo_crm_activity_agenda', 'v_demo_crm_deals_aggregate'],
+        'view_names' => ['v_demo_crm_company_pipeline', 'v_demo_crm_leads_funnel', 'v_demo_crm_forecast', 'v_demo_crm_account_overview', 'v_demo_crm_pipeline_report', 'v_demo_crm_activity_agenda', 'v_demo_crm_deals_aggregate'],
         'ddl' => [
             'CREATE SCHEMA IF NOT EXISTS spw_crm',
-            "CREATE TABLE IF NOT EXISTS spw_crm.companies (id SERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL, industry VARCHAR(100), website VARCHAR(255), phone VARCHAR(50), email VARCHAR(255), created_at TIMESTAMP DEFAULT NOW())",
-            "CREATE TABLE IF NOT EXISTS spw_crm.contacts (id SERIAL PRIMARY KEY, company_id INTEGER REFERENCES spw_crm.companies(id) ON DELETE SET NULL, first_name VARCHAR(100) NOT NULL, last_name VARCHAR(100) NOT NULL, email VARCHAR(255), phone VARCHAR(50), position VARCHAR(100), created_at TIMESTAMP DEFAULT NOW())",
-            "CREATE TABLE IF NOT EXISTS spw_crm.deals (id SERIAL PRIMARY KEY, company_id INTEGER REFERENCES spw_crm.companies(id) ON DELETE SET NULL, contact_id INTEGER REFERENCES spw_crm.contacts(id) ON DELETE SET NULL, title VARCHAR(255) NOT NULL, value NUMERIC(12,2), stage VARCHAR(50) DEFAULT 'Lead', expected_close DATE, created_at TIMESTAMP DEFAULT NOW())",
+            "CREATE TABLE IF NOT EXISTS spw_crm.companies (id SERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL, industry VARCHAR(100), rating VARCHAR(20) DEFAULT 'Warm', website VARCHAR(255), phone VARCHAR(50), email VARCHAR(255), created_at TIMESTAMP DEFAULT NOW())",
+            "CREATE TABLE IF NOT EXISTS spw_crm.contacts (id SERIAL PRIMARY KEY, company_id INTEGER REFERENCES spw_crm.companies(id) ON DELETE SET NULL, first_name VARCHAR(100) NOT NULL, last_name VARCHAR(100) NOT NULL, email VARCHAR(255), phone VARCHAR(50), position VARCHAR(100), lifecycle_stage VARCHAR(50) DEFAULT 'Lead', created_at TIMESTAMP DEFAULT NOW())",
+            "CREATE TABLE IF NOT EXISTS spw_crm.deals (id SERIAL PRIMARY KEY, company_id INTEGER REFERENCES spw_crm.companies(id) ON DELETE SET NULL, contact_id INTEGER REFERENCES spw_crm.contacts(id) ON DELETE SET NULL, title VARCHAR(255) NOT NULL, value NUMERIC(12,2), probability INTEGER DEFAULT 50, stage VARCHAR(50) DEFAULT 'Lead', deal_type VARCHAR(50) DEFAULT 'New Business', expected_close DATE, created_at TIMESTAMP DEFAULT NOW())",
             "CREATE TABLE IF NOT EXISTS spw_crm.activities (id SERIAL PRIMARY KEY, deal_id INTEGER REFERENCES spw_crm.deals(id) ON DELETE CASCADE, contact_id INTEGER REFERENCES spw_crm.contacts(id) ON DELETE SET NULL, type VARCHAR(50) DEFAULT 'Call', notes TEXT, scheduled_at TIMESTAMP, done BOOLEAN DEFAULT FALSE, created_at TIMESTAMP DEFAULT NOW())",
             "CREATE TABLE IF NOT EXISTS spw_crm.leads (id SERIAL PRIMARY KEY, source VARCHAR(50) DEFAULT 'Web', first_name VARCHAR(100) NOT NULL, last_name VARCHAR(100) NOT NULL, email VARCHAR(255), phone VARCHAR(50), company_name VARCHAR(255), status VARCHAR(50) DEFAULT 'New', converted_contact_id INTEGER REFERENCES spw_crm.contacts(id) ON DELETE SET NULL, created_at TIMESTAMP DEFAULT NOW())",
 
@@ -30,6 +30,7 @@ function demo_def_crm($conn): array
                 . '(SELECT COUNT(*) FROM spw_crm.contacts ct WHERE ct.company_id = c.id) AS contact_count, '
                 . 'COUNT(d.id) AS deal_count, '
                 . 'COALESCE(SUM(d.value), 0) AS total_value, '
+                . 'ROUND(SUM(d.value * COALESCE(d.probability, 0) / 100.0), 2) AS weighted_value, '
                 . 'ROUND(AVG(d.value), 2) AS avg_deal, '
                 . 'MAX(d.value) AS max_deal, '
                 . 'MIN(d.value) AS min_deal, '
@@ -51,8 +52,41 @@ function demo_def_crm($conn): array
                 . 'ORDER BY c.name, d.stage',
             'CREATE OR REPLACE VIEW spw_crm.v_demo_crm_leads_funnel AS SELECT status, COUNT(*) AS lead_count FROM spw_crm.leads GROUP BY status ORDER BY status',
 
+            'CREATE OR REPLACE VIEW spw_crm.v_demo_crm_forecast AS '
+                . "SELECT to_char(date_trunc('month', d.expected_close), 'YYYY-MM') AS forecast_month, "
+                . 'd.stage AS stage, '
+                . 'd.deal_type AS deal_type, '
+                . 'COUNT(*) AS open_deals, '
+                . 'COALESCE(SUM(d.value), 0) AS total_value, '
+                . 'ROUND(SUM(d.value * COALESCE(d.probability, 0) / 100.0), 2) AS weighted_value, '
+                . 'ROUND(100.0 * SUM(d.value * COALESCE(d.probability, 0) / 100.0) '
+                . '/ NULLIF(SUM(d.value), 0), 1) AS weighted_ratio_pct, '
+                . 'MIN(d.expected_close) AS first_close, '
+                . 'MAX(d.expected_close) AS last_close '
+                . 'FROM spw_crm.deals d '
+                . "WHERE d.stage NOT IN ('Won', 'Lost') "
+                . 'GROUP BY 1, 2, 3 '
+                . 'ORDER BY 1, 2, 3',
+
+            'CREATE OR REPLACE VIEW spw_crm.v_demo_crm_account_overview AS '
+                . 'SELECT c.name AS company_name, '
+                . 'c.industry AS industry, '
+                . 'c.rating AS rating, '
+                . '(SELECT COUNT(*) FROM spw_crm.contacts ct WHERE ct.company_id = c.id) AS contact_count, '
+                . 'COUNT(d.id) AS open_deals, '
+                . 'COALESCE(SUM(d.value), 0) AS open_value, '
+                . 'ROUND(SUM(d.value * COALESCE(d.probability, 0) / 100.0), 2) AS weighted_value, '
+                . 'MIN(d.expected_close) AS next_close '
+                . 'FROM spw_crm.companies c '
+                . 'JOIN spw_crm.deals d ON d.company_id = c.id '
+                . "AND d.stage NOT IN ('Won', 'Lost') "
+                . 'GROUP BY c.id, c.name, c.industry, c.rating '
+                . "ORDER BY CASE c.rating WHEN 'Hot' THEN 1 WHEN 'Warm' THEN 2 ELSE 3 END, "
+                . 'ROUND(SUM(d.value * COALESCE(d.probability, 0) / 100.0), 2) DESC, c.name',
+
             'CREATE OR REPLACE VIEW spw_crm.v_demo_crm_pipeline_report AS '
-                . 'SELECT d.id, d.title, d.stage, d.value, d.expected_close, '
+                . 'SELECT d.id, d.title, d.stage, d.deal_type, d.probability, d.value, '
+                . 'ROUND(d.value * COALESCE(d.probability, 0) / 100.0, 2) AS weighted_value, d.expected_close, '
                 . 'c.name AS company_name, c.industry AS company_industry, '
                 . "TRIM(CONCAT_WS(' ', ct.first_name, ct.last_name)) AS contact_name, "
                 . 'ct.email AS contact_email '
@@ -84,6 +118,8 @@ function demo_def_crm($conn): array
                 . 'COUNT(*) AS total_deals_count_per_company_and_stage, '
                 . 'SUM(de.value) AS sum_deal_value_per_company_and_stage, '
                 . 'ROUND(AVG(de.value), 2) AS avg_deal_value_per_company_and_stage, '
+                . 'ROUND(SUM(de.value * COALESCE(de.probability, 0) / 100.0), 2) '
+                . 'AS weighted_pipeline_value_per_company_and_stage, '
                 . 'MIN(de.expected_close) AS first_expected_close_per_company_and_stage, '
                 . 'MAX(de.expected_close) AS last_expected_close_per_company_and_stage '
                 . 'FROM spw_crm.deals de '
@@ -408,6 +444,30 @@ function demo_def_crm($conn): array
 
             "UPDATE spw_crm.activities SET created_at = NOW() - (id % 75) * INTERVAL '1 day'",
 
+            "UPDATE spw_crm.companies SET rating = CASE WHEN id % 7 = 0 THEN 'Hot' WHEN id % 3 = 0 THEN 'Cold' ELSE 'Warm' END",
+
+            "UPDATE spw_crm.contacts ct SET lifecycle_stage = CASE "
+                . "WHEN EXISTS (SELECT 1 FROM spw_crm.deals d WHERE d.contact_id = ct.id AND d.stage = 'Won') THEN 'Customer' "
+                . "WHEN EXISTS (SELECT 1 FROM spw_crm.deals d WHERE d.contact_id = ct.id AND d.stage IN ('Proposal', 'Negotiation')) THEN 'Opportunity' "
+                . "WHEN EXISTS (SELECT 1 FROM spw_crm.deals d WHERE d.contact_id = ct.id AND d.stage = 'Qualified') THEN 'SQL' "
+                . "WHEN EXISTS (SELECT 1 FROM spw_crm.deals d WHERE d.contact_id = ct.id AND d.stage = 'Lead') THEN 'MQL' "
+                . "ELSE (ARRAY['Lead', 'MQL', 'Subscriber', 'SQL'])[1 + (ct.id % 4)] END",
+
+            "UPDATE spw_crm.contacts SET lifecycle_stage = 'Evangelist' WHERE id IN (5, 25)",
+
+            "UPDATE spw_crm.deals SET probability = CASE stage "
+                . "WHEN 'Won' THEN 100 "
+                . "WHEN 'Negotiation' THEN 75 + (id * 7) % 16 "
+                . "WHEN 'Proposal' THEN 55 + (id * 5) % 16 "
+                . "WHEN 'Qualified' THEN 30 + (id * 3) % 16 "
+                . "WHEN 'Lead' THEN 10 + (id * 3) % 16 "
+                . "ELSE 0 END",
+
+            "UPDATE spw_crm.deals SET deal_type = CASE "
+                . "WHEN title ILIKE '%support%' OR title ILIKE '%retainer%' THEN 'Renewal' "
+                . "WHEN title ILIKE '%phase 2%' OR title ILIKE '%extension%' OR title ILIKE '%expansion%' THEN 'Expansion' "
+                . "ELSE 'New Business' END",
+
             "INSERT INTO spw_crm.projects (name, category, start_date, end_date, progress) VALUES ('CRM Platform Rollout', 'Infrastructure', CURRENT_DATE - INTERVAL '60 days', CURRENT_DATE + INTERVAL '30 days', 65)",
             "INSERT INTO spw_crm.projects (name, category, start_date, end_date, progress) VALUES ('Sales Dashboard Redesign', 'Product', CURRENT_DATE - INTERVAL '20 days', CURRENT_DATE + INTERVAL '70 days', 25)",
             "INSERT INTO spw_crm.projects (name, category, start_date, end_date, progress) VALUES ('Lead Scoring Engine', 'Product', CURRENT_DATE + INTERVAL '15 days', CURRENT_DATE + INTERVAL '105 days', 0)",
@@ -429,6 +489,7 @@ function demo_def_crm($conn): array
                 'id'         => ['type' => 'number', 'show_in_grid' => false, 'display_name' => 'ID', 'description' => 'Unique company identifier'],
                 'name'       => ['type' => 'text',   'show_in_grid' => true,  'display_name' => 'Company Name', 'not_null' => true, 'description' => 'Official company name'],
                 'industry'   => ['type' => 'text',   'show_in_grid' => true, 'display_name' => 'Industry', 'description' => 'Industry or sector the company operates in'],
+                'rating'     => ['type' => 'enum',   'show_in_grid' => true, 'options' => ['Hot', 'Warm', 'Cold'], 'enum_colors' => ['Hot' => '#f87171', 'Warm' => '#fcd34d', 'Cold' => '#93c5fd'], 'display_name' => 'Rating', 'description' => 'Account priority rating based on engagement and deal potential'],
                 'website'    => ['type' => 'text',   'show_in_grid' => true, 'display_name' => 'Website', 'description' => 'Company website URL'],
                 'phone'      => ['type' => 'text',   'show_in_grid' => true, 'display_name' => 'Phone', 'description' => 'Main company phone number'],
                 'email'      => ['type' => 'text',   'show_in_grid' => true, 'display_name' => 'Email', 'description' => 'Company email address'],
@@ -442,9 +503,10 @@ function demo_def_crm($conn): array
                 'company_id' => ['type' => 'number', 'show_in_grid' => true, 'display_name' => 'Company', 'description' => 'Company this contact belongs to'],
                 'first_name' => ['type' => 'text', 'show_in_grid' => true, 'display_name' => 'First Name', 'not_null' => true, 'description' => 'Contact first name'],
                 'last_name'  => ['type' => 'text', 'show_in_grid' => true, 'display_name' => 'Last Name',  'not_null' => true, 'description' => 'Contact last name'],
-                'email'      => ['type' => 'text', 'show_in_grid' => true, 'display_name' => 'Email', 'description' => 'Contact email address'],
+                'email'      => ['type' => 'text', 'show_in_grid' => true, 'display_name' => 'Email', 'validation_regexp' => '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', 'validation_message' => 'Enter a valid email address.', 'description' => 'Contact email address'],
                 'phone'      => ['type' => 'text', 'show_in_grid' => true, 'display_name' => 'Phone', 'mask_for_viewer' => true, 'description' => 'Contact phone number'],
                 'position'   => ['type' => 'text', 'show_in_grid' => true, 'display_name' => 'Position', 'description' => 'Job title or position at company'],
+                'lifecycle_stage' => ['type' => 'enum', 'show_in_grid' => true, 'options' => ['Subscriber', 'Lead', 'MQL', 'SQL', 'Opportunity', 'Customer', 'Evangelist'], 'enum_colors' => ['Subscriber' => '#d1d5db', 'Lead' => '#93c5fd', 'MQL' => '#fcd34d', 'SQL' => '#c4b5fd', 'Opportunity' => '#fdba74', 'Customer' => '#6ee7b7', 'Evangelist' => '#003366'], 'display_name' => 'Lifecycle Stage', 'description' => 'Buying stage of the contact, from subscriber to evangelist'],
                 'created_at' => ['type' => 'timestamp', 'show_in_grid' => false, 'show_in_edit' => false, 'readonly' => true, 'display_name' => 'Created At', 'description' => 'Date when contact record was created'],
             ], 'foreign_keys' => [
                 'company_id' => ['reference_table' => 'companies', 'reference_column' => 'id', 'display_column' => 'name'],
@@ -457,7 +519,9 @@ function demo_def_crm($conn): array
                 'contact_id'     => ['type' => 'number', 'show_in_grid' => true, 'display_name' => 'Primary Contact', 'description' => 'Primary contact for this deal'],
                 'title'          => ['type' => 'text',   'show_in_grid' => true, 'not_null' => true, 'display_name' => 'Title', 'description' => 'Deal name or description'],
                 'value'          => ['type' => 'number', 'show_in_grid' => true, 'display_name' => 'Value', 'description' => 'Estimated deal value in currency units'],
+                'probability'    => ['type' => 'number', 'show_in_grid' => true, 'validation_regexp' => '^(100|[1-9]?[0-9])$', 'validation_message' => 'Probability must be a whole number from 0 to 100.', 'display_name' => 'Probability (%)', 'description' => 'Estimated chance of winning the deal, from 0 to 100 percent'],
                 'stage'          => ['type' => 'enum',   'show_in_grid' => true, 'options' => ['Lead', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'], 'enum_colors' => ['Lead' => '#d1d5db', 'Qualified' => '#93c5fd', 'Proposal' => '#fcd34d', 'Negotiation' => '#fcd34d', 'Won' => '#6ee7b7', 'Lost' => '#f87171'], 'display_name' => 'Stage', 'description' => 'Current stage in sales pipeline'],
+                'deal_type'      => ['type' => 'enum',   'show_in_grid' => true, 'options' => ['New Business', 'Renewal', 'Expansion'], 'enum_colors' => ['New Business' => '#93c5fd', 'Renewal' => '#6ee7b7', 'Expansion' => '#fcd34d'], 'display_name' => 'Deal Type', 'description' => 'Nature of the opportunity: new business, renewal or expansion'],
                 'expected_close' => ['type' => 'date',   'show_in_grid' => true, 'display_name' => 'Expected Close', 'description' => 'Projected closing date'],
                 'deal_size'      => ['type' => 'virtual', 'show_in_grid' => true, 'show_in_edit' => false, 'display_name' => 'Size', 'description' => 'Computed deal size with conditional icons', 'formula' => ['op' => 'sum', 'cols' => ['value']], 'icon_rules' => [
                     ['op' => '>=', 'value' => '150000', 'icon' => 'assets/icons/material/trending_up.svg'],
@@ -503,7 +567,7 @@ function demo_def_crm($conn): array
                 'source'               => ['type' => 'enum',    'show_in_grid' => true, 'options' => ['Web', 'Referral', 'Cold Call', 'Event', 'Ads', 'Other'], 'enum_colors' => ['Web' => '#93c5fd', 'Referral' => '#6ee7b7', 'Cold Call' => '#d1d5db', 'Event' => '#fcd34d', 'Ads' => '#c4b5fd', 'Other' => '#d1d5db'], 'display_name' => 'Source', 'description' => 'How this lead was acquired'],
                 'first_name'           => ['type' => 'text',    'show_in_grid' => true, 'display_name' => 'First Name', 'not_null' => true, 'description' => 'Lead first name'],
                 'last_name'            => ['type' => 'text',    'show_in_grid' => true, 'display_name' => 'Last Name',  'not_null' => true, 'description' => 'Lead last name'],
-                'email'                => ['type' => 'text',    'show_in_grid' => true, 'display_name' => 'Email', 'description' => 'Lead email address'],
+                'email'                => ['type' => 'text',    'show_in_grid' => true, 'display_name' => 'Email', 'validation_regexp' => '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', 'validation_message' => 'Enter a valid email address.', 'description' => 'Lead email address'],
                 'phone'                => ['type' => 'text',    'show_in_grid' => true, 'display_name' => 'Phone', 'description' => 'Lead phone number'],
                 'company_name'         => ['type' => 'text',    'show_in_grid' => true, 'display_name' => 'Company',    'description' => 'Free-text company name (not yet linked to companies table)'],
                 'status'               => ['type' => 'enum',    'show_in_grid' => true, 'options' => ['New', 'Contacted', 'Qualified', 'Lost'], 'enum_colors' => ['New' => '#93c5fd', 'Contacted' => '#fcd34d', 'Qualified' => '#6ee7b7', 'Lost' => '#f87171'], 'display_name' => 'Status', 'description' => 'Lead qualification status'],
@@ -522,10 +586,10 @@ function demo_def_crm($conn): array
                 'created_at' => ['type' => 'timestamp', 'show_in_grid' => false, 'show_in_edit' => false, 'readonly' => true, 'display_name' => 'Created At', 'description' => 'Date when project record was created'],
             ]],
             'deal_contacts' => ['display_name' => 'Deal-Contacts', 'schema' => 'spw_crm', 'hidden' => true, 'columns' => [
-                'id'         => ['display_name' => 'ID',      'type' => 'number', 'not_null' => true, 'readonly' => true,  'show_in_grid' => true, 'show_in_edit' => true],
-                'deal_id'    => ['display_name' => 'Deal',    'type' => 'number', 'not_null' => true, 'readonly' => false, 'show_in_grid' => true, 'show_in_edit' => true],
-                'contact_id' => ['display_name' => 'Contact', 'type' => 'number', 'not_null' => true, 'readonly' => false, 'show_in_grid' => true, 'show_in_edit' => true],
-                'role'       => ['display_name' => 'Role',    'type' => 'text',   'show_in_grid' => true, 'show_in_edit' => true],
+                'id'         => ['display_name' => 'ID',      'type' => 'number', 'not_null' => true, 'readonly' => true,  'show_in_grid' => true, 'show_in_edit' => true, 'description' => 'Unique deal-contact link identifier'],
+                'deal_id'    => ['display_name' => 'Deal',    'type' => 'number', 'not_null' => true, 'readonly' => false, 'show_in_grid' => true, 'show_in_edit' => true, 'description' => 'Deal in the relationship'],
+                'contact_id' => ['display_name' => 'Contact', 'type' => 'number', 'not_null' => true, 'readonly' => false, 'show_in_grid' => true, 'show_in_edit' => true, 'description' => 'Contact linked to the deal'],
+                'role'       => ['display_name' => 'Role',    'type' => 'text',   'show_in_grid' => true, 'show_in_edit' => true, 'description' => 'Role the contact plays in the deal'],
             ], 'foreign_keys' => [
                 'deal_id'    => ['reference_table' => 'deals',    'reference_column' => 'id', 'display_column' => 'title'],
                 'contact_id' => ['reference_table' => 'contacts', 'reference_column' => 'id', 'display_column' => ['first_name', 'last_name']],
@@ -629,6 +693,9 @@ function demo_def_crm($conn): array
                 'total_value'    => ['display_name' => 'Total Value',    'aggregate' => 'sum', 'color_rules' => [
                     ['op' => '>', 'value' => 300000, 'color' => '#2b9348'],
                 ]],
+                'weighted_value' => ['display_name' => 'Weighted Value', 'aggregate' => 'sum', 'color_rules' => [
+                    ['op' => '>', 'value' => 200000, 'color' => '#2b9348'],
+                ]],
                 'avg_deal'       => ['display_name' => 'Avg Deal',       'aggregate' => 'avg'],
                 'max_deal'       => ['display_name' => 'Max Deal',       'aggregate' => 'max'],
                 'min_deal'       => ['display_name' => 'Min Deal',       'aggregate' => 'min'],
@@ -650,13 +717,45 @@ function demo_def_crm($conn): array
                 'status'     => ['display_name' => 'Status'],
                 'lead_count' => ['display_name' => 'Leads', 'summary' => 'sum'],
             ], 'drill_down' => ['enabled' => false]],
+            'v_demo_crm_forecast' => ['schema' => 'spw_crm', 'source' => 'postgres', 'display_name' => 'Sales Forecast', 'menu_name' => 'Sales Forecast', 'icon' => 'assets/icons/material/query_stats.svg', 'hidden' => false, 'description' => 'Open pipeline by expected close month, stage and deal type, with weighted forecast value.', 'group_rows' => 'forecast_month', 'columns' => [
+                'forecast_month'    => ['display_name' => 'Month'],
+                'stage'             => ['display_name' => 'Stage'],
+                'deal_type'         => ['display_name' => 'Deal Type'],
+                'open_deals'        => ['display_name' => 'Open Deals',   'summary' => 'sum'],
+                'total_value'       => ['display_name' => 'Total Value',  'summary' => 'sum', 'color_rules' => [
+                    ['op' => '>', 'value' => 300000, 'color' => '#2b9348'],
+                ]],
+                'weighted_value'    => ['display_name' => 'Weighted Value', 'summary' => 'sum', 'color_rules' => [
+                    ['op' => '>', 'value' => 200000, 'color' => '#2b9348'],
+                ]],
+                'weighted_ratio_pct' => ['display_name' => 'Weighted %'],
+                'first_close'       => ['display_name' => 'First Close'],
+                'last_close'        => ['display_name' => 'Last Close'],
+            ], 'drill_down' => ['enabled' => false, 'levels' => []]],
+            'v_demo_crm_account_overview' => ['schema' => 'spw_crm', 'source' => 'postgres', 'display_name' => 'Account Overview', 'menu_name' => 'Account Overview', 'icon' => 'assets/icons/material/domain.svg', 'hidden' => false, 'description' => 'One row per account with open pipeline, grouped by account rating and sorted by weighted value.', 'group_rows' => 'rating', 'columns' => [
+                'company_name'   => ['display_name' => 'Company'],
+                'industry'       => ['display_name' => 'Industry'],
+                'rating'         => ['display_name' => 'Rating'],
+                'contact_count'  => ['display_name' => 'Contacts',     'summary' => 'sum'],
+                'open_deals'     => ['display_name' => 'Open Deals',   'summary' => 'sum', 'color_rules' => [
+                    ['op' => '>=', 'value' => 3, 'color' => '#fcd34d'],
+                ]],
+                'open_value'     => ['display_name' => 'Open Value',   'summary' => 'sum'],
+                'weighted_value' => ['display_name' => 'Weighted Value', 'summary' => 'sum', 'color_rules' => [
+                    ['op' => '>', 'value' => 200000, 'color' => '#2b9348'],
+                ]],
+                'next_close'     => ['display_name' => 'Next Close'],
+            ], 'drill_down' => ['enabled' => false, 'levels' => []]],
 
             'v_demo_crm_pipeline_report' => ['schema' => 'spw_crm', 'source' => 'postgres', 'display_name' => 'Pipeline Report Source', 'menu_name' => 'Pipeline Report Source', 'icon' => 'assets/icons/material/point_of_sale.svg', 'hidden' => true, 'description' => 'One row per deal with joined company and contact fields for the Sales Pipeline Report print template.', 'columns' => [
                 'title'          => ['display_name' => 'Deal'],
                 'company_name'   => ['display_name' => 'Company'],
                 'contact_name'   => ['display_name' => 'Contact'],
                 'stage'          => ['display_name' => 'Stage'],
+                'deal_type'      => ['display_name' => 'Deal Type'],
+                'probability'    => ['display_name' => 'Probability (%)'],
                 'value'          => ['display_name' => 'Value'],
+                'weighted_value' => ['display_name' => 'Weighted Value'],
                 'expected_close' => ['display_name' => 'Expected Close'],
             ], 'drill_down' => ['enabled' => false]],
             'v_demo_crm_activity_agenda' => ['schema' => 'spw_crm', 'source' => 'postgres', 'display_name' => 'Activity Agenda Source', 'menu_name' => 'Activity Agenda Source', 'icon' => 'assets/icons/material/account_tree.svg', 'hidden' => true, 'description' => 'One row per activity with joined deal and contact fields for the Activity Agenda print template.', 'columns' => [
@@ -672,25 +771,28 @@ function demo_def_crm($conn): array
             'crm_pipeline_report' => [
                 'display_name' => 'Sales Pipeline Report',
                 'menu_name'    => 'Pipeline Report',
-                'description'  => 'Open and closed deals with company, contact, value and expected close date. Filter by stage or company.',
+                'description'  => 'Open and closed deals with company, contact, deal type, value, weighted value and expected close date. Filter by stage, company or deal type.',
                 'icon'         => 'assets/icons/material/point_of_sale.svg',
                 'hidden'       => false,
                 'view'         => 'v_demo_crm_pipeline_report',
                 'blocks'       => [
                     ['type' => 'header', 'level' => 1, 'text' => 'Sales Pipeline Report'],
-                    ['type' => 'text', 'text' => 'Deals by stage, with the owning company and primary contact.'],
+                    ['type' => 'text', 'text' => 'Deals by stage, with the owning company and primary contact. Weighted value = deal value x probability.'],
                     ['type' => 'table', 'columns' => [
-                        ['name' => 'title',          'align' => 'left',   'width' => 26],
-                        ['name' => 'company_name',   'align' => 'left',   'width' => 20],
-                        ['name' => 'contact_name',   'align' => 'left',   'width' => 18],
-                        ['name' => 'stage',          'align' => 'left',   'width' => 12],
-                        ['name' => 'value',          'align' => 'right',  'width' => 12],
+                        ['name' => 'title',          'align' => 'left',   'width' => 20],
+                        ['name' => 'company_name',   'align' => 'left',   'width' => 16],
+                        ['name' => 'contact_name',   'align' => 'left',   'width' => 13],
+                        ['name' => 'stage',          'align' => 'left',   'width' => 9],
+                        ['name' => 'deal_type',      'align' => 'left',   'width' => 11],
+                        ['name' => 'value',          'align' => 'right',  'width' => 9],
+                        ['name' => 'weighted_value', 'align' => 'right',  'width' => 10],
                         ['name' => 'expected_close', 'align' => 'center', 'width' => 12],
                     ]],
                 ],
                 'params' => [
                     ['key' => 'stage', 'label' => 'Stage', 'type' => 'select', 'column' => 'stage', 'required' => false, 'source_view' => 'v_demo_crm_pipeline_report', 'value_column' => 'stage', 'label_column' => 'stage'],
                     ['key' => 'company', 'label' => 'Company', 'type' => 'select', 'column' => 'company_name', 'required' => false, 'source_view' => 'v_demo_crm_pipeline_report', 'value_column' => 'company_name', 'label_column' => 'company_name'],
+                    ['key' => 'deal_type', 'label' => 'Deal Type', 'type' => 'select', 'column' => 'deal_type', 'required' => false, 'source_view' => 'v_demo_crm_pipeline_report', 'value_column' => 'deal_type', 'label_column' => 'deal_type'],
                 ],
             ],
             'crm_activity_agenda' => [
@@ -715,6 +817,57 @@ function demo_def_crm($conn): array
                 'params' => [
                     ['key' => 'type', 'label' => 'Type', 'type' => 'select', 'column' => 'type', 'required' => false, 'source_view' => 'v_demo_crm_activity_agenda', 'value_column' => 'type', 'label_column' => 'type'],
                     ['key' => 'done', 'label' => 'Completed', 'type' => 'select', 'column' => 'done_label', 'required' => false, 'source_view' => 'v_demo_crm_activity_agenda', 'value_column' => 'done_label', 'label_column' => 'done_label'],
+                ],
+            ],
+            'crm_sales_forecast' => [
+                'display_name' => 'Sales Forecast',
+                'menu_name'    => 'Sales Forecast',
+                'description'  => 'Open pipeline by expected close month, stage and deal type, with weighted forecast value.',
+                'icon'         => 'assets/icons/material/query_stats.svg',
+                'hidden'       => false,
+                'view'         => 'v_demo_crm_forecast',
+                'blocks'       => [
+                    ['type' => 'header', 'level' => 1, 'text' => 'Sales Forecast'],
+                    ['type' => 'text', 'text' => 'Open pipeline with Won and Lost deals excluded. Weighted value = deal value x probability.'],
+                    ['type' => 'table', 'columns' => [
+                        ['name' => 'forecast_month',     'align' => 'left',   'width' => 11],
+                        ['name' => 'stage',              'align' => 'left',   'width' => 12],
+                        ['name' => 'deal_type',          'align' => 'left',   'width' => 14],
+                        ['name' => 'open_deals',         'align' => 'right',  'width' => 9],
+                        ['name' => 'total_value',        'align' => 'right',  'width' => 20],
+                        ['name' => 'weighted_value',     'align' => 'right',  'width' => 22],
+                        ['name' => 'weighted_ratio_pct', 'align' => 'right',  'width' => 12],
+                    ]],
+                ],
+                'params' => [
+                    ['key' => 'forecast_month', 'label' => 'Month', 'type' => 'select', 'column' => 'forecast_month', 'required' => false, 'source_view' => 'v_demo_crm_forecast', 'value_column' => 'forecast_month', 'label_column' => 'forecast_month'],
+                    ['key' => 'stage', 'label' => 'Stage', 'type' => 'select', 'column' => 'stage', 'required' => false, 'source_view' => 'v_demo_crm_forecast', 'value_column' => 'stage', 'label_column' => 'stage'],
+                    ['key' => 'deal_type', 'label' => 'Deal Type', 'type' => 'select', 'column' => 'deal_type', 'required' => false, 'source_view' => 'v_demo_crm_forecast', 'value_column' => 'deal_type', 'label_column' => 'deal_type'],
+                ],
+            ],
+            'crm_account_overview' => [
+                'display_name' => 'Account Overview',
+                'menu_name'    => 'Account Overview',
+                'description'  => 'Accounts with open pipeline, grouped by rating, with open and weighted value.',
+                'icon'         => 'assets/icons/material/domain.svg',
+                'hidden'       => false,
+                'view'         => 'v_demo_crm_account_overview',
+                'blocks'       => [
+                    ['type' => 'header', 'level' => 1, 'text' => 'Account Overview'],
+                    ['type' => 'text', 'text' => 'Accounts with at least one open deal, sorted by weighted pipeline value. Weighted value = open value x probability.'],
+                    ['type' => 'table', 'columns' => [
+                        ['name' => 'company_name',   'align' => 'left',   'width' => 24],
+                        ['name' => 'industry',       'align' => 'left',   'width' => 17],
+                        ['name' => 'rating',         'align' => 'left',   'width' => 8],
+                        ['name' => 'contact_count',  'align' => 'right',  'width' => 7],
+                        ['name' => 'open_deals',     'align' => 'right',  'width' => 8],
+                        ['name' => 'open_value',     'align' => 'right',  'width' => 13],
+                        ['name' => 'weighted_value', 'align' => 'right',  'width' => 14],
+                        ['name' => 'next_close',     'align' => 'center', 'width' => 9],
+                    ]],
+                ],
+                'params' => [
+                    ['key' => 'rating', 'label' => 'Rating', 'type' => 'select', 'column' => 'rating', 'required' => false, 'source_view' => 'v_demo_crm_account_overview', 'value_column' => 'rating', 'label_column' => 'rating'],
                 ],
             ],
         ],
@@ -788,6 +941,24 @@ function demo_def_crm($conn): array
             ['related_table' => 'leads', 'related_id' => 2, 'author' => 1, 'body' => 'Promising inbound - worth a compare against [Record: companies:19] when we quote the mid tier.'],
             ['related_table' => 'companies', 'related_id' => 2, 'author' => 2, 'body' => 'Related deal [Record: deals:2] is still in negotiation - the account review can wait.'],
             ['related_table' => 'deals', 'related_id' => 26, 'author' => 0, 'body' => 'Phase 2 is gated by [Record: deals:3]; once that is Won, involve [Record: contacts:9].'],
+            ['related_table' => 'projects', 'related_id' => 1, 'author' => 1, 'body' => 'Rollout is at **65%**. Cutover rehearsal is booked for Tuesday; finance still has to sign off the migration checklist. @demo.anna can you chase them?'],
+            ['related_table' => 'projects', 'related_id' => 1, 'author' => 0, 'body' => 'Chasing today. If finance confirms by Thursday we stay on the original cutover date.'],
+            ['related_table' => 'projects', 'related_id' => 12, 'author' => 2, 'body' => 'Vendor confirmed the test window. Reminder: deployment freeze on [Record: companies:8] starts Thursday.'],
+            ['related_table' => 'projects', 'related_id' => 7, 'author' => 0, 'body' => 'Holding the launch until the new lead-scoring rules are live. Pilot account is [Record: deals:23].'],
+            ['related_table' => 'companies', 'related_id' => 12, 'author' => 1, 'body' => 'New procurement contact starts next week. Update the account map and introduce her to the [Record: deals:13] team.'],
+            ['related_table' => 'companies', 'related_id' => 12, 'author' => 2, 'body' => 'Will do. I also added the support history to the account notes.'],
+            ['related_table' => 'companies', 'related_id' => 21, 'author' => 2, 'body' => 'Support queue is stable after the last escalation. Keep the renewal on the Q4 radar.'],
+            ['related_table' => 'companies', 'related_id' => 5, 'author' => 0, 'body' => 'Creative team wants a joint case study after the campaign launch. **Worth doing while the numbers are fresh.**'],
+            ['related_table' => 'contacts', 'related_id' => 5, 'author' => 0, 'body' => 'David is the economic buyer on [Record: deals:4]. Include him on the renewal reminder.'],
+            ['related_table' => 'contacts', 'related_id' => 9, 'author' => 1, 'body' => 'Chris prefers technical detail first - send the architecture diagram before the commercial proposal.'],
+            ['related_table' => 'contacts', 'related_id' => 25, 'author' => 2, 'body' => 'George mentioned a possible role change. Verify before the Q1 check-in.'],
+            ['related_table' => 'deals', 'related_id' => 9, 'author' => 0, 'body' => 'Scope includes a remediation workshop. Keep it out of the fixed-price line.'],
+            ['related_table' => 'deals', 'related_id' => 12, 'author' => 1, 'body' => 'Legal wants a mutual DPA before signature. I added it to the redlines thread.'],
+            ['related_table' => 'deals', 'related_id' => 18, 'author' => 0, 'body' => 'Discovery workshop moved to Thursday; invite [Record: contacts:23].'],
+            ['related_table' => 'deals', 'related_id' => 23, 'author' => 1, 'body' => 'Data volume estimate doubled. Revise the implementation plan before sending.'],
+            ['related_table' => 'deals', 'related_id' => 25, 'author' => 2, 'body' => 'Research team asked for a two-week extension on the pilot.'],
+            ['related_table' => 'leads', 'related_id' => 3, 'author' => 1, 'body' => 'Qualified. Converting to a contact next week - @demo.anna please prepare the welcome sequence.'],
+            ['related_table' => 'leads', 'related_id' => 5, 'author' => 2, 'body' => 'Asked for a comparison against [Record: companies:19]. Send the mid-tier one-pager.'],
         ],
 
         'demo_notes' => [
@@ -799,6 +970,15 @@ function demo_def_crm($conn): array
             ['author' => 1, 'related_table' => null, 'related_id' => null, 'body' => "Review this month's Won deals for commission calculation.", 'reminder_date' => null],
             ['author' => 2, 'related_table' => 'companies', 'related_id' => 1, 'body' => 'Acme tickets are high priority - check queue every morning.', 'reminder_date' => null],
             ['author' => 2, 'related_table' => 'deals', 'related_id' => 7, 'body' => 'Schedule a check-in call about the infrastructure buildout timeline.', 'reminder_date' => null],
+            ['author' => 0, 'related_table' => 'deals', 'related_id' => 3, 'body' => 'Confirm the dry-run date with Emma before the qualification call.', 'reminder_date' => date('Y-m-d', strtotime('+2 days'))],
+            ['author' => 0, 'related_table' => 'companies', 'related_id' => 2, 'body' => 'Start the Global Solutions Q4 renewal review and pull the support history.', 'reminder_date' => date('Y-m-d', strtotime('+7 days'))],
+            ['author' => 0, 'related_table' => 'projects', 'related_id' => 1, 'body' => 'Prepare the cutover checklist for the CRM Platform Rollout steering meeting.', 'reminder_date' => null],
+            ['author' => 1, 'related_table' => 'deals', 'related_id' => 12, 'body' => 'Chase the mutual DPA - legal is the only blocker.', 'reminder_date' => date('Y-m-d')],
+            ['author' => 1, 'related_table' => 'contacts', 'related_id' => 9, 'body' => 'Send Chris the updated architecture diagram before the proposal.', 'reminder_date' => date('Y-m-d', strtotime('+1 day'))],
+            ['author' => 1, 'related_table' => 'projects', 'related_id' => 12, 'body' => 'Book the penetration test kickoff and confirm the deployment freeze.', 'reminder_date' => date('Y-m-d', strtotime('+3 days'))],
+            ['author' => 2, 'related_table' => 'companies', 'related_id' => 5, 'body' => 'Check the campaign handover notes and schedule the case-study interview.', 'reminder_date' => date('Y-m-d', strtotime('+4 days'))],
+            ['author' => 2, 'related_table' => 'deals', 'related_id' => 9, 'body' => 'Track the remediation workshop follow-up and update the ticket queue.', 'reminder_date' => null],
+            ['author' => 2, 'related_table' => null, 'related_id' => null, 'body' => 'Review open support tickets tagged high priority for Acme this week.', 'reminder_date' => date('Y-m-d')],
         ],
 
         'demo_chat' => [
@@ -812,6 +992,19 @@ function demo_def_crm($conn): array
             ['sender' => 0, 'recipient' => 2, 'hours_ago' => 25, 'body' => 'Also keep an eye on the DataStream account — they reorganized their procurement team.'],
             ['sender' => 1, 'recipient' => 0, 'hours_ago' => 5, 'body' => 'Quick heads-up: Global Solutions is up for renewal in Q4. Want to start the account review early?'],
             ['sender' => 0, 'recipient' => 1, 'hours_ago' => 4, 'body' => 'Agreed. Let us put it on the agenda for the Monday sync. *No blockers so far.*'],
+            ['sender' => 1, 'recipient' => 2, 'hours_ago' => 70, 'body' => 'Julia, can you check the support queue for [Record: companies:8]? The security audit starts next week.'],
+            ['sender' => 2, 'recipient' => 1, 'hours_ago' => 68, 'body' => 'Queue is clear. Two open tickets, both low priority. I will keep them on the radar. [Icon: support_agent]'],
+            ['sender' => 1, 'recipient' => 2, 'hours_ago' => 44, 'body' => 'Thanks. Please confirm the deployment freeze window with [Record: contacts:14].'],
+            ['sender' => 2, 'recipient' => 1, 'hours_ago' => 42, 'body' => 'Confirmed for Thursday. I added it to the [Record: projects:12] notes.'],
+            ['sender' => 2, 'recipient' => 1, 'hours_ago' => 30, 'body' => 'I closed the stale tickets on [Record: companies:5]; the account is clean for the case study.'],
+            ['sender' => 1, 'recipient' => 2, 'hours_ago' => 29, 'body' => 'Nice. Please add that to [Record: projects:14] so we remember it in the pricing review.'],
+            ['sender' => 1, 'recipient' => 2, 'hours_ago' => 3, 'body' => 'Perfect. Let us review the remediation plan tomorrow morning. [Icon: security]'],
+            ['sender' => 2, 'recipient' => 0, 'hours_ago' => 23, 'body' => 'Will do. I also flagged the DataStream tickets so they show up in the account overview.'],
+            ['sender' => 0, 'recipient' => 2, 'hours_ago' => 22, 'body' => 'Great. Can you prepare a short summary for the Monday sync? **One slide is enough.**'],
+            ['sender' => 2, 'recipient' => 0, 'hours_ago' => 20, 'body' => 'Sure - I will pull the numbers from [Record: companies:7] and [Record: deals:8].'],
+            ['sender' => 1, 'recipient' => 0, 'hours_ago' => 8, 'body' => 'The DPA for [Record: deals:12] is with legal. I will ping you when it clears.'],
+            ['sender' => 0, 'recipient' => 1, 'hours_ago' => 7, 'body' => 'Thanks. I moved the forecast review to Thursday so we have the final numbers.'],
+            ['sender' => 1, 'recipient' => 0, 'hours_ago' => 2, 'body' => 'Works for me. See you then. [Icon: calendar_month]'],
         ],
 
         'demo_files' => [

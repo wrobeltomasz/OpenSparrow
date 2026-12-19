@@ -1,5 +1,5 @@
-CRM Collaboration — Users, Comments, Notes, Files, Notifications
-================================================================
+CRM Collaboration — Users, Comments, Notes, Chat, Files, Notifications
+======================================================================
 The demo seeds a small team and the traces of their work, so the collaboration features
 are not empty on a fresh install.
 
@@ -18,21 +18,40 @@ records, a viewer is read-only.
 COMMENTS
 --------
 Records carry threaded comments, shown on the record's edit page. The demo seeds a set of
-comments forming real back-and-forth discussions between the three users, mostly on deals,
-plus some on companies, contacts and leads. Examples of the threads: pricing and
-discount tiers on "Enterprise License Q2", stalled legal redlines on the digital
-transformation deal, a reference-customer request on the analytics deal, and handover
-notes on a deal that was closed Won.
+comments forming real back-and-forth discussions between the three users on deals,
+companies, contacts, projects and leads. Examples of the threads: pricing and discount
+tiers on "Enterprise License Q2", stalled legal redlines on the digital transformation
+deal, a reference-customer request on the analytics deal, handover notes on a deal that
+was closed Won, a cutover-checklist discussion on the CRM Platform Rollout project, and a
+deployment freeze reminder for the security penetration test.
+
+Comments support inline formatting and links between records: **bold**, *italic*,
+[Record: table:id] markers that render as links to the referenced record, and @username
+mentions that show the user tooltip. The seeded threads use all of them.
 
 NOTES
 -----
 "Notes" is a private per-user panel — a note is visible only to its author. A note can
-stand alone or be linked to a record (a deal, a company), and can carry a reminder date
-and time.
+stand alone or be linked to a record (a deal, company, contact or project), and can carry
+a reminder date and time.
 
-The demo seeds notes across all three users, some linked to a deal or a company and some
-standalone. A couple of them carry a reminder date (one due today, one tomorrow) so the
-note-reminder flow in cron_notifications.php has something to fire on.
+The demo seeds notes across all three users, some linked to a record and some standalone.
+Several carry a reminder date — one due today, one tomorrow, and others spread over the
+next week (+2, +3, +4 and +7 days) — so the note-reminder flow in cron_notifications.php
+has something to fire on.
+
+CHAT
+----
+Direct messages between the three demo users are available from the avatar menu and from
+the chat shortcut in a user tooltip. The seed contains conversations in both directions
+between every pair — Anna/Marek, Anna/Julia and Marek/Julia — covering the renewal review,
+the security audit handover, the deployment freeze, support-queue cleanup and the pricing
+review.
+
+Chat messages support **bold**, *italic*, [Record: table:id] record links and
+[Icon: material_icon_name] icons. The seeded threads use record links and icons (for
+example a security shield or a support agent avatar) so the rendering path is visible on a
+fresh install.
 
 MY RECORDS (ownership)
 ----------------------

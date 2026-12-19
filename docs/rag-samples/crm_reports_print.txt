@@ -3,7 +3,7 @@ CRM Reports and Printouts
 
 PIPELINE SUMMARY (view)
 -----------------------
-Menu → Pipeline Summary. The demo's one visible view: deal and activity measures
+Menu → Pipeline Summary. One of the demo's three visible views: deal and activity measures
 aggregated per company and sales stage.
 
 Columns:
@@ -11,7 +11,8 @@ Columns:
 - Contacts — how many contacts the company has (a company-level figure, so it repeats
   across that company's stage rows)
 - Deals — deal count in this company/stage group
-- Total Value, Avg Deal, Max Deal, Min Deal, Deal Std Dev
+- Total Value, Weighted Value (value times probability), Avg Deal, Max Deal, Min Deal,
+  Deal Std Dev
 - First Close, Last Close — the earliest and latest expected close date in the group
 - Overdue — deals whose expected close is in the past while the stage is neither Won
   nor Lost
@@ -21,19 +22,50 @@ Behaviour:
 - Rows are grouped by stage by default, with per-group aggregates
 - Drill-down is enabled
 - Color rules: more than 3 contacts turns red, total value above 300,000 turns green,
-  more than one overdue deal turns red
+  weighted value above 200,000 turns green, more than one overdue deal turns red
+
+SALES FORECAST (view)
+---------------------
+Menu → Sales Forecast. Open pipeline (Won and Lost excluded) grouped by expected close
+month, stage and deal type.
+
+Columns:
+- Month, Stage, Deal Type
+- Open Deals, Total Value
+- Weighted Value — total value times probability, the forecast contribution
+- Weighted % — weighted value as a percentage of total value
+- First Close, Last Close — the earliest and latest expected close date in the group
+
+Rows are grouped by month. Total value above 300,000 and weighted value above 200,000
+are highlighted green.
+
+ACCOUNT OVERVIEW (view)
+-----------------------
+Menu → Account Overview. One row per account that has at least one open deal, grouped by
+account rating (Hot, Warm, Cold) and sorted by weighted value inside each group.
+
+Columns:
+- Company, Industry, Rating
+- Contacts — number of contacts at the account
+- Open Deals, Open Value
+- Weighted Value — open value times probability
+- Next Close — the nearest expected close date among the account's open deals
+
+Accounts with three or more open deals are highlighted yellow; weighted value above
+200,000 turns green.
 
 PRINTOUTS
 ---------
-Two print templates ship with the demo. Both produce a printable/PDF-ready multi-row
-report through the Print module, and both take optional filter parameters chosen from a
+Four print templates ship with the demo. All produce a printable/PDF-ready multi-row
+report through the Print module, and all take optional filter parameters chosen from a
 dropdown before printing.
 
 1. Pipeline Report (menu: Pipeline Report)
-   One row per deal: title, company, contact, stage, value, expected close.
+   One row per deal: title, company, contact, stage, deal type, value, weighted value,
+   expected close. Weighted value = value times probability.
    Sorted by company, then expected close date.
-   Parameters: Stage and Company, both optional — leave a parameter empty to include
-   everything.
+   Parameters: Stage, Company and Deal Type, all optional — leave a parameter empty to
+   include everything.
    Backed by the v_demo_crm_pipeline_report view.
 
 2. Activity Agenda (menu: Activity Agenda)
@@ -43,7 +75,19 @@ dropdown before printing.
    Yes/No rather than the raw boolean, so the dropdown offers readable values.
    Backed by the v_demo_crm_activity_agenda view.
 
-These two are the only printouts. Earlier builds of the demo shipped document templates
+3. Sales Forecast (menu: Sales Forecast)
+   One row per open deal group: expected close month, stage, deal type, open deals,
+   total value, weighted value, weighted percentage.
+   Parameters: Month, Stage and Deal Type, all optional.
+   Backed by the v_demo_crm_forecast view.
+
+4. Account Overview (menu: Account Overview)
+   One row per account with open pipeline: company, industry, rating, contacts, open
+   deals, open value, weighted value, next close.
+   Parameter: Rating, optional.
+   Backed by the v_demo_crm_account_overview view.
+
+These four are the only printouts. Earlier builds of the demo shipped document templates
 as well; they were retired, and the views behind them are dropped on install/uninstall.
 
 HIDDEN VIEWS
@@ -56,5 +100,6 @@ print templates and are not meant to be browsed as grids.
 
 One further database view, v_demo_crm_deals_aggregate, is not part of the Views module at
 all: it holds one row per company and sales stage (contacts, deal count, total/average
-value, first and last expected close) and is attached to the deals table in AI → Centrum AI →
-Aggregate Views, so those exact totals are available when asking questions on that table.
+value, weighted pipeline value, first and last expected close) and is attached to the
+deals table in AI → Centrum AI → Aggregate Views, so those exact totals are available when
+asking questions on that table.
