@@ -137,7 +137,8 @@ if ($request->isPost()) {
 
             $isLockedOut = static function (
                 mixed $newest,
-                mixed $nth
+                mixed $nth,
+                bool $requireBurst
             ) use (
                 $nowEpoch,
                 $rateLimitWindowMinutes,
@@ -147,14 +148,18 @@ if ($request->isPost()) {
                     return false;
                 }
                 $newestEpoch = (float) $newest;
-                $burstSeconds = $newestEpoch - (float) $nth;
-                return $burstSeconds <= $rateLimitWindowMinutes * 60
-                    && ($nowEpoch - $newestEpoch) < $lockoutMinutes * 60;
+                if (($nowEpoch - $newestEpoch) >= $lockoutMinutes * 60) {
+                    return false;
+                }
+                if (!$requireBurst) {
+                    return true;
+                }
+                return ($newestEpoch - (float) $nth) <= $rateLimitWindowMinutes * 60;
             };
 
-            if ($isLockedOut($row['newest_ip'] ?? null, $row['nth_ip'] ?? null)) {
+            if ($isLockedOut($row['newest_ip'] ?? null, $row['nth_ip'] ?? null, true)) {
                 $error = 'Too many failed attempts. Please try again later.';
-            } elseif ($isLockedOut($row['newest_username'] ?? null, $row['nth_username'] ?? null)) {
+            } elseif ($isLockedOut($row['newest_username'] ?? null, $row['nth_username'] ?? null, false)) {
                 $error = 'Too many failed attempts. Please try again later.';
             }
         }

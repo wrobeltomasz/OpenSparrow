@@ -575,7 +575,7 @@ Data Management → CSV Import — bulk-imports rows from a .csv file into any s
 | `LOGIN_MAX_ATTEMPTS_PER_IP` | `20` | Failed login threshold per IP. |
 | `LOGIN_MAX_ATTEMPTS_PER_USERNAME` | `5` | Failed login threshold per username per IP. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | Lockout window in minutes. |
-| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | `15` | How far back failed logins are counted towards the threshold. The lockout that follows lasts `LOGIN_LOCKOUT_MINUTES`. |
+| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | `15` | How far back failed logins are counted towards the thresholds. The per-IP threshold is a burst inside this window; the per-username threshold counts over this window plus `LOGIN_LOCKOUT_MINUTES` and fires regardless of spacing. |
 | `PASSWORD_MIN_LENGTH` | `12` | Shortest password the system will accept anywhere. The Users policy may raise it, never lower it. |
 | `ADMIN_PURGE_MAX_DAYS` | `3650` | Longest retention window an admin log purge will accept, in days. |
 | `DEMO_MODE` | `false` | Block all write operations in the admin panel API. |

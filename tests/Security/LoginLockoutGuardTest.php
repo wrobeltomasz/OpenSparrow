@@ -66,4 +66,23 @@ final class LoginLockoutGuardTest extends TestCase
             . 'leaks which threshold (IP or username) triggered the block.'
         );
     }
+
+    public function testIpKeepsBurstAndUsernameDropsIt(): void
+    {
+        $source = self::code(self::LOGIN);
+
+        $this->assertStringContainsString(
+            '$isLockedOut($row[\'newest_ip\'] ?? null, $row[\'nth_ip\'] ?? null, true)',
+            $source,
+            'The per-IP lockout must keep the burst-window requirement to avoid '
+            . 'locking out shared (NAT/CGNAT) addresses on sustained traffic.'
+        );
+
+        $this->assertStringContainsString(
+            '$isLockedOut($row[\'newest_username\'] ?? null, $row[\'nth_username\'] ?? null, false)',
+            $source,
+            'The per-username lockout must drop the burst-window requirement so a '
+            . 'slow attack on a single account is still blocked.'
+        );
+    }
 }

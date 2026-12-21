@@ -70,7 +70,7 @@ docker compose up -d
 | `LOGIN_MAX_ATTEMPTS_PER_IP` | 20 | Failed login threshold per IP before lockout. |
 | `LOGIN_MAX_ATTEMPTS_PER_USERNAME` | 5 | Failed login threshold per user per IP before lockout. |
 | `LOGIN_LOCKOUT_MINUTES` | 15 | How long a lockout lasts once it triggers. |
-| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | 15 | How far back failed attempts are counted towards the threshold. |
+| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | 15 | How far back failed attempts are counted towards the thresholds. The per-IP threshold is a burst inside this window; the per-username threshold counts over this window plus `LOGIN_LOCKOUT_MINUTES`. |
 | `PASSWORD_MIN_LENGTH` | 12 | Floor for every password the app sets. The admin user policy may raise it, never lower it. Minimum 8. |
 | `ADMIN_PURGE_MAX_DAYS` | 3650 | Upper bound for log retention windows accepted by admin purges. |
 | `CSP_REPORT_URI` | *(empty)* | Same-origin path collecting CSP violation reports. Empty disables reporting. |
