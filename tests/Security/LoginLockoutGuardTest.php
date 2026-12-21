@@ -85,4 +85,22 @@ final class LoginLockoutGuardTest extends TestCase
             . 'slow attack on a single account is still blocked.'
         );
     }
+
+    public function testAttemptEpochsUseTheSessionTimezone(): void
+    {
+        $source = self::code(self::LOGIN);
+
+        $this->assertSame(
+            4,
+            substr_count($source, "attempted_at AT TIME ZONE current_setting('TimeZone')"),
+            'Every attempted_at epoch must be extracted after AT TIME ZONE so the '
+            . 'naive timestamp is interpreted in the session timezone, not as UTC.'
+        );
+
+        $this->assertSame(
+            1,
+            substr_count($source, 'EXTRACT(EPOCH FROM now())'),
+            'now() is a timestamptz and must keep its plain UTC epoch extraction.'
+        );
+    }
 }

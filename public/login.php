@@ -102,18 +102,20 @@ if ($request->isPost()) {
 
         $sqlCheck = "
             SELECT
-                (SELECT EXTRACT(EPOCH FROM MAX(attempted_at)) FROM {$attemptsTable}
+                (SELECT EXTRACT(EPOCH FROM MAX(attempted_at AT TIME ZONE current_setting('TimeZone')))
+                  FROM {$attemptsTable}
                   WHERE ip_hash = \$1
                     AND attempted_at > now() - (\$3 * interval '1 minute')) AS newest_ip,
-                (SELECT EXTRACT(EPOCH FROM attempted_at) FROM {$attemptsTable}
+                (SELECT EXTRACT(EPOCH FROM attempted_at AT TIME ZONE current_setting('TimeZone')) FROM {$attemptsTable}
                   WHERE ip_hash = \$1
                     AND attempted_at > now() - (\$3 * interval '1 minute')
                   ORDER BY attempted_at DESC OFFSET \$4 LIMIT 1) AS nth_ip,
-                (SELECT EXTRACT(EPOCH FROM MAX(attempted_at)) FROM {$attemptsTable}
+                (SELECT EXTRACT(EPOCH FROM MAX(attempted_at AT TIME ZONE current_setting('TimeZone')))
+                  FROM {$attemptsTable}
                   WHERE username = \$2
                     AND ip_hash = \$1
                     AND attempted_at > now() - (\$3 * interval '1 minute')) AS newest_username,
-                (SELECT EXTRACT(EPOCH FROM attempted_at) FROM {$attemptsTable}
+                (SELECT EXTRACT(EPOCH FROM attempted_at AT TIME ZONE current_setting('TimeZone')) FROM {$attemptsTable}
                   WHERE username = \$2
                     AND ip_hash = \$1
                     AND attempted_at > now() - (\$3 * interval '1 minute')
@@ -158,9 +160,9 @@ if ($request->isPost()) {
             };
 
             if ($isLockedOut($row['newest_ip'] ?? null, $row['nth_ip'] ?? null, true)) {
-                $error = 'Too many failed attempts. Please try again later.';
+                $error = 'Too many failed attempts. Please try again later or contact the system administrator.';
             } elseif ($isLockedOut($row['newest_username'] ?? null, $row['nth_username'] ?? null, false)) {
-                $error = 'Too many failed attempts. Please try again later.';
+                $error = 'Too many failed attempts. Please try again later or contact the system administrator.';
             }
         }
 
