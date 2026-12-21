@@ -68,7 +68,7 @@ docker compose up -d
 | `SESSION_COOKIE_NAME` | OSSESSID | Session cookie name. Give each installation its own value when several apps share a hostname, otherwise they overwrite each other's sessions. Changing it logs everyone out once. |
 | `IP_HASH_SALT` | *(auto)* | Auto-generated to `includes/.secret_salt` on first request. Set explicitly across all nodes in multi-server deployments so rate-limit hashes match. |
 | `LOGIN_MAX_ATTEMPTS_PER_IP` | 20 | Failed login threshold per IP before lockout. |
-| `LOGIN_MAX_ATTEMPTS_PER_USERNAME` | 5 | Failed login threshold per user before lockout. |
+| `LOGIN_MAX_ATTEMPTS_PER_USERNAME` | 5 | Failed login threshold per user per IP before lockout. |
 | `LOGIN_LOCKOUT_MINUTES` | 15 | How long a lockout lasts once it triggers. |
 | `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | 15 | How far back failed attempts are counted towards the threshold. |
 | `PASSWORD_MIN_LENGTH` | 12 | Floor for every password the app sets. The admin user policy may raise it, never lower it. Minimum 8. |

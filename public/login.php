@@ -111,9 +111,11 @@ if ($request->isPost()) {
                   ORDER BY attempted_at DESC OFFSET \$4 LIMIT 1) AS nth_ip,
                 (SELECT EXTRACT(EPOCH FROM MAX(attempted_at)) FROM {$attemptsTable}
                   WHERE username = \$2
+                    AND ip_hash = \$1
                     AND attempted_at > now() - (\$3 * interval '1 minute')) AS newest_username,
                 (SELECT EXTRACT(EPOCH FROM attempted_at) FROM {$attemptsTable}
                   WHERE username = \$2
+                    AND ip_hash = \$1
                     AND attempted_at > now() - (\$3 * interval '1 minute')
                   ORDER BY attempted_at DESC OFFSET \$5 LIMIT 1) AS nth_username,
                 EXTRACT(EPOCH FROM now()) AS now_epoch

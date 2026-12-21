@@ -38,7 +38,7 @@ All variables are optional and are read by `includes/config.php` on every reques
 | `IP_HASH_SALT` | *(auto)* | HMAC secret for IP pseudonymisation in login rate-limiting. If unset, a 64-char random salt is generated on first request and persisted to `includes/.secret_salt` (chmod 0600, gitignored, web-denied). Set explicitly via env var for multi-server deployments where all nodes must share the same salt. |
 | `APP_ENCRYPTION_KEY` | *(auto)* | Secret used to encrypt stored integration credentials. If unset, a random key is generated and persisted to `includes/.secret_key`; set it explicitly when several nodes must share encrypted data, and keep it stable to preserve access to existing secrets. |
 | `LOGIN_MAX_ATTEMPTS_PER_IP` | `20` | Failed login threshold per IP before lockout. |
-| `LOGIN_MAX_ATTEMPTS_PER_USERNAME` | `5` | Failed login threshold per username before lockout. |
+| `LOGIN_MAX_ATTEMPTS_PER_USERNAME` | `5` | Failed login threshold per username per IP before lockout. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | How long a lockout lasts once it triggers, in minutes. |
 | `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | `15` | How far back failed attempts are counted towards the two thresholds above. A lockout fires when that many failures land inside this window, and then lasts `LOGIN_LOCKOUT_MINUTES` from the last of them. |
 | `PASSWORD_MIN_LENGTH` | `12` | Shortest password accepted anywhere in the system — admin user creation, admin password resets and the self-service change in the profile page. The **Users → Global User Settings** policy may raise it, never lower it. Values below `8` are ignored. |

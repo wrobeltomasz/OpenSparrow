@@ -573,7 +573,7 @@ Data Management → CSV Import — bulk-imports rows from a .csv file into any s
 | `SESSION_MAX_LIFETIME` | `28800` | Hard session expiry in seconds (8 h). |
 | `IP_HASH_SALT` | *Auto-generated* | HMAC secret for IP pseudonymisation. When unset, a 64-char random salt is generated on first request and persisted to `includes/.secret_salt`. Set it explicitly via env var for multi-server deployments where all nodes must share the same salt. |
 | `LOGIN_MAX_ATTEMPTS_PER_IP` | `20` | Failed login threshold per IP. |
-| `LOGIN_MAX_ATTEMPTS_PER_USERNAME` | `5` | Failed login threshold per username. |
+| `LOGIN_MAX_ATTEMPTS_PER_USERNAME` | `5` | Failed login threshold per username per IP. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | Lockout window in minutes. |
 | `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | `15` | How far back failed logins are counted towards the threshold. The lockout that follows lasts `LOGIN_LOCKOUT_MINUTES`. |
 | `PASSWORD_MIN_LENGTH` | `12` | Shortest password the system will accept anywhere. The Users policy may raise it, never lower it. |

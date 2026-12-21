@@ -25,7 +25,7 @@ audits are not repeated from scratch.
   `spw_users.email` set) is emailed a 6-digit code; only the HMAC hash of the
   code is stored (login session, never plaintext, never the DB). Rules: 60 s
   validity, 5 attempts per code, wrong codes also land in `spw_login_attempts`
-  so the existing IP/username lockout covers the code phase; code sending is
+  so the existing per-IP username lockout covers the code phase; code sending is
   throttled (3/min per IP and per username). Delivery failure is fail-closed
   (generic error, never a silent skip of the second factor); accounts without
   an email keep password-only login. Driver/SMTP error text goes to
