@@ -240,18 +240,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     await getGlobalSchema();
     loadConfigFile(currentFile);
 
-    const debugToggle = document.getElementById('debugToggle');
-    if (debugToggle) {
-        debugToggle.checked = localStorage.getItem('sparrow_debug_mode') === 'true';
-        debugToggle.addEventListener('change', (event) => {
-            localStorage.setItem('sparrow_debug_mode', event.target.checked);
-            if (!event.target.checked) {
-                const debugElement = document.getElementById('debug');
-                if (debugElement) debugElement.style.display = 'none';
-            }
-        });
-    }
-
     tabs.forEach(tab => {
         tab.addEventListener('click', (event) => {
             if (!confirmDiscard()) return;

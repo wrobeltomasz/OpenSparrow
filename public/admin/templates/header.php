@@ -37,11 +37,6 @@ $firstRun          ??= false;
     </div>
 
     <div class="admin-header-right">
-        <label class="debug-toggle-label">
-            <input type="checkbox" id="debugToggle">
-            Debug FE
-        </label>
-
         <button class="admin-tab btn-header-icon" data-file="docs" title="Documentation">
             <img src="../assets/icons/book_3s.png" alt="Docs">
             <span>Docs</span>

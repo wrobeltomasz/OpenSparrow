@@ -48,13 +48,14 @@ export async function renderSettingsPage(context) {
 
     wrap.appendChild(createPageHeader('Application Settings'));
 
-    const [languagePanel, chatBubblePanel, loginSecurityPanel, brandingPanel, databasePanel, auditPanel] = buildInnerTabs(wrap, [
+    const [languagePanel, chatBubblePanel, loginSecurityPanel, brandingPanel, databasePanel, auditPanel, developerPanel] = buildInnerTabs(wrap, [
         { label: 'Language', icon: 'material/translate.svg' },
         { label: 'Chat Bubble', icon: 'material/comment.svg' },
         { label: 'Login Security', icon: 'material/shield.svg' },
         { label: 'Branding', icon: 'material/image.svg' },
         { label: 'Database', icon: 'material/database.svg' },
         { label: 'Audit & Snapshots', icon: 'material/fact_check.svg' },
+        { label: 'Developer', icon: 'material/bug_report.svg' },
     ], [
         'Set the site-wide default language for all users. Language files live in languages/*.json.',
         'Show a floating chat button in the bottom-right corner of every app page to open the AI assistant.',
@@ -62,6 +63,7 @@ export async function renderSettingsPage(context) {
         'Replace the default OpenSparrow logo in the frontend header and set the application name shown on the login page.',
         'PostgreSQL connection settings: host, port, database name, credentials and the system schema for spw_* tables.',
         'Capture a full JSONB snapshot of every written record to spw_record_snapshots, linked to the audit log.',
+        'Frontend debugging helpers that apply to the current browser only.',
     ]);
 
     renderDatabaseSection(databasePanel);
@@ -460,4 +462,32 @@ export async function renderSettingsPage(context) {
         + '</ol>'
         + '<p style="margin:10px 0 0; ">Add new language: create <code>languages/xx.json</code> — it appears here automatically.</p>';
     languagePanel.appendChild(informationCard);
+
+    const { card: developerCard, body: developerBody } = buildSectionCard(
+        'Debug FE',
+        'When enabled, the frontend exposes a #debug panel with raw payloads for schema and API responses — useful when building new tables or troubleshooting grids.'
+    );
+    developerPanel.appendChild(developerCard);
+
+    const debugToggleRow = el('label');
+    debugToggleRow.className = 'adm-field-label';
+    debugToggleRow.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; margin-bottom:12px;';
+
+    const debugToggle = el('input');
+    debugToggle.type = 'checkbox';
+    debugToggle.id = 'setting-debug-fe';
+    debugToggle.checked = localStorage.getItem('sparrow_debug_mode') === 'true';
+    debugToggle.style.cssText = 'width:16px; height:16px; cursor:pointer;';
+
+    debugToggleRow.appendChild(debugToggle);
+    debugToggleRow.appendChild(document.createTextNode('Enable Debug FE mode'));
+    developerBody.appendChild(debugToggleRow);
+
+    const debugHint = el('p', 'admin-page-desc');
+    debugHint.textContent = 'Applies to this browser only and takes effect immediately on the frontend.';
+    developerBody.appendChild(debugHint);
+
+    debugToggle.addEventListener('change', () => {
+        localStorage.setItem('sparrow_debug_mode', debugToggle.checked);
+    });
 }

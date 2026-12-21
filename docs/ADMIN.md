@@ -26,7 +26,7 @@ The admin panel uses a collapsible left sidebar with five sections (Overview, Da
 - **System:** Anonymization, API (External API), Backup Tables, Click Statistics, Cron Notifications, Demo Systems, Health Check, Migrations, Performance, Settings, Sharing, Users. Database and Audit & Snapshots are inner tabs of Settings.
 - **Automatic saving:** Config-editing tabs (Schema, Dashboard, Calendar, Board, Roadmap, Workflows, Views, User Records, Files, Printouts) save automatically — about a second after your last edit, when switching tabs and when the page is hidden. Each save is versioned: a concurrent edit by another admin is rejected with a conflict pill instead of silently overwriting their changes. A validation error (e.g. an unfinished workflow) blocks the save and shows an error pill — the edit stays in the form until fixed. `database` stays a file on disk with its own Save button (edited from **System → Settings → Database**).
 - **Unsaved-changes guard:** Shows a confirmation prompt only when a change could not be saved (validation error, conflict or network failure) or when a save is still in flight while switching tabs. Tabs that save immediately via API (Users, Database, Health, Backup) never trigger this warning.
-- **Debug FE mode:** Toggle in the header. When enabled, the frontend exposes a `#debug` panel with raw payloads for schema/API responses — useful when building new tables or troubleshooting grids.
+- **Debug FE mode:** Toggle under **System → Settings → Developer**. When enabled, the frontend exposes a `#debug` panel with raw payloads for schema/API responses — useful when building new tables or troubleshooting grids.
 - **Docs icon (book):** Opens this documentation page.
 
 ### 1. Technical Requirements & Database Structure

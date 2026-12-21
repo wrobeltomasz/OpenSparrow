@@ -135,23 +135,6 @@ body {
     white-space: nowrap;
 }
 
-.debug-toggle-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: rgba(255, 255, 255, 0.85);
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.debug-toggle-label input[type="checkbox"] {
-    width: 14px;
-    height: 14px;
-    accent-color: var(--accent-mid);
-    cursor: pointer;
-}
-
 .btn-header-icon {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.18);
