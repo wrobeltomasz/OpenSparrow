@@ -586,6 +586,10 @@ function startWorkflow(workflow, containerElement, titleElement, appSchema, allW
 
             const label = document.createElement('label');
             label.textContent = columnDef.display_name || columnName;
+            if (columnDef.description) {
+                label.title = columnDef.description;
+                label.classList.add('os-tip');
+            }
 
             let input;
             const type = (columnDef.type || '').toLowerCase();
