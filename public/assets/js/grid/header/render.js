@@ -65,6 +65,7 @@ export function renderThead(schema, isReadOnly, onRerender, getPageRows, onSortT
         thLabel.className = 'th-label';
         if (columnConfig.description) {
             th.title = columnConfig.description;
+            th.classList.add('os-tip');
         }
 
         if (columnConfig.type === 'virtual') {
