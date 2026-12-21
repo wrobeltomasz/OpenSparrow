@@ -372,7 +372,18 @@
         "icon_picker_title": "Избор на икона",
         "icon_search": "Търсене на икони…",
         "icon_no_results": "Не са намерени икони",
-        "icon_show_more": "Покажи още"
+        "icon_show_more": "Покажи още",
+        "new_group": "Нова група",
+        "group_name_placeholder": "Име на групата (незадължително)",
+        "create": "Създаване",
+        "add_members": "Добавяне на членове",
+        "leave": "Напускане",
+        "leave_confirm": "Да напуснете тази група?",
+        "remove_member": "Премахване",
+        "no_members_selected": "Изберете поне един член.",
+        "error_create": "Грешка при създаване на групата.",
+        "group": "Група",
+        "added_to_group": "Бяхте добавен към групов чат."
     },
     "roles": {
         "admin": "Администратор",

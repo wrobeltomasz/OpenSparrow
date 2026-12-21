@@ -372,7 +372,18 @@
         "icon_picker_title": "Ikon kiválasztása",
         "icon_search": "Ikonok keresése…",
         "icon_no_results": "Nem találhatók ikonok",
-        "icon_show_more": "Több megjelenítése"
+        "icon_show_more": "Több megjelenítése",
+        "new_group": "Új csoport",
+        "group_name_placeholder": "Csoportnév (opcionális)",
+        "create": "Létrehozás",
+        "add_members": "Tagok hozzáadása",
+        "leave": "Kilépés",
+        "leave_confirm": "Kilép ebből a csoportból?",
+        "remove_member": "Eltávolítás",
+        "no_members_selected": "Válasszon ki legalább egy tagot.",
+        "error_create": "Hiba a csoport létrehozásakor.",
+        "group": "Csoport",
+        "added_to_group": "Hozzá lett adva egy csoportos csevegéshez."
     },
     "roles": {
         "admin": "Rendszergazda",

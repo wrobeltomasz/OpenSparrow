@@ -592,7 +592,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     await I18n.load();
     initTheme();
     initUserMenu();
-    if (new URLSearchParams(window.location.search).has('chat')) {
-        openChatPanel();
+    const chatParam = new URLSearchParams(window.location.search).get('chat');
+    if (chatParam !== null) {
+        const threadMatch = chatParam.match(/^thread:(\d+)$/);
+        openChatPanel(null, threadMatch ? parseInt(threadMatch[1], 10) : null);
     }
 });

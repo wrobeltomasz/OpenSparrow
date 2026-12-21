@@ -1,8 +1,9 @@
 -- OpenSparrow — COMMENT ON statements for all spw_* system tables and columns.
 --
 -- Scope:   26 baseline tables + spw_migrations from the init_db bootstrap block
---          + spw_clickstats + spw_external_api_log + spw_chat_messages = 30 tables.
--- Version: current 4.8 layout, including all eight database migrations through 4.8_user_custom_fields.
+--          + spw_clickstats + spw_external_api_log + spw_chat_messages
+--          + spw_chat_threads = 31 tables.
+-- Version: current 5.1 layout, including all nine database migrations through 5.1_group_chat.
 --
 -- Schema:  statements below use "app", the default from config/database.json -> schema.
 --          If your installation uses a different schema, run the script after:
@@ -373,5 +374,18 @@ COMMENT ON COLUMN app.spw_chat_messages.recipient_id IS 'Recipient. FK to spw_us
 COMMENT ON COLUMN app.spw_chat_messages.body IS 'Message text. CHECK char_length(body) <= 4000.';
 COMMENT ON COLUMN app.spw_chat_messages.created_at IS 'Send time.';
 COMMENT ON COLUMN app.spw_chat_messages.is_visible IS 'Soft-hide marker. A hidden message stays in the table but is not rendered in the chat thread.';
+COMMENT ON COLUMN app.spw_chat_messages.thread_id IS 'Group thread. FK to spw_chat_threads(id) ON DELETE CASCADE; NULL for direct one-to-one messages.';
+
+-- ---------------------------------------------------------------------------
+-- 14. Group chat (5.1_group_chat)
+-- ---------------------------------------------------------------------------
+
+COMMENT ON TABLE app.spw_chat_threads IS 'Multi-user chat threads. A thread carries a title and a jsonb array of member user ids; membership is the only gate to read or post. Direct one-to-one chat does not use threads.';
+COMMENT ON COLUMN app.spw_chat_threads.id IS 'Surrogate primary key.';
+COMMENT ON COLUMN app.spw_chat_threads.title IS 'Group name. Empty means the UI derives a label from member usernames.';
+COMMENT ON COLUMN app.spw_chat_threads.member_ids IS 'JSON array of spw_users.id. Membership is the only access gate to a thread.';
+COMMENT ON COLUMN app.spw_chat_threads.created_by IS 'Creator. FK to spw_users(id) ON DELETE SET NULL.';
+COMMENT ON COLUMN app.spw_chat_threads.created_at IS 'Creation time.';
+COMMENT ON COLUMN app.spw_chat_threads.is_visible IS 'Soft-delete marker. A thread whose member list emptied is hidden rather than dropped.';
 
 COMMIT;

@@ -19,11 +19,11 @@ Reference for every system-owned table. All of them live in the PostgreSQL schem
 |---|---|
 | Initial version | **3.0** — single migration `3.0_baseline` (the pre-3.0 incremental history was collapsed into it) |
 | Current version | **5.0** (`includes/version.php`, `includes/VERSION`) |
-| Migrations after the baseline | **`3.1_table_comments`** — table/column comments<br>**`3.1_notes_reminder_time`** — `spw_notes.reminder_date` `date` → `timestamp`<br>**`3.3_user_contact`** — four nullable contact columns on `spw_users`<br>**`3.3_clickstats`** — `spw_clickstats`<br>**`3.6_external_api_log`** — `spw_external_api_log`<br>**`4.4_user_chat`** — `spw_chat_messages`<br>**`4.8_user_custom_fields`** — `spw_users.custom_fields` jsonb |
+| Migrations after the baseline | **`3.1_table_comments`** — table/column comments<br>**`3.1_notes_reminder_time`** — `spw_notes.reminder_date` `date` → `timestamp`<br>**`3.3_user_contact`** — four nullable contact columns on `spw_users`<br>**`3.3_clickstats`** — `spw_clickstats`<br>**`3.6_external_api_log`** — `spw_external_api_log`<br>**`4.4_user_chat`** — `spw_chat_messages`<br>**`4.8_user_custom_fields`** — `spw_users.custom_fields` jsonb<br>**`5.1_group_chat`** — `spw_chat_threads` + `spw_chat_messages.thread_id` |
 
 The `$migrations` registry and `$known` list (`includes/admin/migrations.php`), `$knownMigrations`
 (`includes/admin/overview.php`) and the migration `INSERT` rows (`public/setup_api.php`) contain the
-same eight keys in the same order — a parity that `tests/Admin/MigrationRegistryTest.php` enforces.
+same nine keys in the same order — a parity that `tests/Admin/MigrationRegistryTest.php` enforces.
 `config/migrations.json` separately tracks release migrations for file and configuration cleanup.
 
 `3.1_notes_reminder_time` widens `spw_notes.reminder_date` from `date` to `timestamp`, so a note
@@ -32,8 +32,8 @@ baseline body remains append-only and still creates that column as `date`; the m
 type change afterwards. Record image galleries reuse `spw_files` rows tagged
 `related_field = '__image'` (`IMAGES_FIELD`, `includes/images.php`) and require no schema change.
 
-30 tables total: 26 from `system_tables_ddl()` + `spw_migrations` from the bootstrap +
-`spw_clickstats`, `spw_external_api_log` and `spw_chat_messages` from later migrations.
+31 tables total: 26 from `system_tables_ddl()` + `spw_migrations` from the bootstrap +
+`spw_clickstats`, `spw_external_api_log`, `spw_chat_messages` and `spw_chat_threads` from later migrations.
 
 **Where the descriptions live in the database**
 
@@ -574,3 +574,22 @@ Created by `4.4_user_chat`. Messages are visible only to their sender and recipi
 | `is_visible` | bool NOT NULL DEFAULT true | Soft-hide marker; hiding keeps the row but removes it from the rendered thread. |
 
 Indexes: `(sender_id, created_at)`, `(recipient_id, created_at)`.
+
+### Group chat
+
+Created by `5.1_group_chat`. `spw_chat_messages.thread_id` (int4 NULL → `spw_chat_threads(id)`
+ON DELETE CASCADE) distinguishes a group message from a direct one; a group message has
+`recipient_id = NULL`. Indexes: `(thread_id, created_at)`.
+
+#### `spw_chat_threads` — multi-user threads
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | serial4 PK | Thread id. |
+| `title` | varchar(255) NOT NULL DEFAULT '' | Group name; empty means the UI derives a label from member names. |
+| `member_ids` | jsonb NOT NULL DEFAULT `[]` | JSON array of `spw_users.id`; membership is the only access gate. |
+| `created_by` | int4 NULL → `spw_users(id)` ON DELETE SET NULL | Creator; NULL after account deletion. |
+| `created_at` | timestamp NOT NULL DEFAULT now() | Creation time. |
+| `is_visible` | bool NOT NULL DEFAULT true | Soft-delete marker; a thread emptied of members is hidden. |
+
+Indexes: GIN on `member_ids`.

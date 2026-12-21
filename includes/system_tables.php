@@ -555,3 +555,37 @@ function system_tables_user_chat_ddl(callable $ident): array
         "COMMENT ON COLUMN $chatMessagesTable.is_visible IS 'Soft-hide marker. A hidden message stays in the table but is not rendered in the chat thread.'",
     ];
 }
+
+function system_tables_group_chat_ddl(callable $ident): array
+{
+    $chatThreadsTable  = $ident('chat_threads');
+    $chatMessagesTable = $ident('chat_messages');
+    $usersTable        = $ident('users');
+
+    return [
+        "CREATE TABLE IF NOT EXISTS $chatThreadsTable (
+            id serial4 NOT NULL,
+            title varchar(255) NOT NULL DEFAULT '',
+            member_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+            created_by int4 NULL,
+            created_at timestamp DEFAULT now() NOT NULL,
+            is_visible bool DEFAULT true NOT NULL,
+            CONSTRAINT spw_chat_threads_pkey PRIMARY KEY (id),
+            CONSTRAINT spw_chat_threads_created_by_fkey FOREIGN KEY (created_by)
+                REFERENCES $usersTable(id) ON DELETE SET NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS idx_spw_chat_threads_members ON $chatThreadsTable USING gin (member_ids)",
+        "ALTER TABLE $chatMessagesTable ADD COLUMN IF NOT EXISTS thread_id int4 NULL",
+        "ALTER TABLE $chatMessagesTable ADD CONSTRAINT spw_chat_messages_thread_fkey
+            FOREIGN KEY (thread_id) REFERENCES $chatThreadsTable(id) ON DELETE CASCADE",
+        "CREATE INDEX IF NOT EXISTS idx_spw_chat_messages_thread ON $chatMessagesTable (thread_id, created_at)",
+        "COMMENT ON TABLE $chatThreadsTable IS 'Multi-user chat threads. A thread carries a title and a jsonb array of member user ids; membership is the only gate to read or post. Direct one-to-one chat does not use threads.'",
+        "COMMENT ON COLUMN $chatThreadsTable.id IS 'Surrogate primary key.'",
+        "COMMENT ON COLUMN $chatThreadsTable.title IS 'Group name. Empty means the UI derives a label from member usernames.'",
+        "COMMENT ON COLUMN $chatThreadsTable.member_ids IS 'JSON array of spw_users.id. Membership is the only access gate to a thread.'",
+        "COMMENT ON COLUMN $chatThreadsTable.created_by IS 'Creator. FK to spw_users(id) ON DELETE SET NULL.'",
+        "COMMENT ON COLUMN $chatThreadsTable.created_at IS 'Creation time.'",
+        "COMMENT ON COLUMN $chatThreadsTable.is_visible IS 'Soft-delete marker. A thread whose member list emptied is hidden rather than dropped.'",
+        "COMMENT ON COLUMN $chatMessagesTable.thread_id IS 'Group thread. FK to spw_chat_threads(id) ON DELETE CASCADE; NULL for direct one-to-one messages.'",
+    ];
+}

@@ -3279,6 +3279,72 @@ thead th.drag-over {
   filter: brightness(0) invert(1);
 }
 
+.chat-new-group-btn {
+  align-self: flex-start;
+}
+
+.chat-conversation--group .chat-conversation-avatar {
+  box-sizing: border-box;
+  padding: 6px;
+  background: var(--accent-light);
+  border-radius: var(--radius);
+}
+
+.chat-thread-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chat-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.chat-member-chip-remove {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chat-member-chip-remove:hover {
+  color: var(--error);
+}
+
+.chat-thread-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-member-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-member-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chat-member-picker-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .icon-picker-overlay {
   display: none;
   position: fixed;

@@ -87,7 +87,7 @@ function rag_chat_context(\PgSql\Connection $conn, int $userId, array $config): 
          FROM {$chatMessagesTable} m
          LEFT JOIN {$usersTable} su ON su.id = m.sender_id
          LEFT JOIN {$usersTable} ru ON ru.id = m.recipient_id
-         WHERE m.is_visible AND (m.sender_id = \$1 OR m.recipient_id = \$1)
+         WHERE m.is_visible AND m.thread_id IS NULL AND (m.sender_id = \$1 OR m.recipient_id = \$1)
          ORDER BY m.created_at DESC, m.id DESC
          LIMIT \$2",
         [$userId, $limit]

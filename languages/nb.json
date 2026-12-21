@@ -372,7 +372,18 @@
         "icon_picker_title": "Velg ikon",
         "icon_search": "Søk etter ikoner…",
         "icon_no_results": "Ingen ikoner funnet",
-        "icon_show_more": "Vis mer"
+        "icon_show_more": "Vis mer",
+        "new_group": "Ny gruppe",
+        "group_name_placeholder": "Gruppenavn (valgfritt)",
+        "create": "Opprett",
+        "add_members": "Legg til medlemmer",
+        "leave": "Forlat",
+        "leave_confirm": "Forlat denne gruppen?",
+        "remove_member": "Fjern",
+        "no_members_selected": "Velg minst ett medlem.",
+        "error_create": "Kunne ikke opprette gruppen.",
+        "group": "Gruppe",
+        "added_to_group": "Du har blitt lagt til i en gruppechat."
     },
     "roles": {
         "admin": "Administrator",

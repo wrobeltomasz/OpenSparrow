@@ -372,7 +372,18 @@
         "icon_picker_title": "Izvēlēties ikonu",
         "icon_search": "Meklēt ikonas…",
         "icon_no_results": "Ikonas nav atrastas",
-        "icon_show_more": "Rādīt vairāk"
+        "icon_show_more": "Rādīt vairāk",
+        "new_group": "Jauna grupa",
+        "group_name_placeholder": "Grupas nosaukums (pēc izvēles)",
+        "create": "Izveidot",
+        "add_members": "Pievienot dalībniekus",
+        "leave": "Pamest",
+        "leave_confirm": "Pamest šo grupu?",
+        "remove_member": "Noņemt",
+        "no_members_selected": "Atlasiet vismaz vienu dalībnieku.",
+        "error_create": "Neizdevās izveidot grupu.",
+        "group": "Grupa",
+        "added_to_group": "Jūs esat pievienots grupas tērzēšanai."
     },
     "roles": {
         "admin": "Administrators",

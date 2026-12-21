@@ -192,6 +192,7 @@ function admin_overview(AdminApiContext $context): void
             '3.6_external_api_log',
             '4.4_user_chat',
             '4.8_user_custom_fields',
+            '5.1_group_chat',
             ];
             $pendingMigrations = count(array_filter(
                 $knownMigrations,

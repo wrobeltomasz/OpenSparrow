@@ -376,7 +376,18 @@
         "icon_picker_title": "Вибрати значок",
         "icon_search": "Пошук значків…",
         "icon_no_results": "Значки не знайдено",
-        "icon_show_more": "Показати більше"
+        "icon_show_more": "Показати більше",
+        "new_group": "Нова група",
+        "group_name_placeholder": "Назва групи (необов'язково)",
+        "create": "Створити",
+        "add_members": "Додати учасників",
+        "leave": "Вийти",
+        "leave_confirm": "Вийти з цієї групи?",
+        "remove_member": "Видалити",
+        "no_members_selected": "Виберіть принаймні одного учасника.",
+        "error_create": "Помилка створення групи.",
+        "group": "Група",
+        "added_to_group": "Вас додано до групового чату."
     },
     "roles": {
         "admin": "Адміністратор",

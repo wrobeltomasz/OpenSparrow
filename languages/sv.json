@@ -372,7 +372,18 @@
         "icon_picker_title": "Välj ikon",
         "icon_search": "Sök ikoner…",
         "icon_no_results": "Inga ikoner hittades",
-        "icon_show_more": "Visa fler"
+        "icon_show_more": "Visa fler",
+        "new_group": "Ny grupp",
+        "group_name_placeholder": "Gruppnamn (valfritt)",
+        "create": "Skapa",
+        "add_members": "Lägg till medlemmar",
+        "leave": "Lämna",
+        "leave_confirm": "Lämna den här gruppen?",
+        "remove_member": "Ta bort",
+        "no_members_selected": "Välj minst en medlem.",
+        "error_create": "Kunde inte skapa gruppen.",
+        "group": "Grupp",
+        "added_to_group": "Du har lagts till i en gruppchatt."
     },
     "roles": {
         "admin": "Administratör",

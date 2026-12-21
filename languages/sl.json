@@ -380,7 +380,18 @@
         "icon_picker_title": "Izberi ikono",
         "icon_search": "Iskanje ikon…",
         "icon_no_results": "Ni najdenih ikon",
-        "icon_show_more": "Prikaži več"
+        "icon_show_more": "Prikaži več",
+        "new_group": "Nova skupina",
+        "group_name_placeholder": "Ime skupine (neobvezno)",
+        "create": "Ustvari",
+        "add_members": "Dodaj člane",
+        "leave": "Zapusti",
+        "leave_confirm": "Zapustiti to skupino?",
+        "remove_member": "Odstrani",
+        "no_members_selected": "Izberite vsaj enega člana.",
+        "error_create": "Napaka pri ustvarjanju skupine.",
+        "group": "Skupina",
+        "added_to_group": "Dodani ste bili v skupinski klepet."
     },
     "roles": {
         "admin": "Skrbnik",

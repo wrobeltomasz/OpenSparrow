@@ -200,12 +200,17 @@ function user_export_table_rows(
 function user_export_chat_rows(\PgSql\Connection $conn, int $userId): ?array
 {
     $table = sys_table('chat_messages');
-    return user_export_query_rows(
-        $conn,
-        'chat_messages',
-        "SELECT * FROM {$table} WHERE sender_id = \$1 OR recipient_id = \$1 ORDER BY id DESC",
-        [$userId]
-    );
+    if (user_system_table_exists($conn, 'chat_threads')) {
+        $threadsTable = sys_table('chat_threads');
+        $sql = "SELECT * FROM {$table} m WHERE m.sender_id = \$1 OR m.recipient_id = \$1"
+            . " OR (m.thread_id IS NOT NULL AND EXISTS (SELECT 1 FROM {$threadsTable} t"
+            . " WHERE t.id = m.thread_id AND t.member_ids @> to_jsonb(\$1::int)))"
+            . " ORDER BY m.id DESC";
+    } else {
+        $sql = "SELECT * FROM {$table} WHERE sender_id = \$1 OR recipient_id = \$1 ORDER BY id DESC";
+    }
+
+    return user_export_query_rows($conn, 'chat_messages', $sql, [$userId]);
 }
 
 function user_export_owned_records(\PgSql\Connection $conn, int $userId): ?array
@@ -350,6 +355,42 @@ function user_erase_personal_data(\PgSql\Connection $conn, int $userId): void
         );
         if (!$result) {
             admin_db_fail($conn, 'users_erase:chat');
+        }
+    }
+    $threadsTable = sys_table('chat_threads');
+    if (user_system_table_exists($conn, 'chat_threads')) {
+        $threadsResult = @pg_query_params(
+            $conn,
+            "SELECT id, member_ids FROM {$threadsTable} WHERE member_ids @> to_jsonb(\$1::int)",
+            [$userId]
+        );
+        if ($threadsResult) {
+            while ($threadRow = pg_fetch_assoc($threadsResult)) {
+                $decoded = json_decode((string)$threadRow['member_ids'], true);
+                if (!is_array($decoded)) {
+                    continue;
+                }
+                $remaining = array_values(array_filter(
+                    array_map('intval', $decoded),
+                    static fn(int $id): bool => $id !== $userId
+                ));
+                if ($remaining === []) {
+                    $updateResult = @pg_query_params(
+                        $conn,
+                        "UPDATE {$threadsTable} SET member_ids = \$1, is_visible = FALSE WHERE id = \$2",
+                        ['[]', $threadRow['id']]
+                    );
+                } else {
+                    $updateResult = @pg_query_params(
+                        $conn,
+                        "UPDATE {$threadsTable} SET member_ids = \$1 WHERE id = \$2",
+                        [json_encode($remaining), $threadRow['id']]
+                    );
+                }
+                if (!$updateResult) {
+                    admin_db_fail($conn, 'users_erase:chat_threads');
+                }
+            }
         }
     }
     $notificationsTable = sys_table('users_notifications');

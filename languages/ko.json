@@ -372,7 +372,18 @@
         "icon_picker_title": "아이콘 선택",
         "icon_search": "아이콘 검색…",
         "icon_no_results": "아이콘을 찾을 수 없음",
-        "icon_show_more": "더 보기"
+        "icon_show_more": "더 보기",
+        "new_group": "새 그룹",
+        "group_name_placeholder": "그룹 이름 (선택 사항)",
+        "create": "만들기",
+        "add_members": "멤버 추가",
+        "leave": "나가기",
+        "leave_confirm": "이 그룹에서 나가시겠습니까?",
+        "remove_member": "제거",
+        "no_members_selected": "멤버를 한 명 이상 선택하세요.",
+        "error_create": "그룹을 만드는 중 오류가 발생했습니다.",
+        "group": "그룹",
+        "added_to_group": "그룹 채팅에 추가되었습니다."
     },
     "roles": {
         "admin": "관리자",

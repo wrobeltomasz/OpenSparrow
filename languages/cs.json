@@ -376,7 +376,18 @@
         "icon_picker_title": "Vybrat ikonu",
         "icon_search": "Hledat ikony…",
         "icon_no_results": "Žádné ikony nenalezeny",
-        "icon_show_more": "Zobrazit více"
+        "icon_show_more": "Zobrazit více",
+        "new_group": "Nová skupina",
+        "group_name_placeholder": "Název skupiny (volitelné)",
+        "create": "Vytvořit",
+        "add_members": "Přidat členy",
+        "leave": "Odejít",
+        "leave_confirm": "Opustit tuto skupinu?",
+        "remove_member": "Odebrat",
+        "no_members_selected": "Vyberte alespoň jednoho člena.",
+        "error_create": "Chyba při vytváření skupiny.",
+        "group": "Skupina",
+        "added_to_group": "Byli jste přidáni do skupinového chatu."
     },
     "roles": {
         "admin": "Administrátor",

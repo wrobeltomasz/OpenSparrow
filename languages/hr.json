@@ -376,7 +376,18 @@
         "icon_picker_title": "Odaberi ikonu",
         "icon_search": "Pretraži ikone…",
         "icon_no_results": "Nema pronađenih ikona",
-        "icon_show_more": "Prikaži više"
+        "icon_show_more": "Prikaži više",
+        "new_group": "Nova grupa",
+        "group_name_placeholder": "Naziv grupe (neobavezno)",
+        "create": "Stvori",
+        "add_members": "Dodaj članove",
+        "leave": "Napusti",
+        "leave_confirm": "Napustiti ovu grupu?",
+        "remove_member": "Ukloni",
+        "no_members_selected": "Odaberite barem jednog člana.",
+        "error_create": "Greška pri stvaranju grupe.",
+        "group": "Grupa",
+        "added_to_group": "Dodani ste u grupni razgovor."
     },
     "roles": {
         "admin": "Administrator",

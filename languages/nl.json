@@ -372,7 +372,18 @@
         "icon_picker_title": "Pictogram kiezen",
         "icon_search": "Pictogrammen zoeken…",
         "icon_no_results": "Geen pictogrammen gevonden",
-        "icon_show_more": "Meer weergeven"
+        "icon_show_more": "Meer weergeven",
+        "new_group": "Nieuwe groep",
+        "group_name_placeholder": "Groepsnaam (optioneel)",
+        "create": "Maken",
+        "add_members": "Leden toevoegen",
+        "leave": "Verlaten",
+        "leave_confirm": "Deze groep verlaten?",
+        "remove_member": "Verwijderen",
+        "no_members_selected": "Selecteer ten minste één lid.",
+        "error_create": "Fout bij het maken van de groep.",
+        "group": "Groep",
+        "added_to_group": "Je bent toegevoegd aan een groepschat."
     },
     "roles": {
         "admin": "Beheerder",

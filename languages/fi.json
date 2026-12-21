@@ -372,7 +372,18 @@
         "icon_picker_title": "Valitse kuvake",
         "icon_search": "Hae kuvakkeita…",
         "icon_no_results": "Kuvakkeita ei löytynyt",
-        "icon_show_more": "Näytä lisää"
+        "icon_show_more": "Näytä lisää",
+        "new_group": "Uusi ryhmä",
+        "group_name_placeholder": "Ryhmän nimi (valinnainen)",
+        "create": "Luo",
+        "add_members": "Lisää jäseniä",
+        "leave": "Poistu",
+        "leave_confirm": "Poistu tästä ryhmästä?",
+        "remove_member": "Poista",
+        "no_members_selected": "Valitse vähintään yksi jäsen.",
+        "error_create": "Ryhmän luominen epäonnistui.",
+        "group": "Ryhmä",
+        "added_to_group": "Sinut on lisätty ryhmäkeskusteluun."
     },
     "roles": {
         "admin": "Ylläpitäjä",

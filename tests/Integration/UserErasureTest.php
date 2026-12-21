@@ -56,6 +56,7 @@ final class UserErasureTest extends TestCase
             'config_log',
             'notes',
             'chat_messages',
+            'chat_threads',
             'users_notifications',
             'users',
         ] as $table) {
@@ -122,6 +123,12 @@ final class UserErasureTest extends TestCase
             'sender_id, recipient_id, body',
             '$1, 1, $2',
             [$userId, 'chat-' . $suffix]
+        );
+        $this->insert(
+            'chat_threads',
+            'title, member_ids, created_by',
+            '$1, $2::jsonb, $3',
+            ['group-' . $suffix, json_encode([$userId, 1]), $userId]
         );
         $this->insert(
             'users_notifications',
@@ -233,6 +240,17 @@ final class UserErasureTest extends TestCase
                 )
             );
         }
+        $threadMembers = $this->scalar(
+            'SELECT member_ids FROM ' . sys_table('chat_threads') . ' WHERE id = $1',
+            [$this->fixtureIds['chat_threads']]
+        );
+        $decodedMembers = json_decode((string) $threadMembers, true);
+        $this->assertIsArray($decodedMembers);
+        $this->assertNotContains($userId, array_map('intval', $decodedMembers));
+        $this->assertNull($this->scalar(
+            'SELECT created_by FROM ' . sys_table('chat_threads') . ' WHERE id = $1',
+            [$this->fixtureIds['chat_threads']]
+        ));
         $this->assertSame(
             0,
             (int) $this->scalar(

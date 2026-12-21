@@ -372,7 +372,18 @@
         "icon_picker_title": "选择图标",
         "icon_search": "搜索图标…",
         "icon_no_results": "未找到图标",
-        "icon_show_more": "显示更多"
+        "icon_show_more": "显示更多",
+        "new_group": "新建群组",
+        "group_name_placeholder": "群组名称（可选）",
+        "create": "创建",
+        "add_members": "添加成员",
+        "leave": "退出",
+        "leave_confirm": "退出此群组？",
+        "remove_member": "移除",
+        "no_members_selected": "请至少选择一名成员。",
+        "error_create": "创建群组时出错。",
+        "group": "群组",
+        "added_to_group": "您已被添加到群聊中。"
     },
     "roles": {
         "admin": "管理员",

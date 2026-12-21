@@ -376,7 +376,18 @@
         "icon_picker_title": "Selectați pictogramă",
         "icon_search": "Căutați pictograme…",
         "icon_no_results": "Nu s-au găsit pictograme",
-        "icon_show_more": "Afișați mai multe"
+        "icon_show_more": "Afișați mai multe",
+        "new_group": "Grup nou",
+        "group_name_placeholder": "Numele grupului (opțional)",
+        "create": "Creează",
+        "add_members": "Adaugă membri",
+        "leave": "Părăsește",
+        "leave_confirm": "Părăsiți acest grup?",
+        "remove_member": "Elimină",
+        "no_members_selected": "Selectați cel puțin un membru.",
+        "error_create": "Eroare la crearea grupului.",
+        "group": "Grup",
+        "added_to_group": "Ați fost adăugat la un chat de grup."
     },
     "roles": {
         "admin": "Administrator",

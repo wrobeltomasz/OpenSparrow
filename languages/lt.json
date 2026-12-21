@@ -376,7 +376,18 @@
         "icon_picker_title": "Pasirinkti piktogramą",
         "icon_search": "Ieškoti piktogramų…",
         "icon_no_results": "Piktogramų nerasta",
-        "icon_show_more": "Rodyti daugiau"
+        "icon_show_more": "Rodyti daugiau",
+        "new_group": "Nauja grupė",
+        "group_name_placeholder": "Grupės pavadinimas (nebūtina)",
+        "create": "Sukurti",
+        "add_members": "Pridėti narių",
+        "leave": "Išeiti",
+        "leave_confirm": "Palikti šią grupę?",
+        "remove_member": "Pašalinti",
+        "no_members_selected": "Pasirinkite bent vieną narį.",
+        "error_create": "Nepavyko sukurti grupės.",
+        "group": "Grupė",
+        "added_to_group": "Buvote pridėti prie grupinio pokalbio."
     },
     "roles": {
         "admin": "Administratorius",

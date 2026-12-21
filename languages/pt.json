@@ -372,7 +372,18 @@
         "icon_picker_title": "Selecionar ícone",
         "icon_search": "Pesquisar ícones…",
         "icon_no_results": "Nenhum ícone encontrado",
-        "icon_show_more": "Mostrar mais"
+        "icon_show_more": "Mostrar mais",
+        "new_group": "Novo grupo",
+        "group_name_placeholder": "Nome do grupo (opcional)",
+        "create": "Criar",
+        "add_members": "Adicionar membros",
+        "leave": "Sair",
+        "leave_confirm": "Sair deste grupo?",
+        "remove_member": "Remover",
+        "no_members_selected": "Selecione pelo menos um membro.",
+        "error_create": "Erro ao criar o grupo.",
+        "group": "Grupo",
+        "added_to_group": "Você foi adicionado a um chat em grupo."
     },
     "roles": {
         "admin": "Administrador",

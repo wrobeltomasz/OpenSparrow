@@ -79,6 +79,10 @@ function admin_migrations(AdminApiContext $context): void
                     static fn(string $tableName): string => sys_table($tableName)
                 ),
 
+                '5.1_group_chat' => system_tables_group_chat_ddl(
+                    static fn(string $tableName): string => sys_table($tableName)
+                ),
+
             ];
 
             $applied_count = 0;
@@ -168,6 +172,7 @@ function admin_migrations(AdminApiContext $context): void
             '3.6_external_api_log',
             '4.4_user_chat',
             '4.8_user_custom_fields',
+            '5.1_group_chat',
             ];
 
             $appliedResult = @pg_query($conn, "SELECT name, applied_at FROM $migrationsTable ORDER BY applied_at ASC");

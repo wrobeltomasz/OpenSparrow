@@ -1007,6 +1007,19 @@ function demo_def_crm($conn): array
             ['sender' => 1, 'recipient' => 0, 'hours_ago' => 2, 'body' => 'Works for me. See you then. [Icon: calendar_month]'],
         ],
 
+        'demo_group_chat' => [
+            'title' => 'Q4 Account Review',
+            'members' => [0, 1, 2],
+            'created_by' => 1,
+            'messages' => [
+                ['sender' => 1, 'hours_ago' => 72, 'body' => 'Welcome! This is the Q4 account review group — we will coordinate renewals and support here.'],
+                ['sender' => 0, 'hours_ago' => 70, 'body' => 'Thanks Marek. Let us track the renewals for [Record: companies:1] in this thread.'],
+                ['sender' => 2, 'hours_ago' => 66, 'body' => 'I will keep the support queue notes for [Record: projects:12] up to date here.'],
+                ['sender' => 0, 'hours_ago' => 24, 'body' => 'Quick update: Global Solutions renewal is moving forward. [Icon: trending_up]'],
+                ['sender' => 1, 'hours_ago' => 6, 'body' => 'Great. Let us set the cutover date and flag any blockers before Friday.'],
+            ],
+        ],
+
         'demo_files' => [
             [
                 'related_table' => 'deals', 'related_id' => 1, 'author' => 0,

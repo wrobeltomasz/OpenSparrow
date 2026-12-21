@@ -164,6 +164,46 @@ function demo_install_run(
             }
         }
 
+        $threadsTable = sys_table('chat_threads');
+        $groupChat = $withUsers ? ($demoData['demo_group_chat'] ?? null) : null;
+        if (is_array($groupChat)) {
+            $memberIds = array_map(
+                static fn($index) => (int) $demoUserIds[$index],
+                $groupChat['members']
+            );
+            $createdBy = isset($groupChat['created_by'])
+                ? (int) $demoUserIds[$groupChat['created_by']]
+                : ($memberIds[0] ?? 0);
+            $threadResult = pg_query_params($conn, "
+                INSERT INTO $threadsTable (title, member_ids, created_by)
+                VALUES (\$1, \$2, \$3)
+                RETURNING id
+            ", [
+                $groupChat['title'],
+                json_encode($memberIds),
+                $createdBy,
+            ]);
+            if ($threadResult === false) {
+                admin_db_fail($conn, "demo_install:demo_group_chat:{$type}");
+            }
+            $threadId = (int) pg_fetch_result($threadResult, 0, 0);
+            foreach ($groupChat['messages'] as $message) {
+                $createdAt = date('Y-m-d H:i:s', strtotime('-' . (int) $message['hours_ago'] . ' hours'));
+                $result = pg_query_params($conn, "
+                    INSERT INTO $chatTable (sender_id, thread_id, body, created_at)
+                    VALUES (\$1, \$2, \$3, \$4)
+                ", [
+                    $demoUserIds[$message['sender']],
+                    $threadId,
+                    $message['body'],
+                    $createdAt,
+                ]);
+                if ($result === false) {
+                    admin_db_fail($conn, "demo_install:demo_group_chat:{$type}");
+                }
+            }
+        }
+
         $recordOwnersTable = sys_table('record_owners');
         $ownerChangedBy = (int) ($_SESSION['user_id'] ?? 0);
         foreach (($withUsers ? $demoData['demo_record_owners'] : []) as $recordOwner) {
@@ -926,6 +966,11 @@ function demo_uninstall_run(array $meta, string $metaPath): void
                 $conn,
                 'DELETE FROM ' . sys_table('chat_messages')
                 . ' WHERE sender_id = ANY($1::int[]) OR recipient_id = ANY($1::int[])',
+                [$idList]
+            );
+            @pg_query_params(
+                $conn,
+                'DELETE FROM ' . sys_table('chat_threads') . ' WHERE created_by = ANY($1::int[])',
                 [$idList]
             );
             @pg_query_params(

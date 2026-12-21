@@ -376,7 +376,18 @@
         "icon_picker_title": "Выбрать значок",
         "icon_search": "Поиск значков…",
         "icon_no_results": "Значки не найдены",
-        "icon_show_more": "Показать ещё"
+        "icon_show_more": "Показать ещё",
+        "new_group": "Новая группа",
+        "group_name_placeholder": "Название группы (необязательно)",
+        "create": "Создать",
+        "add_members": "Добавить участников",
+        "leave": "Покинуть",
+        "leave_confirm": "Покинуть эту группу?",
+        "remove_member": "Удалить",
+        "no_members_selected": "Выберите хотя бы одного участника.",
+        "error_create": "Ошибка создания группы.",
+        "group": "Группа",
+        "added_to_group": "Вы добавлены в групповой чат."
     },
     "roles": {
         "admin": "Администратор",

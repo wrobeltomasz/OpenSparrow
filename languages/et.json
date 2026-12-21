@@ -372,7 +372,18 @@
         "icon_picker_title": "Vali ikoon",
         "icon_search": "Otsi ikoone…",
         "icon_no_results": "Ikoone ei leitud",
-        "icon_show_more": "Näita rohkem"
+        "icon_show_more": "Näita rohkem",
+        "new_group": "Uus grupp",
+        "group_name_placeholder": "Grupi nimi (valikuline)",
+        "create": "Loo",
+        "add_members": "Lisa liikmeid",
+        "leave": "Lahku",
+        "leave_confirm": "Kas lahkuda sellest grupist?",
+        "remove_member": "Eemalda",
+        "no_members_selected": "Vali vähemalt üks liige.",
+        "error_create": "Grupi loomine ebaõnnestus.",
+        "group": "Grupp",
+        "added_to_group": "Teid on lisatud grupivestlusse."
     },
     "roles": {
         "admin": "Administraator",

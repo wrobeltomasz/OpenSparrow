@@ -376,7 +376,18 @@
         "icon_picker_title": "Wybierz ikonę",
         "icon_search": "Szukaj ikon…",
         "icon_no_results": "Nie znaleziono ikon",
-        "icon_show_more": "Pokaż więcej"
+        "icon_show_more": "Pokaż więcej",
+        "new_group": "Nowa grupa",
+        "group_name_placeholder": "Nazwa grupy (opcjonalnie)",
+        "create": "Utwórz",
+        "add_members": "Dodaj członków",
+        "leave": "Opuść",
+        "leave_confirm": "Opuścić tę grupę?",
+        "remove_member": "Usuń",
+        "no_members_selected": "Wybierz co najmniej jednego członka.",
+        "error_create": "Błąd tworzenia grupy.",
+        "group": "Grupa",
+        "added_to_group": "Dodano Cię do czatu grupowego."
     },
     "roles": {
         "admin": "Administrator",
