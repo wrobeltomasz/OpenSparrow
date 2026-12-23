@@ -68,11 +68,23 @@ function ovStatCard(icon, label, value, sub, dataFile) {
 
 function ovStatGroup(title, cards) {
     const group = document.createElement('div');
-    group.className = 'ov-stats-group';
+    group.className = 'ov-stats-group collapsed';
 
     const header = document.createElement('div');
     header.className = 'ov-stats-group-header';
-    header.addEventListener('click', () => group.classList.toggle('collapsed'));
+    header.setAttribute('role', 'button');
+    header.setAttribute('tabindex', '0');
+    header.setAttribute('aria-expanded', 'false');
+    const toggleGroup = () => {
+        const collapsed = group.classList.toggle('collapsed');
+        header.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    };
+    header.addEventListener('click', toggleGroup);
+    header.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        toggleGroup();
+    });
 
     const chevron = document.createElement('span');
     chevron.className = 'ov-stats-group-chevron';

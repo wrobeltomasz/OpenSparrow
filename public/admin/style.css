@@ -1419,6 +1419,11 @@ textarea.adm-input {
     padding-bottom: 8px;
     border-bottom: 1px solid var(--border-light);
 }
+.ov-stats-group-header:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: var(--radius);
+}
 .ov-stats-group-chevron {
     font-size: 11px;
     flex-shrink: 0;
