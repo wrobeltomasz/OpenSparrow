@@ -110,6 +110,12 @@ function os_emit_http_error(HttpException $error): void
         return;
     }
 
+    if ($error->statusCode() === 404 && file_exists(__DIR__ . '/../public/404.php')) {
+        $errorMessage = $error->getMessage();
+        require __DIR__ . '/../public/404.php';
+        return;
+    }
+
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         . '<title>' . $error->statusCode() . '</title></head><body><h1>'
         . htmlspecialchars((string) $error->statusCode(), ENT_QUOTES, 'UTF-8')

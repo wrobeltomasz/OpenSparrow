@@ -4150,32 +4150,91 @@ button.btn-cancel:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 70vh;
+  min-height: calc(100vh - var(--header-h) - 80px);
   text-align: center;
   gap: 1.5rem;
   padding: 2rem;
 }
-.error-page h1 {
-  font-size: 6rem;
+
+@media (max-width: 768px) {
+  .error-page {
+    min-height: calc(100vh - var(--header-h) - 120px);
+  }
+}
+
+.error-page-card {
+  background: var(--panel);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 2.5rem;
+  max-width: 420px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.error-page-icon {
+  width: 96px;
+  height: 96px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.error-page-code {
+  font-size: 4rem;
   font-weight: 700;
   color: var(--accent);
-  margin: 0;
   line-height: 1;
+  margin: 0;
 }
-.error-page h2 { font-size: 1.5rem; margin: 0; }
-.error-page p { color: var(--muted); margin: 0; }
+
+.error-page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.error-page-desc {
+  font-size: 1rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.error-page-actions { margin-top: 0.5rem; }
+
 .btn-home {
-  margin-top: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0.85rem 1.5rem;
   font-size: 1rem;
+  font-weight: 500;
+  font-family: inherit;
   background: var(--accent);
   color: #fff;
   border: none;
   border-radius: var(--radius);
   cursor: pointer;
   transition: background 150ms ease;
+  text-decoration: none;
 }
+
 .btn-home:hover { background: var(--accent-dark); }
+
+.error-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  height: var(--header-h);
+  background: var(--header-bg);
+}
+
+.error-page-header .brand-logo { display: inline-flex; }
 
 .admin-403-page {
   display: flex;

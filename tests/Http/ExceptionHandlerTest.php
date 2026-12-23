@@ -221,8 +221,9 @@ final class ExceptionHandlerTest extends TestCase
 
         $this->assertSame('404 Not Found', $response['headers']['status'] ?? null);
         $this->assertStringStartsWith('text/html', $response['headers']['content-type'] ?? '');
-        $this->assertStringContainsString('<h1>404</h1>', $response['body']);
+        $this->assertStringContainsString('<h1 class="error-page-code">404</h1>', $response['body']);
         $this->assertStringContainsString('Record not found', $response['body']);
+        $this->assertStringContainsString('error-page-icon', $response['body']);
     }
 
     public function testResponseExceptionEmitsItsOwnPayloadAndHeaders(): void
