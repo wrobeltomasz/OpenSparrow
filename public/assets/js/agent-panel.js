@@ -567,7 +567,8 @@ async function sendQuery() {
     const includeGrid = gridDataSelected();
 
     if (tags.length === 0 && !includeGrid
-        && !window.RAG_CHAT_CONTEXT_ENABLED && !window.RAG_COMMENTS_CONTEXT_ENABLED) {
+        && !window.RAG_CHAT_CONTEXT_ENABLED && !window.RAG_COMMENTS_CONTEXT_ENABLED
+        && !window.RAG_GROUP_CHAT_CONTEXT_ENABLED) {
         appendNotice(translate('agent.select_one'));
         return;
     }

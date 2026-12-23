@@ -278,6 +278,9 @@ function admin_rag(AdminApiContext $context): void
             $commentsContextEnabled = isset($body['comments_context_enabled'])
             ? (bool) $body['comments_context_enabled'] : false;
             $commentsContextLimit   = max(1, min(1000, (int) ($body['comments_context_limit'] ?? 200)));
+            $groupChatContextEnabled = isset($body['group_chat_context_enabled'])
+            ? (bool) $body['group_chat_context_enabled'] : false;
+            $groupChatContextLimit   = max(1, min(1000, (int) ($body['group_chat_context_limit'] ?? 200)));
             $chatEnabled      = isset($body['chat_enabled']) ? (bool) $body['chat_enabled'] : true;
             $apiKey           = isset($body['ollama_api_key']) ? trim((string) $body['ollama_api_key']) : '';
             $clearApiKey      = !empty($body['ollama_api_key_clear']);
@@ -311,6 +314,8 @@ function admin_rag(AdminApiContext $context): void
             'chat_context_limit'   => $chatContextLimit,
             'comments_context_enabled' => $commentsContextEnabled,
             'comments_context_limit'   => $commentsContextLimit,
+            'group_chat_context_enabled' => $groupChatContextEnabled,
+            'group_chat_context_limit'   => $groupChatContextLimit,
             ]);
 
             require_once __DIR__ . '/../crypto.php';

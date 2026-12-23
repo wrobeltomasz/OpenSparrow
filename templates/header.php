@@ -153,6 +153,7 @@ if ($logoEnabled) {
     'CHAT_ENABLED'        => $agentEnabled,
     'RAG_CHAT_CONTEXT_ENABLED' => rag_chat_context_enabled(),
     'RAG_COMMENTS_CONTEXT_ENABLED' => rag_comments_context_enabled(),
+    'RAG_GROUP_CHAT_CONTEXT_ENABLED' => rag_group_chat_context_enabled(),
     'CURRENT_USER_ID'     => os_session_get('user_id', 0),
 ], $cspNonce ?? '') ?>
 <script type="module" src="assets/js/agent-panel.js?v=<?= $agentJsVersion ?>"<?= $nonceAttribute ?>></script>

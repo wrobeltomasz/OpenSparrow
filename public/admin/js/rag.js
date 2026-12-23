@@ -685,6 +685,46 @@ function ragBuildSettingsTab(panel) {
     cmtLimitWrap.appendChild(cmtLimitGroup);
     cmtBody.appendChild(cmtLimitWrap);
 
+    const { card: grpCard, body: grpBody } = ragCard(
+        'Group Chat Context',
+        'Optionally include group chat messages from threads the current user is a member of, so the assistant can answer questions about group conversations.'
+    );
+    panel.appendChild(grpCard);
+
+    const grpRow = document.createElement('div');
+    grpRow.style.cssText = 'display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg);';
+
+    const grpCheckbox = document.createElement('input');
+    grpCheckbox.type    = 'checkbox';
+    grpCheckbox.id      = 'rag-group-chat-context-enabled';
+    grpCheckbox.checked = false;
+    grpCheckbox.style.cssText = 'margin-top:3px;flex-shrink:0;cursor:pointer;';
+
+    const grpTextWrap = document.createElement('label');
+    grpTextWrap.htmlFor = 'rag-group-chat-context-enabled';
+    grpTextWrap.style.cssText = 'cursor:pointer;';
+
+    const grpTitle = document.createElement('div');
+    grpTitle.style.cssText = 'font-weight:var(--font-weight-bold);';
+    grpTitle.textContent = 'Include group chat messages in the assistant context';
+
+    const grpDescription = document.createElement('div');
+    grpDescription.style.cssText = 'margin-top:2px;';
+    grpDescription.textContent = 'When enabled, every question is answered with the current user\'s own visible group chat messages added to the prompt. Only threads the user is a member of are included.';
+
+    grpTextWrap.appendChild(grpTitle);
+    grpTextWrap.appendChild(grpDescription);
+    grpRow.appendChild(grpCheckbox);
+    grpRow.appendChild(grpTextWrap);
+    grpBody.appendChild(grpRow);
+
+    const grpLimitWrap = document.createElement('div');
+    grpLimitWrap.style.cssText = 'margin-top:16px;';
+    const { group: grpLimitGroup, inp: grpLimitInput } = ragField('Max group messages', 'rag-group-chat-context-limit', '200');
+    grpLimitInput.title = 'Maximum number of group chat messages included in the prompt (1-1000). Higher values add more context but increase token usage.';
+    grpLimitWrap.appendChild(grpLimitGroup);
+    grpBody.appendChild(grpLimitWrap);
+
     const { card: connCard, body: connBody } = ragCard(
         'Model Provider',
         'Choose the model server: Ollama (local or cloud), LM Studio (local OpenAI-compatible server) or vLLM (high-throughput OpenAI-compatible server).'
@@ -1168,6 +1208,8 @@ function ragBuildSettingsTab(panel) {
                 if (settings.chat_context_limit !== undefined) ctxLimitInput.value = settings.chat_context_limit;
                 if (settings.comments_context_enabled !== undefined) cmtCheckbox.checked = !!settings.comments_context_enabled;
                 if (settings.comments_context_limit !== undefined) cmtLimitInput.value = settings.comments_context_limit;
+                if (settings.group_chat_context_enabled !== undefined) grpCheckbox.checked = !!settings.group_chat_context_enabled;
+                if (settings.group_chat_context_limit !== undefined) grpLimitInput.value = settings.group_chat_context_limit;
                 renderApiKeyStatus(!!settings.ollama_api_key_configured);
 
                 if (settings.ollama_model) {
@@ -1202,6 +1244,8 @@ function ragBuildSettingsTab(panel) {
             chat_context_limit:   Math.max(1, Math.min(1000, parseInt(ctxLimitInput.value, 10) || 200)),
             comments_context_enabled: cmtCheckbox.checked,
             comments_context_limit:   Math.max(1, Math.min(1000, parseInt(cmtLimitInput.value, 10) || 200)),
+            group_chat_context_enabled: grpCheckbox.checked,
+            group_chat_context_limit:   Math.max(1, Math.min(1000, parseInt(grpLimitInput.value, 10) || 200)),
         };
         if (apiKeyInput.value !== '') {
             payload.ollama_api_key = apiKeyInput.value;

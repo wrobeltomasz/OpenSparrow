@@ -226,6 +226,7 @@ final class RagController
 
             $chatContext = rag_chat_context($conn, $userId, $config);
             $commentsContext = rag_comments_context($conn, $userId, $config);
+            $groupChatContext = rag_group_chat_context($conn, $userId, $config);
 
             $prompt = rag_build_prompt(
                 $query,
@@ -235,7 +236,8 @@ final class RagController
                 $history,
                 $aggregateView,
                 $chatContext,
-                $commentsContext
+                $commentsContext,
+                $groupChatContext
             );
 
             if (!empty($body['stream'])) {
