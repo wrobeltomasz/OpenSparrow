@@ -406,7 +406,7 @@ final class CommentsController
 
         $query = trim($this->request->query('q', ''));
         $length = mb_strlen($query);
-        if ($length < 2 || $length > 50) {
+        if ($length < 1 || $length > 50) {
             jsonSuccess(['users' => []]);
         }
 

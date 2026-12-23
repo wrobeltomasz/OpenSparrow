@@ -6,7 +6,7 @@
 import { renderAvatar } from '../avatar.js';
 import { I18n } from '../i18n.js';
 
-const MIN_QUERY_LENGTH = 2;
+const MIN_QUERY_LENGTH = 1;
 const DEBOUNCE_MS = 250;
 
 export function enableMentions(textarea) {
