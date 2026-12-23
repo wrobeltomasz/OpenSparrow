@@ -10,6 +10,71 @@ declare(strict_types=1);
 use App\Exception\ControlFlowException;
 use App\Exception\ResponseException;
 
+function demo_install_group_chats($conn, string $type, array $groupChats, array $demoUserIds): array
+{
+    $threadsTable  = sys_table('chat_threads');
+    $chatTable     = sys_table('chat_messages');
+    $demoThreadIds = [];
+
+    foreach ($groupChats as $groupChat) {
+        $memberIds = array_values(array_map(
+            static fn($index) => (int) $demoUserIds[$index],
+            is_array($groupChat['members'] ?? null) ? $groupChat['members'] : []
+        ));
+        if ($memberIds === []) {
+            continue;
+        }
+
+        $createdBy = (isset($groupChat['created_by'], $demoUserIds[$groupChat['created_by']]))
+            ? (int) $demoUserIds[$groupChat['created_by']]
+            : $memberIds[0];
+        if (!in_array($createdBy, $memberIds, true)) {
+            $createdBy = $memberIds[0];
+        }
+
+        $messages       = is_array($groupChat['messages'] ?? null) ? $groupChat['messages'] : [];
+        $threadAgeHours = 0;
+        foreach ($messages as $message) {
+            $threadAgeHours = max($threadAgeHours, (int) ($message['hours_ago'] ?? 0));
+        }
+        $threadCreatedAt = date('Y-m-d H:i:s', strtotime('-' . $threadAgeHours . ' hours'));
+
+        $threadResult = pg_query_params($conn, "
+            INSERT INTO $threadsTable (title, member_ids, created_by, created_at)
+            VALUES (\$1, \$2, \$3, \$4)
+            RETURNING id
+        ", [
+            (string) ($groupChat['title'] ?? ''),
+            json_encode($memberIds),
+            $createdBy,
+            $threadCreatedAt,
+        ]);
+        if ($threadResult === false) {
+            admin_db_fail($conn, "demo_install:demo_group_chats:{$type}");
+        }
+        $threadId       = (int) pg_fetch_result($threadResult, 0, 0);
+        $demoThreadIds[] = $threadId;
+
+        foreach ($messages as $message) {
+            $createdAt = date('Y-m-d H:i:s', strtotime('-' . (int) $message['hours_ago'] . ' hours'));
+            $result = pg_query_params($conn, "
+                INSERT INTO $chatTable (sender_id, thread_id, body, created_at)
+                VALUES (\$1, \$2, \$3, \$4)
+            ", [
+                $demoUserIds[$message['sender']],
+                $threadId,
+                $message['body'],
+                $createdAt,
+            ]);
+            if ($result === false) {
+                admin_db_fail($conn, "demo_install:demo_group_chats:{$type}");
+            }
+        }
+    }
+
+    return $demoThreadIds;
+}
+
 function demo_install_run(
     string $type,
     bool $withRagDocuments = true,
@@ -164,45 +229,10 @@ function demo_install_run(
             }
         }
 
-        $threadsTable = sys_table('chat_threads');
-        $groupChat = $withUsers ? ($demoData['demo_group_chat'] ?? null) : null;
-        if (is_array($groupChat)) {
-            $memberIds = array_map(
-                static fn($index) => (int) $demoUserIds[$index],
-                $groupChat['members']
-            );
-            $createdBy = isset($groupChat['created_by'])
-                ? (int) $demoUserIds[$groupChat['created_by']]
-                : ($memberIds[0] ?? 0);
-            $threadResult = pg_query_params($conn, "
-                INSERT INTO $threadsTable (title, member_ids, created_by)
-                VALUES (\$1, \$2, \$3)
-                RETURNING id
-            ", [
-                $groupChat['title'],
-                json_encode($memberIds),
-                $createdBy,
-            ]);
-            if ($threadResult === false) {
-                admin_db_fail($conn, "demo_install:demo_group_chat:{$type}");
-            }
-            $threadId = (int) pg_fetch_result($threadResult, 0, 0);
-            foreach ($groupChat['messages'] as $message) {
-                $createdAt = date('Y-m-d H:i:s', strtotime('-' . (int) $message['hours_ago'] . ' hours'));
-                $result = pg_query_params($conn, "
-                    INSERT INTO $chatTable (sender_id, thread_id, body, created_at)
-                    VALUES (\$1, \$2, \$3, \$4)
-                ", [
-                    $demoUserIds[$message['sender']],
-                    $threadId,
-                    $message['body'],
-                    $createdAt,
-                ]);
-                if ($result === false) {
-                    admin_db_fail($conn, "demo_install:demo_group_chat:{$type}");
-                }
-            }
-        }
+        $groupChats = ($withUsers && is_array($demoData['demo_group_chats'] ?? null))
+            ? $demoData['demo_group_chats']
+            : [];
+        $demoThreadIds = demo_install_group_chats($conn, $type, $groupChats, $demoUserIds);
 
         $recordOwnersTable = sys_table('record_owners');
         $ownerChangedBy = (int) ($_SESSION['user_id'] ?? 0);
@@ -864,6 +894,7 @@ function demo_install_run(
             'board_ids'      => array_column($demoData['board']['boards'] ?? [], 'id'),
             'roadmap_ids'    => array_column($demoData['roadmap']['roadmaps'] ?? [], 'id'),
             'demo_user_ids'  => $demoUserIds,
+            'demo_thread_ids' => $demoThreadIds,
             'demo_usernames' => $withUsers ? array_column($demoData['demo_users'], 'username') : [],
             'user_access_user_ids' => $demoAccessUserIds,
             'audit_log_ids'  => $auditLogIds,
@@ -951,6 +982,16 @@ function demo_uninstall_run(array $meta, string $metaPath): void
             $logIdList = '{' . implode(',', array_map('intval', $auditLogIds)) . '}';
             $usersLogTable = sys_table('users_log');
             @pg_query_params($conn, "DELETE FROM {$usersLogTable} WHERE id = ANY(\$1::int[])", [$logIdList]);
+        }
+
+        $demoThreadIds = $meta['demo_thread_ids'] ?? [];
+        if (!empty($demoThreadIds)) {
+            $threadIdList = '{' . implode(',', array_map('intval', $demoThreadIds)) . '}';
+            @pg_query_params(
+                $conn,
+                'DELETE FROM ' . sys_table('chat_threads') . ' WHERE id = ANY($1::int[])',
+                [$threadIdList]
+            );
         }
 
         $demoUserIds = $meta['demo_user_ids'] ?? [];

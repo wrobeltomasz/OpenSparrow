@@ -1007,16 +1007,38 @@ function demo_def_crm($conn): array
             ['sender' => 1, 'recipient' => 0, 'hours_ago' => 2, 'body' => 'Works for me. See you then. [Icon: calendar_month]'],
         ],
 
-        'demo_group_chat' => [
-            'title' => 'Q4 Account Review',
-            'members' => [0, 1, 2],
-            'created_by' => 1,
-            'messages' => [
-                ['sender' => 1, 'hours_ago' => 72, 'body' => 'Welcome! This is the Q4 account review group — we will coordinate renewals and support here.'],
-                ['sender' => 0, 'hours_ago' => 70, 'body' => 'Thanks Marek. Let us track the renewals for [Record: companies:1] in this thread.'],
-                ['sender' => 2, 'hours_ago' => 66, 'body' => 'I will keep the support queue notes for [Record: projects:12] up to date here.'],
-                ['sender' => 0, 'hours_ago' => 24, 'body' => 'Quick update: Global Solutions renewal is moving forward. [Icon: trending_up]'],
-                ['sender' => 1, 'hours_ago' => 6, 'body' => 'Great. Let us set the cutover date and flag any blockers before Friday.'],
+        'demo_group_chats' => [
+            [
+                'title' => 'Q4 Account Review',
+                'members' => [0, 1, 2],
+                'created_by' => 1,
+                'messages' => [
+                    ['sender' => 0, 'hours_ago' => 168, 'body' => 'Starting the Q4 account review group — renewals, support escalations and the Acme plan all live here.'],
+                    ['sender' => 1, 'hours_ago' => 166, 'body' => 'Works for me. I will keep delivery updates in this thread instead of DMs.'],
+                    ['sender' => 2, 'hours_ago' => 150, 'body' => 'Support queue is clean for [Record: companies:1] — three open tickets, all low priority.'],
+                    ['sender' => 1, 'hours_ago' => 120, 'body' => 'Renewal numbers for [Record: companies:2] are in. Both are up on last quarter. **Worth an early conversation.**'],
+                    ['sender' => 0, 'hours_ago' => 96, 'body' => 'Agreed. I will pull the pipeline from [Record: deals:2] before the steering call.'],
+                    ['sender' => 2, 'hours_ago' => 72, 'body' => 'Escalation on [Record: companies:8] is closed; the security audit window is confirmed for Thursday.'],
+                    ['sender' => 1, 'hours_ago' => 48, 'body' => 'Cutover rehearsal for [Record: projects:1] is booked. Still waiting on the finance sign-off.'],
+                    ['sender' => 0, 'hours_ago' => 24, 'body' => 'Global Solutions renewal is moving forward. [Icon: trending_up]'],
+                    ['sender' => 0, 'hours_ago' => 8, 'body' => 'Reminder: the forecast review moved to Thursday so we have the final numbers.'],
+                    ['sender' => 1, 'hours_ago' => 6, 'body' => 'Great. Let us set the cutover date and flag any blockers before Friday.'],
+                ],
+            ],
+            [
+                'title' => 'Implementation & Delivery Sync',
+                'members' => [0, 1],
+                'created_by' => 1,
+                'messages' => [
+                    ['sender' => 1, 'hours_ago' => 140, 'body' => 'Delivery sync group — implementation milestones, blockers and staffing only.'],
+                    ['sender' => 0, 'hours_ago' => 138, 'body' => 'Perfect. First item: [Record: projects:12] needs the test window confirmed before we commit the date.'],
+                    ['sender' => 1, 'hours_ago' => 116, 'body' => 'Vendor confirmed the window. The deployment freeze on [Record: companies:7] starts Thursday, so the migration must finish Wednesday.'],
+                    ['sender' => 0, 'hours_ago' => 90, 'body' => 'Noted. I moved the [Record: deals:3] dry run earlier to keep the two apart.'],
+                    ['sender' => 1, 'hours_ago' => 64, 'body' => 'Phase 2 scope for [Record: deals:9] includes a remediation workshop — keep it out of the fixed-price line.'],
+                    ['sender' => 0, 'hours_ago' => 40, 'body' => 'Understood. Legal also wants the mutual DPA on [Record: deals:12] before signature.'],
+                    ['sender' => 1, 'hours_ago' => 18, 'body' => 'Data volume estimate for [Record: deals:23] doubled. I am revising the implementation plan tonight.'],
+                    ['sender' => 0, 'hours_ago' => 2, 'body' => 'Thanks. Send it over when ready and I will review it before the Monday sync. [Icon: calendar_month]'],
+                ],
             ],
         ],
 
