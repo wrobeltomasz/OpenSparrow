@@ -20,6 +20,16 @@ final class UserValidationTest extends TestCase
         require_once __DIR__ . '/../../includes/admin/users.php';
     }
 
+    public function testUsernameInputMatchesLoginRules(): void
+    {
+        $this->assertSame(['valid.user-1_test', null], user_username_input(' valid.user-1_test '));
+        $this->assertSame(['abc', null], user_username_input('abc'));
+        $this->assertNotNull(user_username_input('ab')[1]);
+        $this->assertNotNull(user_username_input(str_repeat('a', 51))[1]);
+        $this->assertNotNull(user_username_input('invalid name')[1]);
+        $this->assertSame('Username must be a text value.', user_username_input(['admin'])[1]);
+    }
+
     public function testContactInputTrimsValuesAndNormalizesEmptyStrings(): void
     {
         [$values, $error] = admin_user_contact_input([

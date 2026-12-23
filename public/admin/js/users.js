@@ -697,6 +697,12 @@ async function renderManageUsers(panel, context) {
             toggleButton.dataset.active = String(user.is_active);
             actionsCell.appendChild(toggleButton);
 
+            const renameButton = el('button', 'btn btn-xs btn-secondary btn-rename-user', 'Rename');
+            renameButton.type = 'button';
+            renameButton.dataset.id = user.id;
+            renameButton.dataset.username = user.username;
+            actionsCell.appendChild(renameButton);
+
             const passwordButton = el('button', 'btn btn-xs btn-secondary btn-change-pwd', 'Change pwd');
             passwordButton.dataset.id = user.id;
             passwordButton.dataset.username = user.username;
@@ -879,6 +885,62 @@ async function renderManageUsers(panel, context) {
         });
 
         const currentUserId = parseInt(document.querySelector('meta[name="current-user-id"]')?.content ?? '0', 10);
+
+        content.querySelectorAll('.btn-rename-user').forEach(button => {
+            button.addEventListener('click', () => {
+                const id = parseInt(button.dataset.id, 10);
+                const { body, msgEl: messageElement, saveBtn: saveButton, close } = buildModal({
+                    title: 'Rename user',
+                    subtitleLabel: 'Current username: ',
+                    subtitleValue: button.dataset.username,
+                });
+
+                const label = el('label', 'adm-field-label', 'New username');
+                label.htmlFor = 'rename-username';
+                body.appendChild(label);
+
+                const input = el('input', 'adm-input w-full');
+                input.type = 'text';
+                input.id = 'rename-username';
+                input.value = button.dataset.username;
+                input.minLength = 3;
+                input.maxLength = 50;
+                input.pattern = '[a-zA-Z0-9_.-]{3,50}';
+                input.autocomplete = 'off';
+                input.style.marginBottom = '12px';
+                body.appendChild(input);
+                input.focus();
+                input.select();
+
+                saveButton.addEventListener('click', async () => {
+                    const username = input.value.trim();
+                    if (!/^[a-zA-Z0-9_.-]{3,50}$/.test(username)) {
+                        messageElement.style.color = 'var(--error)';
+                        messageElement.textContent = 'Use 3-50 letters, numbers, dots, dashes or underscores.';
+                        return;
+                    }
+
+                    messageElement.textContent = 'Saving…';
+                    try {
+                        const response = await apiFetch('api.php?action=users_update_username', {
+                            method: 'POST',
+                            body: JSON.stringify({ id, username }),
+                        });
+                        const resultData = await response.json();
+                        if (resultData.status === 'success') {
+                            close();
+                            renderManageUsers(panel, context);
+                            return;
+                        }
+                        messageElement.style.color = 'var(--error)';
+                        messageElement.textContent = resultData.error || 'Error renaming user.';
+                    } catch {
+                        messageElement.style.color = 'var(--error)';
+                        messageElement.textContent = 'Network error.';
+                    }
+                });
+            });
+        });
 
         content.querySelectorAll('.btn-change-pwd').forEach(button => {
             button.addEventListener('click', () => {

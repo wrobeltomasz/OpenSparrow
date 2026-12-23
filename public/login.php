@@ -44,6 +44,7 @@ if (isset($_SESSION['user_id'])) {
 }
 
 require_once __DIR__ . '/../includes/two_factor.php';
+require_once __DIR__ . '/../includes/user_validation.php';
 
 $pendingTwoFactorUserId = os_session_get('pending_2fa_user_id');
 
@@ -75,10 +76,10 @@ if ($request->isPost()) {
     $username = '';
     $password = '';
     if ($pendingTwoFactorUserId === null) {
-        $username = trim((string) $request->post('username'));
+        [$username, $usernameError] = user_username_input($request->post('username'));
         $password = (string) $request->post('password');
 
-        if (!preg_match('/^[a-zA-Z0-9_.-]{3,50}$/', $username)) {
+        if ($usernameError !== null) {
             $error = 'Invalid credentials.';
         }
     }

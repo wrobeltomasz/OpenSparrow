@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../user_validation.php';
+
 function admin_user_contact_input(array $data): array
 {
     foreach (['first_name', 'last_name', 'email', 'phone'] as $field) {

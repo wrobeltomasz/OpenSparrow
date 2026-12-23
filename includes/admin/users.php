@@ -514,13 +514,16 @@ function admin_users(AdminApiContext $context): void
         require_not_demo();
 
         $policy = admin_user_policy();
-        $data = json_decode(file_get_contents('php://input'), true);
-        $username = trim($data['username'] ?? '');
+        $data = admin_input();
+        [$username, $usernameError] = user_username_input($data['username'] ?? null);
         $password = $data['password'] ?? '';
         $role = in_array($data['role'] ?? '', USER_ROLES, true) ? $data['role'] : $policy['default_role'];
 
-        if (empty($username) || empty($password)) {
-            admin_err('Username and password are required.');
+        if ($usernameError !== null) {
+            admin_err($usernameError);
+        }
+        if ($password === '') {
+            admin_err('Password is required.');
         }
         if (strlen($password) < $policy['min_password_length']) {
             echo json_encode([
@@ -588,6 +591,61 @@ function admin_users(AdminApiContext $context): void
             $newUserId = (int)($newRow['id'] ?? 0);
             log_user_action($conn, $adminActorId, 'ADD_USER', 'users', $newUserId);
             echo json_encode(['status' => 'success']);
+        } catch (ControlFlowException $signal) {
+            throw $signal;
+        } catch (Throwable $exception) {
+            echo json_encode(['status' => 'error', 'error' => admin_error_message($exception)]);
+        }
+        throw ResponseException::sent();
+    }
+
+    if ($action === 'users_update_username') {
+        require_not_demo();
+
+        $data = admin_input();
+        $userId = (int)($data['id'] ?? 0);
+        [$username, $usernameError] = user_username_input($data['username'] ?? null);
+        if ($userId <= 0) {
+            admin_err('Invalid user ID.');
+        }
+        if ($usernameError !== null) {
+            admin_err($usernameError);
+        }
+
+        try {
+            $conn = admin_conn();
+            $sql = 'UPDATE ' . sys_table('users')
+                . ' SET username = $1 WHERE id = $2 RETURNING id, username';
+            if (!@pg_send_query_params($conn, $sql, [$username, $userId])) {
+                admin_db_fail($conn, 'users_update_username:send');
+            }
+            $queryResult = pg_get_result($conn);
+            if ($queryResult === false) {
+                admin_db_fail($conn, 'users_update_username:result');
+            }
+            if (pg_result_status($queryResult) !== PGSQL_TUPLES_OK) {
+                if (pg_result_error_field($queryResult, PGSQL_DIAG_SQLSTATE) === '23505') {
+                    throw new AdminApiMessage('Username already exists.');
+                }
+                error_log('[admin_api][users_update_username] ' . pg_result_error($queryResult));
+                throw new AdminApiMessage('Database operation failed. Check server logs for details.');
+            }
+            if (pg_affected_rows($queryResult) !== 1) {
+                throw new AdminApiMessage('User not found.');
+            }
+
+            $updatedUser = pg_fetch_assoc($queryResult);
+            log_user_action($conn, $adminActorId, 'UPDATE_USERNAME', 'users', $userId);
+            if ($userId === $adminActorId) {
+                $_SESSION['username'] = $username;
+            }
+            echo json_encode([
+                'status' => 'success',
+                'user' => [
+                    'id' => (int)$updatedUser['id'],
+                    'username' => $updatedUser['username'],
+                ],
+            ]);
         } catch (ControlFlowException $signal) {
             throw $signal;
         } catch (Throwable $exception) {

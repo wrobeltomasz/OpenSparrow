@@ -19,7 +19,7 @@ final class AdminApiGuardsTest extends TestCase
 
     private const MUTATING_ACTIONS = [
         'save', 'init_db',
-        'users_add', 'users_toggle', 'users_update_role', 'users_update_contact',
+        'users_add', 'users_update_username', 'users_toggle', 'users_update_role', 'users_update_contact',
         'users_change_password', 'user_policy_save',
         'user_tables_save',
         'user_fields_save',

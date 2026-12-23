@@ -59,7 +59,7 @@ if (in_array($_SERVER['REQUEST_METHOD'], ['POST', 'PATCH', 'DELETE'], true)) {
 
 $postActions = [
     'save', 'init_db',
-    'users_add', 'users_toggle', 'users_update_role', 'users_update_contact',
+    'users_add', 'users_update_username', 'users_toggle', 'users_update_role', 'users_update_contact',
     'users_change_password', 'user_policy_save',
     'user_tables_save',
     'user_fields_save',
@@ -137,6 +137,7 @@ $adminModules = [
     'migrations_list' => 'migrations',
     'users_list' => 'users',
     'users_add' => 'users',
+    'users_update_username' => 'users',
     'users_toggle' => 'users',
     'users_update_role' => 'users',
     'users_update_contact' => 'users',

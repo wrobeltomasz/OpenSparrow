@@ -214,7 +214,7 @@ The wizard walks you through four steps:
    > **Destructive option:** the third checkbox, *Drop and recreate this schema*, runs `DROP SCHEMA … CASCADE`. Everything in that schema is permanently deleted, including tables the wizard did not create. Leave it unticked unless you are deliberately wiping a scratch installation.
 4. **Review & Initialize** — confirm settings and click **Initialize System Tables**. The wizard creates all `spw_*` tables, seeds the `admin` account with a **randomly generated password displayed once on this screen** — copy it before leaving the page — and writes `config/database.json`.
 
-After initialization you are redirected to `/login`. Sign in as `admin` with the password shown in the wizard, then go to **System → Users → Change pwd** and set your own password. If you want a ready-made example application (companies, contacts, deals, activities, dashboards, board, roadmap, printouts) to explore, install the CRM demo afterwards from **System → Demo Systems** — each part (demo users, RAG documents, seeded audit history) is optional there.
+After initialization you are redirected to `/login`. Sign in as `admin` with the password shown in the wizard, then go to **System → Users → Change pwd** to set your own password and **Rename** to replace the default login name. If you want a ready-made example application (companies, contacts, deals, activities, dashboards, board, roadmap, printouts) to explore, install the CRM demo afterwards from **System → Demo Systems** — each part (demo users, RAG documents, seeded audit history) is optional there.
 
 > Once `config/database.json` exists, the setup wizard is permanently inaccessible — all entry points redirect to `/login` instead.
 
