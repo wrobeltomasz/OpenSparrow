@@ -259,7 +259,11 @@ function admin_rag(AdminApiContext $context): void
         require_not_demo();
         try {
             $body             = json_decode(file_get_contents('php://input'), true) ?? [];
-            $provider         = (string) ($body['provider'] ?? 'ollama') === 'lmstudio' ? 'lmstudio' : 'ollama';
+            $provider         = (string) ($body['provider'] ?? 'ollama');
+            $allowedProviders = ['ollama', 'lmstudio', 'vllm'];
+            if (!in_array($provider, $allowedProviders, true)) {
+                $provider = 'ollama';
+            }
             $ollamaUrl        = trim((string) ($body['ollama_url'] ?? ''));
             $model            = trim((string) ($body['ollama_model'] ?? ''));
             $maxContextFiles           = max(1, min(20, (int) ($body['max_context_files'] ?? 3)));
@@ -280,10 +284,10 @@ function admin_rag(AdminApiContext $context): void
 
             if ($chatEnabled) {
                 if ($ollamaUrl === '' || $model === '') {
-                    throw new AdminApiMessage('ollama_url and ollama_model are required when chat is enabled.');
+                    throw new AdminApiMessage('Endpoint URL and model are required when chat is enabled.');
                 }
                 if (!filter_var($ollamaUrl, FILTER_VALIDATE_URL)) {
-                    throw new AdminApiMessage('ollama_url must be a valid URL.');
+                    throw new AdminApiMessage('Endpoint URL must be a valid URL.');
                 }
             }
 
@@ -509,9 +513,11 @@ function admin_rag(AdminApiContext $context): void
             require_once __DIR__ . '/../crypto.php';
             $body      = json_decode(file_get_contents('php://input'), true) ?? [];
             $config       = rag_config();
-            $provider = (string) ($body['provider'] ?? $config['provider'] ?? 'ollama') === 'lmstudio'
-                ? 'lmstudio'
-                : 'ollama';
+            $provider = (string) ($body['provider'] ?? $config['provider'] ?? 'ollama');
+            $allowedProviders = ['ollama', 'lmstudio', 'vllm'];
+            if (!in_array($provider, $allowedProviders, true)) {
+                $provider = 'ollama';
+            }
             $ollamaUrl = trim((string) ($body['ollama_url'] ?? $config['ollama_url'] ?? 'http://localhost:11434'));
             $sslVerify = isset($body['ssl_verify'])
             ? (bool) $body['ssl_verify']

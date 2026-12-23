@@ -687,6 +687,7 @@ Local knowledge base powered by Ollama. Upload .txt documents and query them wit
   - **Ollama (local):** URL `http://localhost:11434` (default). Pull and run models on your machine.
   - **Ollama (cloud):** URL `https://api.ollama.com`. Requires an API key from your Ollama Cloud account. Paste it in the API Key field.
   - **LM Studio (local):** URL `http://localhost:1234/v1` — the OpenAI-compatible base of your locally running LM Studio server. Models are loaded in the LM Studio app, not pulled from a CLI.
+  - **vLLM (local or remote):** URL `http://localhost:8000` — the OpenAI-compatible base of your vLLM server (the `/v1` path is appended automatically). Start it with `vllm serve model-name`; models are served one at a time per server instance.
 
   After choosing a provider, select a model from the list and click **Test & load models** to verify the connection and display available models.
 - **Test Queries:** Use the **Test tab** to send questions against your knowledge base. Optionally filter by tag or select a response language. The result shows the generated answer and which documents were matched.

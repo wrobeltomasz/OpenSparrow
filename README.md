@@ -81,7 +81,7 @@ Module configuration is visual and requires no file edits. Browse the guides and
 - **Access control and security** — three roles, per-user scopes, per-table write permissions, viewer column masking, optional email 2FA and audit snapshots.
 - **Collaboration** — record attachments and comments, private notes, ownership history, notifications and one-to-one user chat.
 - **Workflows and automations** — multi-step record wizards, conditional triggers, notifications, emails and signed outbound webhooks for n8n, Make or custom receivers.
-- **AI knowledge base (RAG)** — searchable documents and database views with answers from local or cloud [Ollama](https://ollama.com) models.
+- **AI knowledge base (RAG)** — searchable documents and database views with answers from local or cloud [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) or [vLLM](https://docs.vllm.ai/) models.
 - **External API** — encrypted, key-authenticated read access to selected table or view columns, with fixed filters, limits and usage statistics.
 - **Data integration** — CSV import plus scheduled ETL from MySQL, MariaDB, PostgreSQL, SQLite and FTP/FTPS CSV sources.
 - **Privacy and analytics** — optional GDPR anonymization, record snapshots and click statistics with configurable retention.

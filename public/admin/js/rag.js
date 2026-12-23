@@ -687,7 +687,7 @@ function ragBuildSettingsTab(panel) {
 
     const { card: connCard, body: connBody } = ragCard(
         'Model Provider',
-        'Choose the model server: Ollama (local or cloud) or LM Studio (local OpenAI-compatible server).'
+        'Choose the model server: Ollama (local or cloud), LM Studio (local OpenAI-compatible server) or vLLM (high-throughput OpenAI-compatible server).'
     );
     panel.appendChild(connCard);
 
@@ -714,14 +714,37 @@ function ragBuildSettingsTab(panel) {
     providerLmStudioLabel.appendChild(providerLmStudioRadio);
     providerLmStudioLabel.appendChild(document.createTextNode('LM Studio'));
     providerRow.appendChild(providerLmStudioLabel);
+
+    const providerVllmLabel = document.createElement('label');
+    providerVllmLabel.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;';
+    const providerVllmRadio = document.createElement('input');
+    providerVllmRadio.type = 'radio';
+    providerVllmRadio.name = 'rag-provider';
+    providerVllmRadio.value = 'vllm';
+    providerVllmLabel.appendChild(providerVllmRadio);
+    providerVllmLabel.appendChild(document.createTextNode('vLLM'));
+    providerRow.appendChild(providerVllmLabel);
     connBody.appendChild(providerRow);
 
     function currentProvider() {
-        return providerLmStudioRadio.checked ? 'lmstudio' : 'ollama';
+        if (providerLmStudioRadio.checked) {
+            return 'lmstudio';
+        }
+        if (providerVllmRadio.checked) {
+            return 'vllm';
+        }
+        return 'ollama';
     }
 
     function providerName() {
-        return currentProvider() === 'lmstudio' ? 'LM Studio' : 'Ollama';
+        const provider = currentProvider();
+        if (provider === 'lmstudio') {
+            return 'LM Studio';
+        }
+        if (provider === 'vllm') {
+            return 'vLLM';
+        }
+        return 'Ollama';
     }
 
     const urlLabel = document.createElement('label');
@@ -738,10 +761,18 @@ function ragBuildSettingsTab(panel) {
     urlInput.className = 'adm-input flex-1';
 
     function updateUrlPlaceholder() {
-        urlInput.placeholder = currentProvider() === 'lmstudio' ? 'http://localhost:1234/v1' : 'http://localhost:11434';
+        const provider = currentProvider();
+        if (provider === 'lmstudio') {
+            urlInput.placeholder = 'http://localhost:1234/v1';
+        } else if (provider === 'vllm') {
+            urlInput.placeholder = 'http://localhost:8000';
+        } else {
+            urlInput.placeholder = 'http://localhost:11434';
+        }
     }
     providerOllamaRadio.addEventListener('change', () => { updateUrlPlaceholder(); updatePullHint(); });
     providerLmStudioRadio.addEventListener('change', () => { updateUrlPlaceholder(); updatePullHint(); });
+    providerVllmRadio.addEventListener('change', () => { updateUrlPlaceholder(); updatePullHint(); });
     updateUrlPlaceholder();
 
     const checkButton = document.createElement('button');
@@ -902,7 +933,7 @@ function ragBuildSettingsTab(panel) {
     const { group: sizeGroup,    inp: sizeInput }    = ragField('Max file size (MB)', 'rag-max-size', '10');
     sizeInput.title = 'Maximum size of an uploaded .txt document (1-100 MB). Larger files are rejected at upload.';
     const { group: timeoutGroup, inp: timeoutInput } = ragField('Model timeout (s)', 'rag-timeout', '120');
-    timeoutInput.title = 'Maximum time to wait for a response from the model server — Ollama or LM Studio (10-600 s). Increase for large models or slow hardware.';
+    timeoutInput.title = 'Maximum time to wait for a response from the model server — Ollama, LM Studio or vLLM (10-600 s). Increase for large models or slow hardware.';
     const { group: memGroup,     inp: memInput }     = ragField('Conversation memory (turns)', 'rag-conv-turns', '0');
     memInput.title = '0 = disabled; max 10. Each turn = one user question + one assistant reply.';
     const { group: aggGroup, inp: aggInput } = ragField('Aggregate view rows', 'rag-agg-limit', '100');
@@ -953,10 +984,15 @@ function ragBuildSettingsTab(panel) {
     pullHint.style.cssText = 'margin:14px 0 0;';
 
     function updatePullHint() {
+        const provider = currentProvider();
         const popular = 'Popular: <code>llama3</code>, <code>mistral</code>, <code>gemma3</code>, <code>phi3</code>, <code>qwen2.5</code>';
-        pullHint.innerHTML = currentProvider() === 'lmstudio'
-            ? 'Load a model in LM Studio and start its local server. ' + popular
-            : 'Pull a model: <code>ollama pull llama3</code> &nbsp;|&nbsp; ' + popular;
+        if (provider === 'lmstudio') {
+            pullHint.innerHTML = 'Load a model in LM Studio and start its local server. ' + popular;
+        } else if (provider === 'vllm') {
+            pullHint.innerHTML = 'Start the server with <code>vllm serve model-name</code>. ' + popular;
+        } else {
+            pullHint.innerHTML = 'Pull a model: <code>ollama pull llama3</code> &nbsp;|&nbsp; ' + popular;
+        }
     }
     updatePullHint();
     connBody.appendChild(pullHint);
@@ -998,9 +1034,14 @@ function ragBuildSettingsTab(panel) {
         if (models.length === 0) {
             const none = document.createElement('div');
             none.style.cssText = 'font-style:italic;padding:8px 0;';
-            none.textContent = currentProvider() === 'lmstudio'
-                ? 'No models found. Load a model in LM Studio and start the local server.'
-                : 'No models found. Pull one with: ollama pull llama3';
+            const provider = currentProvider();
+            if (provider === 'lmstudio') {
+                none.textContent = 'No models found. Load a model in LM Studio and start the local server.';
+            } else if (provider === 'vllm') {
+                none.textContent = 'No models found. Start the vLLM server with: vllm serve model-name';
+            } else {
+                none.textContent = 'No models found. Pull one with: ollama pull llama3';
+            }
             modelsTable.appendChild(none);
             return;
         }
@@ -1104,7 +1145,13 @@ function ragBuildSettingsTab(panel) {
             const data = await response.json();
             if (data.status === 'success' && data.settings) {
                 const settings = data.settings;
-                if (settings.provider === 'lmstudio') { providerLmStudioRadio.checked = true; } else { providerOllamaRadio.checked = true; }
+                if (settings.provider === 'lmstudio') {
+                    providerLmStudioRadio.checked = true;
+                } else if (settings.provider === 'vllm') {
+                    providerVllmRadio.checked = true;
+                } else {
+                    providerOllamaRadio.checked = true;
+                }
                 if (settings.ollama_url)        urlInput.value         = settings.ollama_url;
                 updateUrlPlaceholder();
                 updatePullHint();
@@ -1838,7 +1885,7 @@ export async function renderRagPage(context) {
     heading.className = 'admin-page-title';
 
     const intro = document.createElement('p');
-    intro.textContent = 'Upload .txt documents, configure the model server (Ollama or LM Studio), and test retrieval-augmented queries.';
+    intro.textContent = 'Upload .txt documents, configure the model server (Ollama, LM Studio or vLLM), and test retrieval-augmented queries.';
     intro.className = 'admin-page-desc';
 
     wrap.appendChild(heading);

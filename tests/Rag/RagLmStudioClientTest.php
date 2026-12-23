@@ -95,6 +95,7 @@ final class RagLmStudioClientTest extends TestCase
         $this->assertSame('ollama', rag_provider([]));
         $this->assertSame('ollama', rag_provider(['provider' => 'bogus']));
         $this->assertSame('lmstudio', rag_provider(['provider' => 'lmstudio']));
+        $this->assertSame('vllm', rag_provider(['provider' => 'vllm']));
     }
 
     public function testNonStreamCallReturnsParsedResponse(): void

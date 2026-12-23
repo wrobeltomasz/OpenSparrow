@@ -2500,13 +2500,13 @@ below are binding.
   deliberately does not offer jsonb — add it only with a round of manual
   verification of its create-table DDL path.
 
-## RAG model providers: Ollama + LM Studio (2026-12)
+## RAG model providers: Ollama + LM Studio + vLLM (2026-12)
 
 The RAG answer path talks to a model server through a single dispatcher,
 `includes/rag_provider.php`. A `provider` key in the `rag` config selects the
-wire protocol — `ollama` (default; `/api/generate`, `/api/tags`, `/api/version`)
-or `lmstudio` (OpenAI-compatible; `/v1/chat/completions`, `/v1/models`). Binding
-rules:
+wire protocol — `ollama` (default; `/api/generate`, `/api/tags`, `/api/version`),
+`lmstudio` (OpenAI-compatible; `/v1/chat/completions`, `/v1/models`) or `vllm`
+(OpenAI-compatible; `/v1/chat/completions`, `/v1/models`). Binding rules:
 
 - **The provider is a `rag` config setting, not an env var** — the four-place env
   registration does not apply. `OLLAMA_URL`/`OLLAMA_MODEL` remain the default
@@ -2515,17 +2515,26 @@ rules:
   defaulted — a config row saved before this change has no `provider` key and is
   read as `ollama`).
 - **`provider` is whitelisted server-side** in `rag_settings_save`
-  (`'ollama'`/`'lmstudio'` only); the UI radio is UX only.
+  (`'ollama'`/`'lmstudio'`/`'vllm'` only); the UI radio is UX only.
 - **The external wire contract never changes** — the browser still receives NDJSON
   (`meta`/`delta`/`done`) from `RagStreamWriter`; `rag_generate[_stream]` parse the
   provider's response (JSON or SSE) and feed the same `onDelta` callback.
-- **Leak rules apply to the LM Studio client as they do to Ollama** — provider
-  error text goes to `error_log`, the client gets a generic message; `total_ms`
-  for LM Studio is wall-clock (`hrtime`), since `/v1/chat/completions` has no
-  `total_duration`.
+- **OpenAI-compatible providers share one client** — LM Studio and vLLM both call
+  `rag_call_openai_compatible[_stream]` and `rag_openai_compatible_list_models`.
+  The LM Studio functions are kept as thin wrappers for backward compatibility
+  with existing tests and any external callers.
+- **Leak rules apply to the OpenAI-compatible clients as they do to Ollama** —
+  provider error text goes to `error_log`, the client gets a generic message;
+  `total_ms` for OpenAI-compatible providers is wall-clock (`hrtime`), since
+  `/v1/chat/completions` has no `total_duration`.
 - **Admin model listing** (`rag_ollama_check`) dispatches to
   `rag_list_models(provider, url, ssl, key)` — the action name is unchanged, so
   the hand-kept `$postActions`/`AdminApiGuardsTest` lists are untouched.
+- **Endpoint URL convention for OpenAI-compatible providers**: the UI stores the
+  base URL (e.g. `http://localhost:8000` for vLLM or `http://localhost:1234/v1`
+  for LM Studio); the code appends `/v1/chat/completions` and `/v1/models` via
+  `rtrim($baseUrl, '/') . '/v1/...'`. vLLM uses the base URL, LM Studio keeps the
+  legacy `/v1` base URL for backward compatibility.
 
 ## CSS architecture and regression checklist (2026-12-15)
 

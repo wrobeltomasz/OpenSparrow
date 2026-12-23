@@ -13,13 +13,19 @@ require_once __DIR__ . '/admin_api_errors.php';
 
 function rag_provider(array $config): string
 {
-    return (string) ($config['provider'] ?? 'ollama') === 'lmstudio' ? 'lmstudio' : 'ollama';
+    $provider = (string) ($config['provider'] ?? 'ollama');
+    if ($provider === 'lmstudio' || $provider === 'vllm') {
+        return $provider;
+    }
+
+    return 'ollama';
 }
 
 function rag_generate(array $config, string $prompt): array
 {
-    if (rag_provider($config) === 'lmstudio') {
-        return rag_call_lmstudio(
+    $provider = rag_provider($config);
+    if ($provider === 'lmstudio' || $provider === 'vllm') {
+        return rag_call_openai_compatible(
             (string) ($config['ollama_url'] ?? ''),
             (string) ($config['ollama_model'] ?? ''),
             $prompt,
@@ -41,8 +47,9 @@ function rag_generate(array $config, string $prompt): array
 
 function rag_generate_stream(array $config, string $prompt, ?callable $onDelta = null): array
 {
-    if (rag_provider($config) === 'lmstudio') {
-        return rag_call_lmstudio_stream(
+    $provider = rag_provider($config);
+    if ($provider === 'lmstudio' || $provider === 'vllm') {
+        return rag_call_openai_compatible_stream(
             (string) ($config['ollama_url'] ?? ''),
             (string) ($config['ollama_model'] ?? ''),
             $prompt,
@@ -70,8 +77,8 @@ function rag_list_models(string $provider, string $baseUrl, bool $sslVerify, ?st
         throw new AdminApiMessage('cURL extension required.');
     }
 
-    if ($provider === 'lmstudio') {
-        return rag_lmstudio_list_models($baseUrl, $sslVerify, $apiKey);
+    if ($provider === 'lmstudio' || $provider === 'vllm') {
+        return rag_openai_compatible_list_models($baseUrl, $sslVerify, $apiKey);
     }
 
     return rag_ollama_list_models($baseUrl, $sslVerify, $apiKey);
@@ -140,7 +147,7 @@ function rag_ollama_list_models(string $baseUrl, bool $sslVerify, ?string $apiKe
     return ['models' => $models, 'version' => $version];
 }
 
-function rag_lmstudio_list_models(string $baseUrl, bool $sslVerify, ?string $apiKey): array
+function rag_openai_compatible_list_models(string $baseUrl, bool $sslVerify, ?string $apiKey): array
 {
     $headers = $apiKey !== null && $apiKey !== '' ? ['Authorization: Bearer ' . $apiKey] : [];
     $modelsUrl = rtrim($baseUrl, '/') . '/v1/models';
@@ -185,7 +192,12 @@ function rag_lmstudio_list_models(string $baseUrl, bool $sslVerify, ?string $api
     return ['models' => $models, 'version' => ''];
 }
 
-function rag_call_lmstudio(
+function rag_lmstudio_list_models(string $baseUrl, bool $sslVerify, ?string $apiKey): array
+{
+    return rag_openai_compatible_list_models($baseUrl, $sslVerify, $apiKey);
+}
+
+function rag_call_openai_compatible(
     string $baseUrl,
     string $model,
     string $prompt,
@@ -258,7 +270,18 @@ function rag_call_lmstudio(
     ];
 }
 
-function rag_call_lmstudio_stream(
+function rag_call_lmstudio(
+    string $baseUrl,
+    string $model,
+    string $prompt,
+    int $timeout = 120,
+    bool $sslVerify = true,
+    ?string $apiKey = null
+): array {
+    return rag_call_openai_compatible($baseUrl, $model, $prompt, $timeout, $sslVerify, $apiKey);
+}
+
+function rag_call_openai_compatible_stream(
     string $baseUrl,
     string $model,
     string $prompt,
@@ -425,4 +448,16 @@ function rag_call_lmstudio_stream(
         'completion_tokens' => $completionTokens,
         'total_ms' => (int) round((hrtime(true) - $started) / 1_000_000),
     ];
+}
+
+function rag_call_lmstudio_stream(
+    string $baseUrl,
+    string $model,
+    string $prompt,
+    int $timeout = 120,
+    bool $sslVerify = true,
+    ?string $apiKey = null,
+    ?callable $onDelta = null
+): array {
+    return rag_call_openai_compatible_stream($baseUrl, $model, $prompt, $timeout, $sslVerify, $apiKey, $onDelta);
 }
