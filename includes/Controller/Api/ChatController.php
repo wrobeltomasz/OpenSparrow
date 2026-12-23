@@ -455,7 +455,7 @@ final class ChatController
         $userId   = $this->session->userId();
 
         $sql = 'SELECT id, username, avatar_id, role FROM ' . sys_table('users')
-            . ' WHERE is_active = TRUE AND id <> $1 AND username ILIKE $2'
+            . ' WHERE is_active = TRUE AND id <> $1 AND role IN (\'editor\', \'viewer\') AND username ILIKE $2'
             . ' ORDER BY (username ILIKE $3) DESC, username ASC'
             . ' LIMIT ' . self::USERS_LIMIT;
 
