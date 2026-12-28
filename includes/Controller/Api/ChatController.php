@@ -557,37 +557,38 @@ final class ChatController
             jsonError('Select at least one member.', 400);
         }
 
-        $thread    = $this->fetchThread($threadId);
-        $memberIds = $this->decodeMemberIds((string)($thread['member_ids'] ?? '[]'));
-        if (!in_array($userId, $memberIds, true)) {
+        $this->assertActiveUsers($newIds);
+
+        @pg_query($this->conn, 'BEGIN');
+
+        $memberIds = $this->lockThreadMembers($threadId);
+        if ($memberIds === null || !in_array($userId, $memberIds, true)) {
+            @pg_query($this->conn, 'ROLLBACK');
             jsonError('Thread not found.', 404);
         }
 
-        $this->assertActiveUsers($newIds);
-
-        $merged = $memberIds;
-        foreach ($newIds as $id) {
-            if (!in_array($id, $merged, true)) {
-                $merged[] = $id;
-            }
-        }
+        $added  = array_values(array_diff($newIds, $memberIds));
+        $merged = array_merge($memberIds, $added);
         if (count($merged) > self::THREAD_MEMBERS_MAX) {
+            @pg_query($this->conn, 'ROLLBACK');
             jsonError('A thread can have at most ' . self::THREAD_MEMBERS_MAX . ' members.', 400);
         }
 
-        $result = pg_query_params(
+        $result = @pg_query_params(
             $this->conn,
             'UPDATE ' . sys_table('chat_threads') . ' SET member_ids = $1 WHERE id = $2',
             [json_encode($merged, JSON_THROW_ON_ERROR), $threadId]
         );
         if (!$result) {
             error_log('api_chat chat_action_add_members failed: ' . pg_last_error($this->conn));
+            @pg_query($this->conn, 'ROLLBACK');
             jsonError('Database error.', 500);
         }
 
+        @pg_query($this->conn, 'COMMIT');
+
         log_user_action($this->conn, $userId, 'CHAT_THREAD_ADD_MEMBERS', 'chat_threads', $threadId);
 
-        $added = array_values(array_filter($merged, static fn(int $id): bool => in_array($id, $newIds, true)));
         $this->notifyMembers($added, 'chat_thread', $threadId, t('chat.added_to_group'), '?chat=thread:' . $threadId);
 
         jsonSuccess(['member_ids' => $merged]);
@@ -605,22 +606,24 @@ final class ChatController
             jsonError('thread_id must be a positive integer.', 400);
         }
 
-        $thread    = $this->fetchThread($threadId);
-        $memberIds = $this->decodeMemberIds((string)($thread['member_ids'] ?? '[]'));
-        if (!in_array($userId, $memberIds, true)) {
+        @pg_query($this->conn, 'BEGIN');
+
+        $memberIds = $this->lockThreadMembers($threadId);
+        if ($memberIds === null || !in_array($userId, $memberIds, true)) {
+            @pg_query($this->conn, 'ROLLBACK');
             jsonError('Thread not found.', 404);
         }
 
         $remaining = array_values(array_filter($memberIds, static fn(int $id): bool => $id !== $userId));
 
         if ($remaining === []) {
-            $result = pg_query_params(
+            $result = @pg_query_params(
                 $this->conn,
                 'UPDATE ' . sys_table('chat_threads') . ' SET member_ids = $1, is_visible = FALSE WHERE id = $2',
                 [json_encode($remaining, JSON_THROW_ON_ERROR), $threadId]
             );
         } else {
-            $result = pg_query_params(
+            $result = @pg_query_params(
                 $this->conn,
                 'UPDATE ' . sys_table('chat_threads') . ' SET member_ids = $1 WHERE id = $2',
                 [json_encode($remaining, JSON_THROW_ON_ERROR), $threadId]
@@ -628,8 +631,11 @@ final class ChatController
         }
         if (!$result) {
             error_log('api_chat chat_action_leave failed: ' . pg_last_error($this->conn));
+            @pg_query($this->conn, 'ROLLBACK');
             jsonError('Database error.', 500);
         }
+
+        @pg_query($this->conn, 'COMMIT');
 
         log_user_action($this->conn, $userId, 'CHAT_THREAD_LEAVE', 'chat_threads', $threadId);
 
@@ -652,6 +658,22 @@ final class ChatController
         }
 
         return $row;
+    }
+
+    private function lockThreadMembers(int $threadId): ?array
+    {
+        $result = @pg_query_params(
+            $this->conn,
+            'SELECT member_ids FROM ' . sys_table('chat_threads')
+            . ' WHERE id = $1 AND is_visible = TRUE FOR UPDATE',
+            [$threadId]
+        );
+        if (!$result || pg_num_rows($result) === 0) {
+            return null;
+        }
+        $row = pg_fetch_assoc($result);
+
+        return $this->decodeMemberIds((string)($row['member_ids'] ?? '[]'));
     }
 
     private function loadThreadMembers(array $memberIds): array

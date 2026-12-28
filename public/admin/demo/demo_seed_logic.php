@@ -1011,11 +1011,6 @@ function demo_uninstall_run(array $meta, string $metaPath): void
             );
             @pg_query_params(
                 $conn,
-                'DELETE FROM ' . sys_table('chat_threads') . ' WHERE created_by = ANY($1::int[])',
-                [$idList]
-            );
-            @pg_query_params(
-                $conn,
                 'DELETE FROM ' . sys_table('users_notifications') . ' WHERE user_id = ANY($1::int[])',
                 [$idList]
             );
