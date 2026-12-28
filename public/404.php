@@ -13,7 +13,7 @@ require_once __DIR__ . '/../includes/page_helpers.php';
     <meta charset="utf-8" />
     <title>OpenSparrow | 404 - Page Not Found</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <?= os_theme_init_script('') ?>
+    <?= os_theme_init_script(os_csp_nonce()) ?>
     <link href="/assets/css/styles.css" rel="stylesheet" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
 </head>

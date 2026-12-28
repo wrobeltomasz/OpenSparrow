@@ -31,9 +31,9 @@ const DEMOS = {
             'Kanban board: Deals by Stage',
             '3 workflows',
             'PostgreSQL procedure validation',
-            '4 read-only views',
+            '3 read-only views',
             'Subtotals + drill-down',
-            '2 printouts with parameters',
+            '4 printouts with parameters',
             '3 automations: notify, update, email',
             'RAG knowledge base: 9 documents',
             'RAG aggregate view on deals',
@@ -41,6 +41,7 @@ const DEMOS = {
             'M2M stakeholders on deals',
             'File and image attachments',
             '3 demo users',
+            '2 seeded group chats',
             'Comments, notes, notifications',
             'Record ownership',
             'Audit history + record snapshots',
@@ -161,7 +162,7 @@ function renderInstallForm(workspaceElement, { snapshotsLockedByEnv: snapshotsLo
         label: 'RAG knowledge base',
         help:  'Loads nine sample documents describing this demo into Centrum AI, so the Chatbot '
             + 'panel can answer questions about the CRM data. Installing them is pure SQL and needs '
-            + 'no network; only answering a question later requires a model server (Ollama or LM Studio). Leave it off if you do '
+            + 'no network; only answering a question later requires a model server (Ollama, LM Studio or vLLM). Leave it off if you do '
             + 'not plan to use Chatbot — the Chatbot panel will then return nothing.',
     });
 

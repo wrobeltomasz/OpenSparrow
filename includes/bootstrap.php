@@ -106,6 +106,7 @@ function os_page_bootstrap(array $options = []): array
 
     $csrf  = os_ensure_csrf_token();
     $nonce = bin2hex(random_bytes(16));
+    os_csp_nonce($nonce);
     send_security_headers($nonce, $options['hsts'] ?? true, $options['csp'] ?? 'default');
 
     $role = UserRole::fromSession()->value;

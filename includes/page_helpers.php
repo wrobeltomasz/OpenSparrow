@@ -156,6 +156,17 @@ function os_inline_globals(array $variables, string $nonce): string
         . $javaScript . '</script>' . "\n";
 }
 
+function os_csp_nonce(?string $nonce = null): string
+{
+    static $current = '';
+
+    if ($nonce !== null) {
+        $current = $nonce;
+    }
+
+    return $current;
+}
+
 function os_theme_init_script(string $nonce): string
 {
     $nonceAttribute = $nonce !== ''
